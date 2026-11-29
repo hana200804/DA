@@ -10,7 +10,7 @@
 - Ưu tiên độ phân giải 1280 × 720, cho phép CameraX chọn kích thước gần phù hợp với thiết bị. Preview dùng FILL_CENTER, có thể cắt bớt mép ảnh để lấp khung.
 - Theo dõi xoay display; Activity tái tạo sẽ tạo lại session. Giữ màn hình sáng chỉ khi Preview đang stream.
 - Track xác nhận hiển thị khung, mã, tên và độ tin cậy. Màn hình có FPS phân tích và báo lỗi khi không nạp được mô hình hoặc sai SHA-256.
-- Tài khoản bật đóng góp có thể cấp quyền vị trí chính xác. Track kết thúc có ảnh cắt và GPS hợp lệ được lưu vào hàng đợi đề xuất, theo cài đặt chỉ gửi qua Wi-Fi. Vị trí và hướng lấy tại khung giữ ảnh cắt.
+- Tài khoản bật đóng góp có thể cấp quyền vị trí chính xác. Mỗi tài khoản tự bật lựa chọn này trong Cài đặt, kể cả sau khi nâng cấp từ bản lưu lựa chọn chung trên thiết bị. Track kết thúc có ảnh cắt và GPS hợp lệ được lưu vào hàng đợi đề xuất, theo cài đặt chỉ gửi qua Wi-Fi. Vị trí và hướng lấy tại khung giữ ảnh cắt.
 - Các giá trị tốc độ và giới hạn chưa biết hiển thị `--`.
 
 ## Cấu trúc

@@ -1,6 +1,7 @@
 package com.signa.app.data.local.preferences
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.signa.app.domain.model.AppSettings
@@ -33,12 +34,14 @@ class SettingsDataStoreTest {
         )
         try {
             val source = SettingsDataStore(store)
-            assertEquals(AppSettings(), source.settings.first())
+            assertEquals(AppSettings(), source.settingsFor("REMOTE:one").first())
+            store.edit { it[booleanPreferencesKey("contribution_enabled")] = true }
+            assertEquals(false, source.settingsFor("REMOTE:one").first().contributionEnabled)
             source.setVehicleType(VehicleType.TRUCK)
             source.setVoiceEnabled(false)
-            source.setContributionEnabled(true)
+            source.setContributionEnabled("REMOTE:one", true)
             source.setWifiOnly(false)
-            assertEquals(AppSettings(VehicleType.TRUCK, false, true, false), source.settings.first())
+            assertEquals(AppSettings(VehicleType.TRUCK, false, true, false), source.settingsFor("REMOTE:one").first())
         } finally {
             firstJob.cancelAndJoin()
         }
@@ -49,9 +52,15 @@ class SettingsDataStoreTest {
             produceFile = { file }
         )
         try {
-            assertEquals(AppSettings(VehicleType.TRUCK, false, true, false), SettingsDataStore(reopened).settings.first())
+            val source = SettingsDataStore(reopened)
+            assertEquals(AppSettings(VehicleType.TRUCK, false, true, false), source.settingsFor("REMOTE:one").first())
+            assertEquals(false, source.settingsFor("REMOTE:two").first().contributionEnabled)
+            assertEquals(false, source.settingsFor("FAKE:one").first().contributionEnabled)
+            assertEquals(false, source.settingsFor(null).first().contributionEnabled)
+            source.setContributionEnabled("REMOTE:one", false)
+            assertEquals(false, source.settingsFor("REMOTE:one").first().contributionEnabled)
             reopened.edit { it[stringPreferencesKey("vehicle_type")] = "FUTURE_VEHICLE" }
-            assertEquals(VehicleType.CAR, SettingsDataStore(reopened).settings.first().vehicleType)
+            assertEquals(VehicleType.CAR, source.settingsFor("REMOTE:one").first().vehicleType)
         } finally {
             secondJob.cancelAndJoin()
         }

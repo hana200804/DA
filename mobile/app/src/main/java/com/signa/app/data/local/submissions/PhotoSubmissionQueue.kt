@@ -34,9 +34,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -56,6 +58,7 @@ class PhotoSubmissionQueue @Inject constructor(
     private val drainLock = Mutex()
     private val workManager get() = WorkManager.getInstance(context)
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
         if (!started.compareAndSet(false, true)) return
         val recovery = PeriodicWorkRequestBuilder<PhotoSubmissionWorker>(15, TimeUnit.MINUTES)
@@ -65,24 +68,26 @@ class PhotoSubmissionQueue @Inject constructor(
             .build()
         workManager.enqueueUniquePeriodicWork(RECOVERY_WORK, ExistingPeriodicWorkPolicy.KEEP, recovery)
         scope.launch {
-            combine(sessions.session, settings.settings) { session, preferences ->
-                (session?.takeIf { preferences.contributionEnabled }?.queueOwner) to preferences.wifiOnly
+            sessions.session.flatMapLatest { session ->
+                settings.settingsFor(session).map { preferences ->
+                    session?.takeIf { preferences.contributionEnabled }?.accountKey to preferences.wifiOnly
+                }
             }.distinctUntilChanged().collect { (owner, wifiOnly) ->
                 if (owner != null && dao.hasPending(owner)) schedule(wifiOnly, ExistingWorkPolicy.REPLACE)
             }
         }
     }
 
-    fun observe(session: Session) = dao.observe(session.queueOwner)
+    fun observe(session: Session) = dao.observe(session.accountKey)
 
     suspend fun enqueue(session: Session, metadata: SubmissionMetadata, jpeg: ByteArray) {
         require(jpeg.isNotEmpty() && jpeg.size <= MAX_CROP_BYTES)
-        require(sessions.current?.queueOwner == session.queueOwner)
-        val preferences = settings.settings.first()
+        val preferences = settings.settingsFor(session).first()
+        require(sessions.current?.accountKey == session.accountKey)
         require(preferences.contributionEnabled)
         dao.enqueue(QueuedPhoto(
             clientId = metadata.clientId,
-            owner = session.queueOwner,
+            owner = session.accountKey,
             signTypeCode = metadata.signTypeCode,
             capturedAt = metadata.capturedAt,
             metadataJson = repository.encode(metadata),
@@ -94,9 +99,9 @@ class PhotoSubmissionQueue @Inject constructor(
     internal suspend fun drain(): Boolean = drainLock.withLock {
         val session = sessions.session.first() ?: return@withLock true
         while (true) {
-            val photo = dao.next(session.queueOwner) ?: break
-            val preferences = settings.settings.first()
-            if (!preferences.contributionEnabled || sessions.current?.queueOwner != session.queueOwner) break
+            val photo = dao.next(session.accountKey) ?: break
+            val preferences = settings.settingsFor(session).first()
+            if (!preferences.contributionEnabled || sessions.current?.accountKey != session.accountKey) break
             if (preferences.wifiOnly && !isWifiConnected()) return@withLock false
 
             try {
@@ -151,8 +156,6 @@ class PhotoSubmissionQueue @Inject constructor(
         return manager.getNetworkCapabilities(manager.activeNetwork)
             ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
     }
-
-    private val Session.queueOwner get() = "${source.name}:${user.id}"
 
     private companion object {
         const val SEND_WORK = "signa-photo-submissions"

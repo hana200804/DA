@@ -34,7 +34,7 @@ internal fun ActiveDriveRoute(
     fun hasPermission() = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     fun hasPreciseLocation() =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val canContribute by viewModel.canContribute.collectAsStateWithLifecycle()
+    val contributingOwner by viewModel.contributingOwner.collectAsStateWithLifecycle()
     var preciseLocation by remember { mutableStateOf(hasPreciseLocation()) }
     var locationBlocked by rememberSaveable { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -57,9 +57,10 @@ internal fun ActiveDriveRoute(
         status = if (granted) CameraPreviewStatus.Opening else CameraPreviewStatus.PermissionRequired
     }
     val cameraStreaming = status == CameraPreviewStatus.Streaming
-    LaunchedEffect(lifecycle, granted, enabled, canContribute, preciseLocation, cameraStreaming) {
-        if (granted && enabled && canContribute && preciseLocation && cameraStreaming) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.observeLocation() }
+    LaunchedEffect(lifecycle, granted, enabled, contributingOwner, preciseLocation, cameraStreaming) {
+        val owner = contributingOwner
+        if (granted && enabled && owner != null && preciseLocation && cameraStreaming) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.observeLocation(owner) }
         }
     }
     // Entry follows Start driving; opening the landing tab never requests camera access.
@@ -98,7 +99,7 @@ internal fun ActiveDriveRoute(
         onOpenSettings = {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
         },
-        onRequestLocation = if (granted && canContribute && !preciseLocation) {
+        onRequestLocation = if (granted && contributingOwner != null && !preciseLocation) {
             {
                 locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             }
