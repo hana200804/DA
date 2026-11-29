@@ -495,6 +495,13 @@ thực thi và 0 epoch. Nhóm tiếp tục lượt v1.1-syn đang chạy trên C
 
    Notebook chép bộ checkpoint sang vùng ghi của Kaggle, kiểm cấu hình, rồi tiếp tục epoch kế
    tiếp với trạng thái dừng sớm đã lưu. Giữ batch 16, seed 0, trần 200 epoch và patience 30.
+   Có thể dùng bộ checkpoint Colab với cấu trúc tương tự. Notebook kiểm tra cùng phiên bản dữ
+   liệu, tên lượt, và SHA-256 của manifest và GT val nếu hồ sơ cũ đã ghi các giá trị này.
+   Các tham số huấn luyện vẫn phải khớp, kể cả batch khi chuyển nền tảng. Notebook đổi
+   `data`, `project` và `save_dir` trong bản sao tạm của `last.pt` trước khi Ultralytics
+   đọc lại checkpoint. Phiên mới trong `meta.json` ghi runtime Kaggle, phiên bản Python và
+   `path_remap` với giá trị cũ và mới. Với hồ sơ Colab cũ, điền runtime và phiên bản
+   Python của phiên gốc nếu biết trước khi đóng gói.
 
 [kaggle-p100]: https://www.kaggle.com/product-announcements/735239
 

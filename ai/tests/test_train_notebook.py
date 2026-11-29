@@ -8,6 +8,7 @@ import shutil
 import time
 from datetime import UTC, datetime
 from pathlib import Path
+from platform import python_version
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -71,6 +72,7 @@ def load_main_notebook(version):
             "datetime": datetime,
             "UTC": UTC,
             "Path": Path,
+            "python_version": python_version,
             "time": time,
             "yaml": yaml,
             "patch": patch,
@@ -86,6 +88,9 @@ def load_main_notebook(version):
             "GPU": "fake",
             "IMGSZ": 640,
             "DATASET_VERSION": "v1.1",
+            "DATASET_HASHES": {},
+            "IN_COLAB": False,
+            "IN_KAGGLE": False,
             "label_map": SimpleNamespace(version=1),
         },
     )
@@ -590,6 +595,102 @@ def main_training_namespace(version, run_dir):
         ultralytics=SimpleNamespace(__version__="test"),
     )
     return functions
+
+
+@pytest.mark.parametrize(
+    ("source", "mismatch"),
+    [
+        ("Colab", None),
+        ("legacy Colab", None),
+        ("Colab", "batch"),
+        ("Colab", "imgsz"),
+        ("Colab", "dataset_version"),
+        ("Colab", "name"),
+        ("Colab", "manifest_sha256"),
+        ("Colab", "val_gt_sha256"),
+        ("Kaggle", None),
+        ("Kaggle", "data"),
+    ],
+)
+def test_yolov8_kaggle_resume_remaps_only_colab_paths(tmp_path, source, mismatch):
+    name = "yolov8n-640-v1.1-syn-main-s0"
+    run_dir = tmp_path / name
+    last = run_dir / "weights/last.pt"
+    last.parent.mkdir(parents=True)
+    last.write_bytes(b"original checkpoint")
+    hashes = {"manifest_sha256": "manifest", "val_gt_sha256": "val"}
+    functions = main_training_namespace("v8", run_dir)
+    functions.update(
+        IN_KAGGLE=True, IMGSZ=640, DATASET_VERSION="v1.1-syn", DATASET_HASHES=hashes,
+        KAGGLE_SCRATCH=tmp_path, TemporaryDirectory=TemporaryDirectory,
+        version=lambda _: "2.0.8", ALLOW_BATCH_CHANGE=True,
+    )
+    args = functions["train_args"]("n")
+    colab_project = "/content/drive/MyDrive/Signa/experiments"
+    new_paths = {"data": args["data"], "project": args["project"], "save_dir": str(run_dir)}
+    old_paths = (
+        dict(data="/content/signa-data.yaml", project=colab_project,
+             save_dir=f"{colab_project}/{name}")
+        if source.endswith("Colab") else new_paths.copy()
+    )
+    saved = dict(functions["run_config"](args), **old_paths, device="0", fraction=1.0)
+    previous = {} if source.startswith("legacy") else {"runtime": source, "python": "3.13"}
+    meta = {"sessions": [previous], **({} if source.startswith("legacy") else hashes)}
+    if mismatch in hashes:
+        meta[mismatch] = "different hash"
+    elif mismatch:
+        saved[mismatch] = {"batch": 8, "imgsz": 960}.get(mismatch, "different value")
+    (run_dir / "meta.json").write_text(json.dumps(meta))
+    (run_dir / "config.yaml").write_text(yaml.safe_dump(saved))
+    save_stop_state(run_dir, StopperProbe(30), 2, epoch_offset=1)
+    checkpoint = {"train_args": saved, "epoch": 2, "optimizer": {"step": 123}}
+    raw_checkpoint = {**checkpoint, "train_args": saved.copy(), "ema": "fp16"}
+    model = SimpleNamespace(ckpt=checkpoint, ckpt_path=str(last), add_callback=Mock(), train=Mock())
+    functions["YOLO"] = Mock(return_value=model)
+
+    def save(checkpoint, path):
+        Path(path).write_text(json.dumps(checkpoint))
+
+    def inspect_resume(**kwargs):
+        assert kwargs == {"resume": True, "batch": 16}
+        if source.endswith("Colab"):
+            assert Path(model.ckpt_path) != last
+            written = json.loads(Path(model.ckpt_path).read_text())
+            assert written == {
+                **checkpoint, "train_args": {**original_args, **new_paths}, "ema": "fp16",
+            }
+        else:
+            assert model.ckpt_path == str(last)
+
+    original_args = saved.copy()
+    model.train.side_effect = inspect_resume
+    functions["torch"].load.return_value = raw_checkpoint
+    functions["torch"].save = Mock(side_effect=save)
+    if mismatch:
+        with pytest.raises(ValueError, match=mismatch):
+            functions["train_run"](run_dir, "n", "resume")
+        model.train.assert_not_called()
+        functions["torch"].save.assert_not_called()
+        assert json.loads((run_dir / "meta.json").read_text()) == meta
+        assert yaml.safe_load((run_dir / "config.yaml").read_text()) == original_args
+        return
+
+    functions["train_run"](run_dir, "n", "resume")
+    model.train.assert_called_once()
+    assert last.read_bytes() == b"original checkpoint"
+    assert list(tmp_path.iterdir()) == [run_dir]
+    recorded = json.loads((run_dir / "meta.json").read_text())
+    old_session, session = recorded["sessions"]
+    assert old_session == (previous or {"runtime": "Colab"})
+    assert session["runtime"] == "Kaggle"
+    assert all(recorded[key] == value for key, value in hashes.items())
+    if source.endswith("Colab"):
+        assert session["path_remap"] == {
+            key: {"from": old_paths[key], "to": new_paths[key]} for key in new_paths
+        }
+    else:
+        assert "path_remap" not in session
+        functions["torch"].save.assert_not_called()
 
 
 @pytest.mark.parametrize("version", ["v5", "v8"])
