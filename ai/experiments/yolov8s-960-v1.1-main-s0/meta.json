@@ -1,0 +1,45 @@
+{
+  "repo_commit": "13072f62821ef5efa01f4ec3c4ede15c6b7c1909",
+  "notebook_commit": "13072f62821ef5efa01f4ec3c4ede15c6b7c1909",
+  "dataset_version": "v1.1",
+  "label_map_version": 1,
+  "imgsz": 960,
+  "augmentation": "signa_ai.augment (configs/augment.md)",
+  "sessions": [
+    {
+      "started_at": "2026-11-28T09:45:52.032169+00:00",
+      "gpu": "Tesla T4",
+      "torch": "2.11.0+cu130",
+      "gpu_hours": 11.2412701872375,
+      "notebook_commit": "13072f62821ef5efa01f4ec3c4ede15c6b7c1909",
+      "ultralytics": "8.3.203",
+      "batch": 16,
+      "requirements_file": "requirements-b81b30267657030a3037c25137cc70ac8a0f07556281556da23590330d8056fc.txt",
+      "runtime": "Kaggle",
+      "albumentations": "2.0.8",
+      "minutes_per_epoch": 5.175839852588898,
+      "peak_reserved_vram_gib": 7.6015625,
+      "epoch": 124,
+      "paused_for_time_limit": true
+    },
+    {
+      "started_at": "2026-11-29T12:23:14.937970+00:00",
+      "gpu": "Tesla T4",
+      "torch": "2.11.0+cu130",
+      "gpu_hours": 0.5748666832483335,
+      "notebook_commit": "13072f62821ef5efa01f4ec3c4ede15c6b7c1909",
+      "ultralytics": "8.3.203",
+      "checkpoint_batch": 16,
+      "batch": 16,
+      "requirements_file": "requirements-b81b30267657030a3037c25137cc70ac8a0f07556281556da23590330d8056fc.txt",
+      "runtime": "Kaggle",
+      "albumentations": "2.0.8",
+      "minutes_per_epoch": 5.260548681005557,
+      "peak_reserved_vram_gib": 7.634765625,
+      "epoch": 129
+    }
+  ],
+  "coco_weights_sha256": "1f47a78bf100391c2a140b7ac73a1caae18c32779be7d310658112f7ac9aa78a",
+  "weights_path": "nguynvnhna/yolov8s-960-v1-1-main-s0/3 → yolov8s-960-v1.1-main-s0/weights/best.pt",
+  "weights_sha256": "3cc5685495ac17a7c093771cf43726a277d5d2e04868e02f7478c88f87fc8f3d"
+}

@@ -1,0 +1,10 @@
+{
+  "epoch": 99,
+  "fitness": 0.7428,
+  "val": {
+    "metrics/precision(B)": 0.87454,
+    "metrics/recall(B)": 0.8537,
+    "metrics/mAP50(B)": 0.89052,
+    "metrics/mAP50-95(B)": 0.7428
+  }
+}

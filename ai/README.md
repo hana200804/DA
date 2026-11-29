@@ -318,9 +318,10 @@ Lượt `yolov8s-960-v1.1-main-s0` dùng v1.1 và cùng giao thức với lượ
 `NvidiaTeslaT4` và notebook dùng GPU 0. Kaggle đã ngừng cung cấp P100.
 [Thông báo của Kaggle](https://www.kaggle.com/product-announcements/735239)
 
-Ngày 28/11/2026, phiên bản 1 của kernel T4 ghim commit `13072f6` ở hàng đợi 20 phút
-(16:05–16:25, giờ Việt Nam). Kaggle xác nhận hủy sau 0 giây thực thi. Lượt này chưa có
-checkpoint hoặc số đo huấn luyện trên Kaggle.
+Lượt chính ghim commit `13072f6` và hoàn tất trên Kaggle ở phiên bản 3 sau 129 epoch,
+với 11,82 giờ GPU T4. Phiên bản 1 bị hủy trước khi có GPU. Phiên bản 2 tạm dừng ở epoch
+124, rồi phiên bản 3 tiếp tục từ dataset checkpoint. Trên val, AP box nhỏ đạt 56,15%,
+tăng 5,00 điểm phần trăm so với lượt 640. [Bảng đối chiếu và hồ sơ AI-07](experiments/yolov8s-960-v1.1-main-s0/README.md)
 
 1. Tạo dataset Kaggle **Private** từ `signa-v1.1.zip` của v1.1. SHA-256 của ZIP đã đối chiếu
    là `60f4564aed84aa128953307901109a8898f44c37e96916939c50e4a52dfb53a3`. Trước khi tải, đối chiếu

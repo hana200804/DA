@@ -1,0 +1,10 @@
+{
+  "datasetVersion": "v1.1",
+  "labelMapVersion": 1,
+  "weights_sha256": "3cc5685495ac17a7c093771cf43726a277d5d2e04868e02f7478c88f87fc8f3d",
+  "conf": 0.001,
+  "iou": 0.7,
+  "max_det": 300,
+  "imgsz": 960,
+  "test_exported": false
+}
