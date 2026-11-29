@@ -183,12 +183,16 @@ docker compose up -d --no-build admin-web-service
 
 ```powershell
 npm test
+npm run test:ct
+npx playwright install chromium
+npm run test:e2e
 npm run build
 npm run preview
 ```
 
 - Kiểm thử logic: tìm kiếm, phân trang, bbox/ảnh không hợp lệ, CSV, chuyển trạng thái, số liệu người dùng, báo cáo và lưu dữ liệu.
 - Kiểm thử adapter API bằng mock: payload sắp xếp, ID báo cáo, MD5 tương thích, phân trang, lỗi nghiệp vụ và phiên hết hạn.
+- `test:ct` chạy CT-W01 đến CT-W03 bằng Vitest, Testing Library và MSW. `test:e2e` chạy E2E-W01 đến E2E-W03 bằng Playwright trên Chromium, với API Signa giả lập có trạng thái. Hai bộ test chạy độc lập với Docker và backend thật.
 - Đã thử giao diện máy tính và điện thoại: đăng nhập demo, tìm không dấu, sửa tên, duyệt, xử lý báo cáo và kiểm tra tác động trong lịch sử người dùng.
 - Chưa chạy đầu cuối với backend/DB thật và chưa chạy Docker trong môi trường bàn giao này.
 - Thư mục `dist` trong ZIP là bản demo, tạo bằng `npm run build`. Dockerfile build lại ứng dụng ở chế độ API Signa.
