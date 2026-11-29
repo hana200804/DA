@@ -176,7 +176,7 @@ model=yolov8        # yolov5 | yolov8 | detr | bỏ trống = mặc định
 }
 ```
 
-Ứng dụng chuẩn hóa hướng ảnh trước khi tải lên. `image.width` và `image.height` là kích thước ảnh nhận từ ứng dụng. Nếu thu nhỏ ảnh để suy luận, backend quy đổi box về hệ tọa độ này trước khi trả kết quả. Gốc tọa độ nằm ở góc trên trái. Ứng dụng dùng ảnh đã tải lên để cắt. Giới hạn là 10 yêu cầu/phút mỗi tài khoản và 30/phút mỗi IP cho khách.
+Ứng dụng chuẩn hóa hướng ảnh trước khi tải lên. Với JPEG còn thẻ EXIF Orientation, backend dùng hướng hiển thị sau khi áp dụng thẻ. `image.width` và `image.height` là kích thước ảnh gốc theo hướng này, trước khi thu nhỏ để suy luận. Backend quy đổi box về cùng hệ tọa độ, với gốc ở góc trên trái. Ứng dụng dùng ảnh đã tải lên để cắt. Giới hạn là 10 yêu cầu/phút mỗi tài khoản và 30/phút mỗi IP cho khách.
 
 Toạ độ box là số thực theo pixel. `name`, `description`, `iconUrl` là `null` khi danh mục chưa có thông tin. Lỗi riêng của endpoint:
 
@@ -512,7 +512,7 @@ API trả đối tượng sau.
 
 `/admin/recognition/compare` nhận multipart `image` và dùng cùng quy tắc kiểm tra ảnh với `/recognition/detect`. Mỗi tài khoản được tối đa 10 lượt so sánh trong một cửa sổ 60 giây, với bộ đếm riêng. Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
 
-Kết quả theo thứ tự `yolov5`, `yolov8`, `detr`. Kích thước `image` và toạ độ `box` tính theo ảnh gốc. `name` lấy từ danh mục biển và có thể là `null` khi chưa có mã.
+Kết quả theo thứ tự `yolov5`, `yolov8`, `detr`. Kích thước `image` và toạ độ `box` tính theo ảnh gốc trước khi thu nhỏ, theo hướng hiển thị sau khi áp dụng EXIF Orientation của JPEG nếu có. `name` lấy từ danh mục biển và có thể là `null` khi chưa có mã.
 
 ```json
 {
