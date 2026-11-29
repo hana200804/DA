@@ -1,6 +1,6 @@
-# Đánh giá test v1.1 của năm checkpoint PyTorch
+# Đánh giá test v1.1 của các checkpoint PyTorch
 
-Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Năm checkpoint đều lấy từ lượt chính ảnh 640, seed 0. COCO AP dùng dự đoán xuất từ confidence 0,001. Precision, recall và recall nhóm biển cấm dùng IoU ghép box ≥ 0,5 và ngưỡng vận hành đã chốt trên val. Recall biển cấm gồm biển tốc độ theo danh mục v1. [Cấu hình khóa trước khi chấm](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
+Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Năm checkpoint trong bảng lấy từ lượt chính ảnh 640, seed 0. COCO AP dùng dự đoán xuất từ confidence 0,001. Precision, recall và recall nhóm biển cấm dùng IoU ghép box ≥ 0,5 và ngưỡng vận hành đã chốt trên val. Recall biển cấm gồm biển tốc độ theo danh mục v1. [Cấu hình khóa trước khi chấm](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
 
 | Mô hình | mAP@0.5 | mAP@0.5:0.95 | AP nhỏ | Precision | Recall | Recall biển cấm |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -10,13 +10,39 @@ Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Năm checkpoint đều l
 | [YOLOv8s](yolov8s-640-v1.1-main-s0/evaluation/) | 81,11% | **66,50%** | 52,37% | 89,99% | 81,01% | 80,53% |
 | [DETR-R50](detr-r50-640-v1.1-main-s0/evaluation/) | 73,65% | 55,81% | 39,63% | 83,97% | 72,97% | 73,86% |
 
-YOLOv8s là ứng viên server đã đề xuất theo val. Kết quả test của nó thấp hơn mục tiêu NFR-05 là 3,89 điểm phần trăm. Kết quả mAP@0.5 cao nhất trên test là 82,19%, thấp hơn mục tiêu 2,81 điểm. Giữ nguyên cách chọn trên val cho lần đánh giá này. [Bảng số liệu CSV](test-v1.1.csv), [NFR-05](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
+YOLOv8s 640 thấp hơn mục tiêu NFR-05 là 3,89 điểm phần trăm. Kết quả mAP@0.5 cao nhất trong bảng là 82,19%, thấp hơn mục tiêu 2,81 điểm. Kết quả của ứng viên mới YOLOv8s 960 được ghi riêng. [Bảng số liệu CSV](test-v1.1.csv), [NFR-05](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 `metrics-test.json` của mỗi lượt có AP theo kích thước, theo lớp và ma trận nhầm lẫn. Manifest VN82 v1.1 thiếu thẻ ngày, đêm và mưa nên các trường AP theo điều kiện là `null`. Bộ thực địa còn thiếu video, GPS đồng bộ và nhãn chuẩn theo tuyến. TFLite và chuỗi camera trên điện thoại có phép đo riêng.
 
 Hai lớp có ít hơn 20 box thật trên test. `P.124c` có 9 box và `W.220` có 19 box. Một vài phát hiện đúng hoặc bỏ sót có thể làm chỉ số theo lớp thay đổi nhiều. [Số box theo lớp trong hồ sơ test](yolov8s-640-v1.1-main-s0/evaluation/metrics-test.json), [Quy tắc báo cáo dữ liệu](../../docs/05-du-lieu.md#5-phân-chia-tập-dữ-liệu)
 
 Số tham số, GFLOPs và dung lượng của năm checkpoint nằm trong hồ sơ `evaluation/cost.json` của từng lượt. Kết quả đo thời gian CPU và GPU có trong bảng thời gian pipeline. [Chi phí checkpoint](main-v1.1.md#chi-phí-checkpoint), [Thời gian pipeline](#thời-gian-pipeline-trên-các-máy-sẵn-có)
+
+## Chấm YOLOv8s 960 trên Kaggle
+
+Điểm vận hành được khóa trên val ở **0,37945878505706787** với ảnh **960 px**. Notebook kiểm SHA-256 của checkpoint, manifest, ảnh và GT v1.1, tái tạo val trong sai số tối đa 0,2 điểm phần trăm, rồi xuất test một lần. COCO AP dùng confidence xuất 0,001, NMS IoU 0,7 và `max_det=300`. Kernel dùng GPU 0 trong gói T4 ×2. **NFR-05 của ứng viên 960 đang chờ kết quả test.** [Thẻ mô hình](yolov8s-960-v1.1-main-s0/model_card.json), [Notebook](../notebooks/predict_test_v1.1.ipynb), [Cấu hình T4 của Kaggle](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md#kaggle-kernels-push)
+
+Lấy output của phiên bản 1 sau khi Kaggle hoàn tất rồi chấm lại trên CPU. Chạy từ thư mục gốc repo với Kaggle CLI 2.2.5 đã đăng nhập. Thay `dataset` bằng đường dẫn đến bản v1.1 đã giải nén nếu bản cục bộ nằm ngoài `ai/data/processed`.
+
+```sh
+kaggle_oauth() {
+  KAGGLE_API_TOKEN="$(uvx --from 'kaggle==2.2.5' --with six kaggle auth print-access-token)" \
+    uvx --from 'kaggle==2.2.5' --with six kaggle "$@"
+}
+stage=$(mktemp -d)
+run=yolov8s-960-v1.1-main-s0
+kaggle_oauth kernels output nguynvnhna/signa-yolov8s-960-test-v1-1/1 \
+  -p "$stage" --page-size 200
+output="$stage/$run/evaluation"
+cd ai
+dataset=data/processed/v1.1
+uv run --no-sync python -m signa_ai.evaluate \
+  --gt "$dataset/coco/test.json" --manifest "$dataset/manifest.csv" \
+  --labels data/labels.yaml --pred "$output/predictions-test.json" \
+  --threshold 0.37945878505706787 --out "$stage/metrics-test-local.json"
+```
+
+Đối chiếu SHA-256 của dự đoán với `test-config.json`, cổng val với `reproduce-val.json` và kết quả chấm lại với `metrics-test.json` của Kaggle. Lưu hồ sơ vào `yolov8s-960-v1.1-main-s0/evaluation/`, cập nhật thẻ mô hình và công bố đạt NFR-05 khi test mAP@0.5 ≥ 85%.
 
 ## Thời gian pipeline trên các máy sẵn có
 

@@ -2,9 +2,9 @@
 
 ## Server (FR-02)
 
-Chọn mô hình có mAP@0.5:0.95 val cao nhất trong các mô hình đạt NFR-02. Đề xuất **YOLOv8s** theo val vì đứng đầu với **69,56%**. Ở ngưỡng F1 tối đa **0,528**, precision là **90,31%**, recall **80,22%** và F1 **84,97%**. [Phân tích năm lượt val](error-analysis-v1.1-val.md)
+Nhóm chọn **YOLOv8s 960** làm ứng viên server dựa trên val v1.1. So với lượt 640, AP box nhỏ tăng **5,00 điểm phần trăm** lên 56,15%, mAP@0.5 đạt **86,43%** và mAP@0.5:0.95 đạt **71,17%**. Recall biển cấm đạt **86,78%** ở ngưỡng F1 tối đa. Hai lượt dùng một seed và khác môi trường huấn luyện. Có thể cập nhật quyết định khi có hồ sơ mới. [Hồ sơ đối chiếu 640/960](yolov8s-960-v1.1-main-s0/README.md), [Thẻ ứng viên](yolov8s-960-v1.1-main-s0/model_card.json)
 
-Notebook đã đo pipeline trên Colab và laptop. Phép đo HTTP loopback tuần tự trên laptop, giới hạn service ở 4 lõi CPU, ghi p95 **201,8 ms** cho YOLOv5s, **179,9 ms** cho YOLOv8s và **898,6 ms** cho DETR-R50. Trước khi chốt, đo qua backend ở tải thiết kế trên server tham chiếu và xác nhận p95 ≤ 1 s cho YOLO, ≤ 3 s cho DETR. Q7 còn mở. [Số đo pipeline](test-v1.1.md#thời-gian-pipeline-trên-các-máy-sẵn-có), [Hồ sơ HTTP](service-v1.1/README.md), [JSON số đo](service-v1.1/http-results.json), [NFR-02](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng), [Q7](../../docs/02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ)
+Trên RTX 3050, phép đo val giữ nguyên checkpoint 640 ghi 46,64 giây ở ảnh 960 và 26,08 giây ở ảnh 640 cho vòng suy luận và gom dự đoán, chậm khoảng **1,8 lần**. Đây là số tham khảo cho chi phí đổi kích thước ảnh. Cần đo lại **NFR-02** qua backend với checkpoint 960 ở tải thiết kế trên server tham chiếu (p95 ≤ 1 giây cho YOLO). [Phép đo cùng checkpoint](yolov8s-960-v1.1-main-s0/README.md#kết-quả-suy-luận-trên-val-với-cùng-checkpoint-640), [NFR-02 và Q7](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 ## Điện thoại (FR-03)
 
@@ -46,16 +46,16 @@ Với YOLOv8n 640 FP16, precision toàn bộ mã giảm từ 86,67% xuống 71,9
 
 | Vai trò | mAP@0.5 val | Mục tiêu trên test | Chênh lệch val so với mốc |
 | --- | --- | --- | --- |
-| Server · YOLOv8s | 84,03% | ≥ 85,00% | −0,97 điểm phần trăm |
+| Server · YOLOv8s 960 | 86,43% | ≥ 85,00% | +1,43 điểm phần trăm |
 | Điện thoại · YOLOv8n 640 FP16 | 81,50% | ≥ 80,00% | +1,50 điểm phần trăm |
 
-Trên test, ứng viên server YOLOv8s đạt **81,11%**, thiếu **3,89 điểm phần trăm** so với NFR-05. YOLOv5s đạt 82,19% mAP@0.5 trên test. Theo quy tắc chọn bằng val, YOLOv8s vẫn là ứng viên server nhờ mAP@0.5:0.95 cao nhất. Khi tăng riêng ảnh suy luận lên 960 với cùng checkpoint, AP box nhỏ trên val tăng 2,61 điểm, mAP@0.5 giảm 2,35 điểm. Giữ đề xuất YOLOv8s ở 640 và đánh giá phương án huấn luyện 960 trên val khi đủ tài nguyên. [So sánh test PyTorch](test-v1.1.md), [Thí nghiệm AI-07](https://github.com/hana200804/DA/pull/22)
+Ứng viên YOLOv8s 960 đang chờ kết quả test để xác định NFR-05. Lượt YOLOv8s 640 trước đây đạt 81,11% trên test, thấp hơn mục tiêu 3,89 điểm phần trăm. [Hồ sơ test](test-v1.1.md)
 
 YOLOv8n TFLite 640 FP16 có test mAP@0.5 **78,91%**, thiếu **1,09 điểm phần trăm** so với NFR-05. Recall biển cấm là **85,80%** trên ảnh test trước tracker, đạt mốc NFR-06 khi kiểm tra trên ảnh test tại ngưỡng đã khóa. Còn chờ đo FPS để chốt cấu hình và đo với tracker trên video thực địa để nghiệm thu NFR-06. [Kết quả TFLite](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 ## Chốt cấu hình trước khi đo test
 
-Các cấu hình dưới đây lưu quyết định trước khi đo test. Năm lượt PyTorch dùng điểm F1 tối đa trên val. Bản điện thoại dùng điểm ưu tiên recall đã chọn trên val. Việc chọn cấu hình triển khai còn chờ các phép đo hiệu năng trên thiết bị tham chiếu.
+Các cấu hình dưới đây lưu quyết định trước khi đo test. Các lượt PyTorch dùng điểm F1 tối đa trên val. Bản điện thoại dùng điểm ưu tiên recall đã chọn trên val. Việc chọn cấu hình triển khai còn chờ các phép đo hiệu năng trên thiết bị tham chiếu.
 
 | Mô hình | Cạnh ảnh (px) | Ngưỡng vận hành (đầy đủ) | SHA-256 trọng số nguồn |
 | --- | --- | --- | --- |
@@ -63,6 +63,7 @@ Các cấu hình dưới đây lưu quyết định trước khi đo test. Năm 
 | [YOLOv5s](yolov5s-640-v1.1-main-s0/model_card.json) | 640 | 0,4176335334777832 | `f47138cc1af5db74e912d0a86ca397eee69edf2f644d2f82383a68452c966a0f` |
 | [YOLOv8n](yolov8n-640-v1.1-main-s0/model_card.json) | 640 | 0,43184080719947815 | `5cb3927b7e740ac944b09a569c4dc5547553cec8a5cdae635d8148a456f82a03` |
 | [YOLOv8s](yolov8s-640-v1.1-main-s0/model_card.json) | 640 | 0,5279324054718018 | `49012dc0aa68865114f3a09545cab371978e5a52567cced52ebb050f49bf219d` |
+| [YOLOv8s 960](yolov8s-960-v1.1-main-s0/model_card.json) | 960 | 0,37945878505706787 | `3cc5685495ac17a7c093771cf43726a277d5d2e04868e02f7478c88f87fc8f3d` |
 | [DETR-R50](detr-r50-640-v1.1-main-s0/model_card.json) | 640 | 0,706530917812261 | `d0f90fc5d92fa406ea2e4d96003c4714e075ca30b41f48febd3f68e57a50a179` |
 | YOLOv8n TFLite FP16 | 640 | 0,04258768633008003 | `5cb3927b7e740ac944b09a569c4dc5547553cec8a5cdae635d8148a456f82a03` |
 
@@ -71,5 +72,5 @@ SHA-256 trọng số nguồn lấy từ `My Drive/Signa/experiments/<lượt>/ev
 ## Việc còn mở
 
 - Chốt thiết bị và server tham chiếu (Q7), đo FPS thiết bị (NFR-01) và p95 đầu cuối trên server demo (NFR-02).
-- Hoàn tất huấn luyện 960 px để đo trên val (AI-07). Tập thực địa cho AI-03 còn thiếu video, GPS đồng bộ và nhãn chuẩn.
+- Chấm test checkpoint 960 theo cấu hình trên. Tập thực địa cho AI-03 còn thiếu video, GPS đồng bộ và nhãn chuẩn.
 - Mỗi lượt chính chỉ dùng một seed. Chưa có độ lệch giữa các seed. [Hồ sơ huấn luyện](main-v1.1.md)

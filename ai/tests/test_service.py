@@ -7,6 +7,8 @@ import tempfile
 from contextlib import asynccontextmanager
 from io import BytesIO
 from threading import Event, Lock
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import httpx
 import pytest
@@ -15,6 +17,7 @@ from PIL import Image
 from service import images
 from service.app import MODEL_SLOTS, QUEUE_SIZE, CheckpointIntegrityError, LoadedModel, create_app
 from signa_ai.detection import Box, Detection
+from signa_ai.labels import load_label_map
 
 pytestmark = pytest.mark.anyio
 
@@ -331,6 +334,43 @@ async def test_operating_confidence(monkeypatch, tmp_path, card_conf, env_conf, 
         )
         assert response.status_code == 200
         assert app.state.models["yolov8"].detector.thresholds == (expected, None)
+
+
+@pytest.mark.parametrize(("card_size", "expected"), [(960, 960), (None, 640), (True, None)])
+async def test_yolov8_uses_input_size_from_model_card(monkeypatch, tmp_path, card_size, expected):
+    weights = tmp_path / "best.pt"
+    weights.touch()
+    card = {
+        "modelName": "yolov8",
+        "modelVersion": "yolov8s-v1.1",
+        "labelMapVersion": 1,
+        "weightsSha256": hashlib.sha256(b"").hexdigest(),
+        "operating_point": {"threshold": 0.37945878505706787},
+    }
+    if card_size is not None:
+        card["inputSize"] = card_size
+    weights.with_name("model_card.json").write_text(json.dumps(card), encoding="utf-8")
+    monkeypatch.setenv("SIGNA_YOLOV8_WEIGHTS", str(weights))
+    monkeypatch.setenv("SIGNA_DEVICE", "cpu")
+    boxes = SimpleNamespace(cpu=lambda: boxes, xyxy=Mock(), cls=Mock(), conf=Mock())
+    for column in (boxes.xyxy, boxes.cls, boxes.conf):
+        column.tolist.return_value = []
+    model = Mock(task="detect", names=load_label_map().names)
+    model.to.return_value = model
+    model.predict.return_value = [SimpleNamespace(boxes=boxes)]
+    yolo = Mock(return_value=model)
+    monkeypatch.setitem(sys.modules, "ultralytics", SimpleNamespace(YOLO=yolo))
+
+    async with running(create_app()) as client:
+        response = await client.post("/v1/detect", files={"image": image_file()})
+        if expected is None:
+            assert response.status_code == 503
+            yolo.assert_not_called()
+            return
+        assert response.status_code == 200
+        assert response.json()["modelVersion"] == card["modelVersion"]
+        assert model.predict.call_args.kwargs["imgsz"] == expected
+        assert model.predict.call_args.kwargs["conf"] == card["operating_point"]["threshold"]
 
 
 @pytest.mark.parametrize(

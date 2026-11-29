@@ -86,7 +86,7 @@ Hai phép đo dùng toàn bộ 1.599 ảnh val v1.1 và cùng `best.pt` của YO
 
 Mỗi cỡ được đo một lần trên cùng đối tượng YOLO theo thứ tự 640 rồi 960. Lượt 640 tính cả phần khởi tạo ở lần gọi `predict` đầu tiên. Bộ đếm dừng trước khi ghi JSON.
 
-Ảnh 960 cải thiện AP box nhỏ khi dùng lại checkpoint 640, đồng thời giảm cả hai chỉ số AP tổng thể. Giữ cấu hình suy luận 640 của ứng viên server. Ảnh đầu vào 960 vẫn cần thí nghiệm huấn luyện riêng để đo tác động của kích thước ảnh train. Cả hai phép đo này dùng val, còn test giữ cấu hình đã chốt. [Chỉ số 640](inference-val/metrics-val-640.json), [Chỉ số 960](inference-val/metrics-val-960.json)
+Ảnh 960 cải thiện AP box nhỏ khi dùng lại checkpoint 640, đồng thời giảm cả hai chỉ số AP tổng thể. Đây là phép đo đổi riêng kích thước suy luận của checkpoint 640. Quyết định cho checkpoint huấn luyện ở 960 dùng bảng đối chiếu của lượt chính. [Quyết định cho ứng viên server](../model-selection-v1.1.md#server-fr-02) [Chỉ số 640](inference-val/metrics-val-640.json), [Chỉ số 960](inference-val/metrics-val-960.json)
 
 Từ thư mục này, giải nén hai tệp dự đoán để chấm lại bằng `signa_ai.evaluate` với GT val v1.1. [Dự đoán 640](inference-val/predictions-val-640.json.gz), [Dự đoán 960](inference-val/predictions-val-960.json.gz)
 

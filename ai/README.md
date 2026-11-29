@@ -135,6 +135,9 @@ DETR lấy phụ thuộc từ extra `detr`, nên cùng `transformers` và `timm`
   Nếu ảnh còn thẻ EXIF Orientation, dịch vụ xoay ảnh theo thẻ trước khi suy luận
   (`ImageOps.exif_transpose`). Box trả về tính theo pixel của ảnh đã xoay. Ảnh có cạnh
   dưới 8 px bị từ chối với `400`.
+- YOLOv8 đọc `inputSize` từ `model_card.json` cạnh checkpoint và dùng 640 px với thẻ cũ thiếu trường này.
+  Để nạp ứng viên 960, đặt [thẻ ứng viên](experiments/yolov8s-960-v1.1-main-s0/model_card.json) cạnh
+  `best.pt` đúng SHA-256 và trỏ `SIGNA_YOLOV8_WEIGHTS` đến tệp trọng số.
 - DETR chạy qua `load_detr_checkpoint` và `predict_detr` của `signa_ai.detr`, giống lúc chọn
   ngưỡng trên val. Trên CUDA, suy luận dùng autocast fp16. API bỏ box bị cắt về diện tích 0,
   còn lúc chấm val vẫn giữ chúng.
