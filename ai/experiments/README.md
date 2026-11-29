@@ -8,6 +8,7 @@ Mỗi lượt huấn luyện có một thư mục `ai/experiments/<mã thí nghi
 | --- | --- | --- |
 | `config.yaml` | Toàn bộ siêu tham số, phiên bản dữ liệu, phiên bản danh mục nhãn | Có |
 | `meta.json` | Commit, thời điểm, GPU, số giờ GPU, epoch dừng | Có |
+| `args.yaml`, `requirements*.txt`, `early-stopping.json`, `done.json` | Tham số thực tế, phiên bản phụ thuộc, trạng thái dừng sớm và mốc hoàn tất | Có khi có tệp gốc |
 | `metrics.json` | Kết quả của bộ đánh giá chung trên val | Có |
 | `evaluation/{metrics-test,test-config,reproduce-val,latency,provenance}.json` | Chỉ số test, cấu hình, đối chiếu val, phép đo thời gian và hash đối chiếu | Có |
 | `evaluation/cost.json` | Số tham số, FLOPs và kích thước checkpoint, kèm SHA-256 và môi trường đo | Có khi đã đo |
@@ -25,7 +26,7 @@ Ghi SHA-256 của bản gốc và bản nén vào cấu hình hoặc `provenance
 
 Khóa cấu hình chấm trước khi chạy test. Đo hiệu năng trên thiết bị tham chiếu để chốt cấu hình triển khai, rồi dùng cấu hình đó để nghiệm thu thực địa. [Thiết kế AI §4](../../docs/04-thiet-ke-ai.md#chọn-mô-hình-triển-khai--ai-04)
 
-Các báo cáo v1.1 gồm [kết quả lượt chính](main-v1.1.md), [phân tích lỗi trên val](error-analysis-v1.1-val.md), [test PyTorch](test-v1.1.md), [test TFLite](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [phép đo HTTP](service-v1.1/README.md), [thí nghiệm 640/960](yolov8s-960-v1.1-main-s0/README.md) và [đề xuất triển khai](model-selection-v1.1.md).
+Các báo cáo v1.1 gồm [kết quả lượt chính](main-v1.1.md), [phân tích lỗi trên val](error-analysis-v1.1-val.md), [test PyTorch](test-v1.1.md), [test TFLite](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [phép đo HTTP](service-v1.1/README.md), [thí nghiệm YOLOv8s 640/960 đã hoàn tất trên val](yolov8s-960-v1.1-main-s0/README.md) và [đề xuất triển khai](model-selection-v1.1.md).
 
 ## Sinh thẻ mô hình
 

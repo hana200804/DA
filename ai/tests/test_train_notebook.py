@@ -4,17 +4,22 @@ import ast
 import csv
 import hashlib
 import json
+import shutil
 import time
 from datetime import UTC, datetime
 from pathlib import Path
+from platform import python_version
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+from zipfile import ZipFile
 
 import numpy as np
 import pytest
 import yaml
 
 from signa_ai.augment import ULTRALYTICS_ARGS
+from signa_ai.dataset import relative_path
 from signa_ai.detection import Box, Detection, to_coco_predictions
 from signa_ai.labels import load_label_map
 from signa_ai.yolo_training import (
@@ -67,6 +72,7 @@ def load_main_notebook(version):
             "datetime": datetime,
             "UTC": UTC,
             "Path": Path,
+            "python_version": python_version,
             "time": time,
             "yaml": yaml,
             "patch": patch,
@@ -82,6 +88,9 @@ def load_main_notebook(version):
             "GPU": "fake",
             "IMGSZ": 640,
             "DATASET_VERSION": "v1.1",
+            "DATASET_HASHES": {},
+            "IN_COLAB": False,
+            "IN_KAGGLE": False,
             "label_map": SimpleNamespace(version=1),
         },
     )
@@ -214,6 +223,133 @@ def test_yolov8_synthetic_changes_only_dataset_version():
     assert differences == {"dataset_version", "name"}
     assert config.keys() == committed.keys()
     assert baseline["run_config"](baseline["train_args"]("n")) == committed
+
+
+@pytest.mark.parametrize("layout", ["extracted-flat", "extracted-nested", "zip"])
+@pytest.mark.parametrize("version", ["v1.1", "v1.1-syn"])
+def test_kaggle_dataset_mounts(tmp_path, layout, version):
+    input_root, scratch = tmp_path / "input", tmp_path / "scratch"
+    slug = f"signa-{version.replace('.', '-')}"
+    ref = f"owner/{slug}"
+    mount = input_root / (slug if layout == "extracted-flat" else f"datasets/{ref}")
+    mount.mkdir(parents=True)
+    functions = load_main_notebook("v8")
+    functions.update(DATASET_VERSION=version, ZipFile=ZipFile)
+    if layout == "zip":
+        archive_path = mount / f"signa-{version}.zip"
+        with ZipFile(archive_path, "w") as archive:
+            archive.writestr(f"{version}/manifest.csv", "manifest")
+            archive.writestr(f"{version}/data.yaml", "data")
+        functions["KAGGLE_ZIP_SHA256"] = {version: "invalid"}
+        with pytest.raises(ValueError, match="SHA-256"):
+            functions["kaggle_dataset"](input_root, scratch, ref)
+        assert not scratch.exists()
+        functions["KAGGLE_ZIP_SHA256"][version] = file_sha256(archive_path)
+        root = scratch / version
+    else:
+        root = mount / version if layout == "extracted-nested" else mount
+        root.mkdir(exist_ok=True)
+        (root / "manifest.csv").write_text("manifest")
+        (root / "data.yaml").write_text("data")
+
+    assert functions["kaggle_dataset"](input_root, scratch, ref) == root
+    assert (root / "manifest.csv").read_text() == "manifest"
+
+
+@pytest.mark.parametrize("layout", ["extracted", "zip", "missing-stopper"])
+def test_kaggle_copies_resume_bundle_atomically(tmp_path, layout):
+    run_name = "yolov8n-640-v1.1-syn-main-s0"
+    input_root, working = tmp_path / "input", tmp_path / "working"
+    mount = input_root / "datasets/owner/checkpoint"
+    source = mount / run_name
+    mount.mkdir(parents=True)
+    working.mkdir()
+    run_dir = working / run_name
+    files = {
+        "config.yaml": f"name: {run_name}\ndataset_version: v1.1-syn\n",
+        "meta.json": "{}",
+        "results.csv": "epoch\n12",
+        "weights/last.pt": "last",
+        "weights/best.pt": "best",
+    }
+    if layout != "missing-stopper":
+        files["early-stopping.json"] = "{}"
+    if layout == "zip":
+        with ZipFile(mount / f"{run_name}.zip", "w") as archive:
+            for name, content in files.items():
+                archive.writestr(f"{run_name}/{name}", content)
+    else:
+        for name, content in files.items():
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+    functions = load_main_notebook("v8")
+    functions.update(
+        DATASET_VERSION="v1.1-syn", TemporaryDirectory=TemporaryDirectory,
+        shutil=shutil, ZipFile=ZipFile, relative_path=relative_path,
+    )
+    restore = functions["restore_kaggle_run"]
+    if layout == "missing-stopper":
+        with pytest.raises(FileNotFoundError, match="early-stopping.json"):
+            restore(input_root, run_dir)
+        assert not list(working.iterdir())
+        return
+
+    restore(input_root, run_dir, "owner/checkpoint")
+    for name, content in files.items():
+        assert (run_dir / name).read_text() == content
+    (run_dir / "results.csv").write_text("progress")
+    restore(input_root, run_dir)
+    assert (run_dir / "results.csv").read_text() == "progress"
+
+
+def test_kaggle_explicit_resume_fails_when_requested_bundle_is_missing(tmp_path):
+    input_root = tmp_path / "input"
+    unrelated = input_root / "other-dataset/weights/last.pt"
+    unrelated.parent.mkdir(parents=True)
+    unrelated.touch()
+    run_dir = tmp_path / "working/yolov8n-640-v1.1-syn-main-s0"
+
+    restore = load_main_notebook("v8")["restore_kaggle_run"]
+    with pytest.raises(FileNotFoundError, match="owner/checkpoint"):
+        restore(input_root, run_dir, "owner/checkpoint")
+    assert not run_dir.exists()
+
+
+@pytest.mark.parametrize("finished", [False, True])
+def test_kaggle_session_deadline_preserves_resumable_checkpoint(tmp_path, finished):
+    functions = load_main_notebook("v8")
+    functions["time"] = SimpleNamespace(monotonic=Mock(side_effect=[0, 240, 240, 250]))
+    functions["ultralytics"] = SimpleNamespace(__version__="8.3.203")
+    functions["torch"].cuda = SimpleNamespace(max_memory_reserved=Mock(return_value=6 * 1024**3))
+    callbacks = {}
+    model = SimpleNamespace(add_callback=callbacks.__setitem__)
+    session = functions["track"](model, tmp_path, {}, deadline=240 + 5 * 60)
+    final_eval = Mock()
+    trainer = SimpleNamespace(
+        epoch=2,
+        stopper=StopperProbe(30),
+        save_model=Mock(),
+        final_eval=final_eval,
+        fitness=0.5,
+        best_fitness=0.5,
+        metrics={},
+        stop=finished,
+        plot_metrics=Mock(),
+    )
+    callbacks["on_train_start"](trainer)
+    trainer.save_model()
+    callbacks["on_model_save"](trainer)
+    trainer.final_eval()
+    callbacks["on_train_end"](trainer)
+
+    assert trainer.stop
+    assert session.get("paused_for_time_limit", False) is (not finished)
+    assert final_eval.call_count == int(finished)
+    recorded = json.loads((tmp_path / "meta.json").read_text())["sessions"][0]
+    assert recorded["epoch"] == 3
+    assert recorded["minutes_per_epoch"] == 4
+    assert recorded["peak_reserved_vram_gib"] == 6
 
 
 def test_yolov8_960_names_run_and_records_imgsz():
@@ -472,6 +608,102 @@ def main_training_namespace(version, run_dir):
         ultralytics=SimpleNamespace(__version__="test"),
     )
     return functions
+
+
+@pytest.mark.parametrize(
+    ("source", "mismatch"),
+    [
+        ("Colab", None),
+        ("legacy Colab", None),
+        ("Colab", "batch"),
+        ("Colab", "imgsz"),
+        ("Colab", "dataset_version"),
+        ("Colab", "name"),
+        ("Colab", "manifest_sha256"),
+        ("Colab", "val_gt_sha256"),
+        ("Kaggle", None),
+        ("Kaggle", "data"),
+    ],
+)
+def test_yolov8_kaggle_resume_remaps_only_colab_paths(tmp_path, source, mismatch):
+    name = "yolov8n-640-v1.1-syn-main-s0"
+    run_dir = tmp_path / name
+    last = run_dir / "weights/last.pt"
+    last.parent.mkdir(parents=True)
+    last.write_bytes(b"original checkpoint")
+    hashes = {"manifest_sha256": "manifest", "val_gt_sha256": "val"}
+    functions = main_training_namespace("v8", run_dir)
+    functions.update(
+        IN_KAGGLE=True, IMGSZ=640, DATASET_VERSION="v1.1-syn", DATASET_HASHES=hashes,
+        KAGGLE_SCRATCH=tmp_path, TemporaryDirectory=TemporaryDirectory,
+        version=lambda _: "2.0.8", ALLOW_BATCH_CHANGE=True,
+    )
+    args = functions["train_args"]("n")
+    colab_project = "/content/drive/MyDrive/Signa/experiments"
+    new_paths = {"data": args["data"], "project": args["project"], "save_dir": str(run_dir)}
+    old_paths = (
+        dict(data="/content/signa-data.yaml", project=colab_project,
+             save_dir=f"{colab_project}/{name}")
+        if source.endswith("Colab") else new_paths.copy()
+    )
+    saved = dict(functions["run_config"](args), **old_paths, device="0", fraction=1.0)
+    previous = {} if source.startswith("legacy") else {"runtime": source, "python": "3.13"}
+    meta = {"sessions": [previous], **({} if source.startswith("legacy") else hashes)}
+    if mismatch in hashes:
+        meta[mismatch] = "different hash"
+    elif mismatch:
+        saved[mismatch] = {"batch": 8, "imgsz": 960}.get(mismatch, "different value")
+    (run_dir / "meta.json").write_text(json.dumps(meta))
+    (run_dir / "config.yaml").write_text(yaml.safe_dump(saved))
+    save_stop_state(run_dir, StopperProbe(30), 2, epoch_offset=1)
+    checkpoint = {"train_args": saved, "epoch": 2, "optimizer": {"step": 123}}
+    raw_checkpoint = {**checkpoint, "train_args": saved.copy(), "ema": "fp16"}
+    model = SimpleNamespace(ckpt=checkpoint, ckpt_path=str(last), add_callback=Mock(), train=Mock())
+    functions["YOLO"] = Mock(return_value=model)
+
+    def save(checkpoint, path):
+        Path(path).write_text(json.dumps(checkpoint))
+
+    def inspect_resume(**kwargs):
+        assert kwargs == {"resume": True, "batch": 16}
+        if source.endswith("Colab"):
+            assert Path(model.ckpt_path) != last
+            written = json.loads(Path(model.ckpt_path).read_text())
+            assert written == {
+                **checkpoint, "train_args": {**original_args, **new_paths}, "ema": "fp16",
+            }
+        else:
+            assert model.ckpt_path == str(last)
+
+    original_args = saved.copy()
+    model.train.side_effect = inspect_resume
+    functions["torch"].load.return_value = raw_checkpoint
+    functions["torch"].save = Mock(side_effect=save)
+    if mismatch:
+        with pytest.raises(ValueError, match=mismatch):
+            functions["train_run"](run_dir, "n", "resume")
+        model.train.assert_not_called()
+        functions["torch"].save.assert_not_called()
+        assert json.loads((run_dir / "meta.json").read_text()) == meta
+        assert yaml.safe_load((run_dir / "config.yaml").read_text()) == original_args
+        return
+
+    functions["train_run"](run_dir, "n", "resume")
+    model.train.assert_called_once()
+    assert last.read_bytes() == b"original checkpoint"
+    assert list(tmp_path.iterdir()) == [run_dir]
+    recorded = json.loads((run_dir / "meta.json").read_text())
+    old_session, session = recorded["sessions"]
+    assert old_session == (previous or {"runtime": "Colab"})
+    assert session["runtime"] == "Kaggle"
+    assert all(recorded[key] == value for key, value in hashes.items())
+    if source.endswith("Colab"):
+        assert session["path_remap"] == {
+            key: {"from": old_paths[key], "to": new_paths[key]} for key in new_paths
+        }
+    else:
+        assert "path_remap" not in session
+        functions["torch"].save.assert_not_called()
 
 
 @pytest.mark.parametrize("version", ["v5", "v8"])
