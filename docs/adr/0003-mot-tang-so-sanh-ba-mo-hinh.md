@@ -1,6 +1,10 @@
 # ADR-0003: Phát hiện một tầng trực tiếp trên mã biển để so sánh công bằng ba mô hình
 
-**Status**: Proposed
+**Status**: Accepted
+
+**Ngày chấp nhận**: 2026-11-30
+
+**Bằng chứng**: [PR #19](https://github.com/hana200804/DA/pull/19) và [PR #23](https://github.com/hana200804/DA/pull/23) ghi kết quả chấm v1.1 cho YOLOv5, YOLOv8 và DETR-R50 với cùng danh mục mã biển và bộ đánh giá COCO.
 
 ## Bối cảnh
 
@@ -67,6 +71,6 @@ C không đáp ứng yêu cầu. Giữa A và B: B có thể chính xác hơn v�
 
 ## Việc cần làm
 
-1. [ ] Chốt danh mục v1 với ngưỡng ≥ 100 box train mỗi lớp. Báo cáo số box test theo lớp sau khi chốt danh mục
-2. [ ] Bộ đánh giá chung bằng `pycocotools` ([Thiết kế AI §4](../04-thiet-ke-ai.md#4-giao-thức-đánh-giá-và-chọn-mô-hình))
-3. [ ] Báo cáo ma trận nhầm lẫn và recall theo lớp cho cả ba mô hình
+1. [x] Chốt danh mục v1 theo Q1. Báo cáo số box test theo lớp trong [hồ sơ test v1.1](../../ai/experiments/test-v1.1.md)
+2. [x] Bộ đánh giá chung bằng `pycocotools` ([Thiết kế AI §4](../04-thiet-ke-ai.md#4-giao-thức-đánh-giá-và-chọn-mô-hình))
+3. [x] Báo cáo nhầm lẫn và recall theo lớp cho cả ba họ mô hình trong [hồ sơ val v1.1](../../ai/experiments/error-analysis-v1.1-val.md)
