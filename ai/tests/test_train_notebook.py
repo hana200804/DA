@@ -295,12 +295,25 @@ def test_kaggle_copies_resume_bundle_atomically(tmp_path, layout):
         assert not list(working.iterdir())
         return
 
-    restore(input_root, run_dir)
+    restore(input_root, run_dir, "owner/checkpoint")
     for name, content in files.items():
         assert (run_dir / name).read_text() == content
     (run_dir / "results.csv").write_text("progress")
     restore(input_root, run_dir)
     assert (run_dir / "results.csv").read_text() == "progress"
+
+
+def test_kaggle_explicit_resume_fails_when_requested_bundle_is_missing(tmp_path):
+    input_root = tmp_path / "input"
+    unrelated = input_root / "other-dataset/weights/last.pt"
+    unrelated.parent.mkdir(parents=True)
+    unrelated.touch()
+    run_dir = tmp_path / "working/yolov8n-640-v1.1-syn-main-s0"
+
+    restore = load_main_notebook("v8")["restore_kaggle_run"]
+    with pytest.raises(FileNotFoundError, match="owner/checkpoint"):
+        restore(input_root, run_dir, "owner/checkpoint")
+    assert not run_dir.exists()
 
 
 @pytest.mark.parametrize("finished", [False, True])

@@ -59,6 +59,8 @@ def main():
         "SIGNA_ALLOW_BATCH_CHANGE": str(int(args.allow_batch_change)),
         "SIGNA_KAGGLE_TIMEOUT": str(args.timeout),
     }
+    if args.resume_dataset:
+        settings["SIGNA_KAGGLE_RESUME_DATASET"] = args.resume_dataset
     source = ["import os\n"]
     source.extend(f"os.environ[{key!r}] = {value!r}\n" for key, value in settings.items())
     notebook["cells"].insert(0, {
