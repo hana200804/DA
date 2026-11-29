@@ -1,0 +1,12 @@
+{
+  "127": {
+    "best_fitness": 0.7428,
+    "best_epoch": 99,
+    "epochs_without_improvement": 29
+  },
+  "128": {
+    "best_fitness": 0.7428,
+    "best_epoch": 99,
+    "epochs_without_improvement": 30
+  }
+}
