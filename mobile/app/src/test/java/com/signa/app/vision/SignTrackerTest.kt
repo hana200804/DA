@@ -74,6 +74,15 @@ class SignTrackerTest {
         assertTrue(finished.splitVote)
     }
 
+    @Test
+    fun picksLargestWinnerCropWithEvidenceWhenGpsIsIntermittent() {
+        val tracker = SignTracker<String>()
+        tracker.update(listOf(detection(size = 13)))
+        tracker.update(listOf(detection(size = 10))) { "GPS hợp lệ" }
+        tracker.update(listOf(detection(size = 15)))
+        assertEquals("GPS hợp lệ", tracker.finish().single().evidence)
+    }
+
     private fun detection(label: VisionLabel = first, conf: Float = .8f, size: Int = 10) =
         VisionDetection(VisionBox(0f, 0f, size.toFloat(), size.toFloat()), label, conf)
 }

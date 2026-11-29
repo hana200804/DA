@@ -88,9 +88,12 @@ internal class SignTracker<Evidence> {
         vote.weight += detection.confidence.toDouble() * area
         vote.confidenceSum += detection.confidence.toDouble()
         vote.count++
-        if (area > vote.largestArea) {
-            vote.largestArea = area
-            vote.evidence = capture(detection)
+        if (area > vote.evidenceArea) {
+            val evidence = capture(detection)
+            if (evidence != null) {
+                vote.evidenceArea = area
+                vote.evidence = evidence
+            }
         }
     }
 
@@ -113,7 +116,7 @@ internal class SignTracker<Evidence> {
         var weight = 0.0
         var confidenceSum = 0.0
         var count = 0
-        var largestArea = 0f
+        var evidenceArea = 0f
         var evidence: Evidence? = null
         val mean get() = confidenceSum / count
     }

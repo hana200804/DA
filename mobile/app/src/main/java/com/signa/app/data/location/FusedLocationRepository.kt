@@ -78,7 +78,8 @@ class FusedLocationRepository @Inject constructor(
         }
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: com.google.android.gms.location.LocationResult) {
-                result.lastLocation?.toDeviceLocation(approximate = false)?.let { trySend(it) }
+                result.lastLocation?.takeIf { it.hasAccuracy() }
+                    ?.toDeviceLocation(approximate = false)?.let { trySend(it) }
             }
         }
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_000)
