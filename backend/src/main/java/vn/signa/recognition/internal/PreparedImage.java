@@ -6,8 +6,8 @@ import org.springframework.http.MediaType;
  * Ảnh sẵn sàng gửi cho dịch vụ nhận diện, chỉ nằm trong bộ nhớ.
  *
  * @param payload byte gửi đi: ảnh gốc, hoặc JPEG đã thu nhỏ
- * @param width chiều rộng ảnh nhận từ ứng dụng
- * @param height chiều cao ảnh nhận từ ứng dụng
+ * @param width chiều rộng ảnh gốc theo hướng hiển thị
+ * @param height chiều cao ảnh gốc theo hướng hiển thị
  * @param sentWidth chiều rộng ảnh gửi cho dịch vụ
  * @param sentHeight chiều cao ảnh gửi cho dịch vụ
  * @param contentWidth chiều rộng phần ảnh đã thu nhỏ
@@ -39,7 +39,7 @@ public record PreparedImage(
     return sentWidth != contentWidth || sentHeight != contentHeight;
   }
 
-  /** Quy đổi box dịch vụ trả (theo ảnh gửi) về toạ độ ảnh nhận từ ứng dụng. */
+  /** Quy đổi box dịch vụ trả về toạ độ ảnh gốc theo hướng hiển thị. */
   public Box toOriginal(Box sent) {
     Box content = sent;
     if (hasPadding()) {

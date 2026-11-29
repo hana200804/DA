@@ -9,12 +9,51 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.nio.ByteOrder;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
 class RecognitionComparisonTest {
+
+  @Test
+  void allThreeModelsUseTheDisplayCoordinatesOfAnExifPortrait() throws Exception {
+    var client = mock(RecognitionClient.class);
+    var service =
+        new RecognitionService(
+            client,
+            new ImageProcessor(),
+            mock(RecognitionRateLimiter.class),
+            null,
+            mock(SignInfoLookup.class),
+            null,
+            new SimpleMeterRegistry());
+    Box sentBox = new Box(720, 100, 200, 180);
+    for (String model : List.of("yolov5", "yolov8", "detr")) {
+      when(client.detect(any(), eq(model)))
+          .thenReturn(
+              new ServiceDetection(
+                  model,
+                  "test",
+                  1,
+                  10,
+                  List.of(new ServiceDetection.Prediction(sentBox, "P.102", 0.9))));
+    }
+    var jpeg =
+        TestImages.jpegWithOrientation(TestImages.solid(2560, 1920), 6, ByteOrder.LITTLE_ENDIAN);
+    var result = service.compare(new MockMultipartFile("image", jpeg), "u1");
+
+    assertThat(result.image()).isEqualTo(new DetectResult.ImageSize(1920, 2560));
+    assertThat(result.results())
+        .extracting(model -> model.model().name())
+        .containsExactly("yolov5", "yolov8", "detr");
+    assertThat(result.results())
+        .allSatisfy(model ->
+            assertThat(model.detections())
+                .extracting(CompareResult.Detection::box)
+                .containsExactly(new Box(1440, 200, 400, 360)));
+  }
 
   @Test
   void oneFailedModelKeepsOtherResultsInOrder() throws Exception {
