@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -16,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.signa.app.ui.drive.components.CameraPreview
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assume.assumeNotNull
 import org.junit.Rule
@@ -49,13 +51,18 @@ class CameraPreviewLifecycleTest {
         manager.registerAvailabilityCallback(callback, Handler(Looper.getMainLooper()))
         val enabled = mutableStateOf(true)
         val shown = mutableStateOf(true)
+        val attempt = mutableIntStateOf(0)
+        val failAnalysis = AtomicBoolean()
         try {
             compose.setContent {
                 if (shown.value) CameraPreview(
                     enabled = enabled.value,
-                    attempt = 0,
+                    attempt = attempt.intValue,
                     onStatus = cameraStatus::set,
-                    captureContext = { null },
+                    captureContext = {
+                        check(!failAnalysis.get()) { "Lỗi phân tích mô phỏng" }
+                        null
+                    },
                     onTrack = { _, _ -> },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -75,6 +82,15 @@ class CameraPreviewLifecycleTest {
             awaitReleased()
             cameraStatus.set(null)
             compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+            awaitStreaming()
+
+            failAnalysis.set(true)
+            compose.waitUntil(15_000) { cameraStatus.get() == CameraPreviewStatus.AnalysisError }
+            awaitReleased()
+            compose.runOnIdle {
+                failAnalysis.set(false)
+                attempt.intValue++
+            }
             awaitStreaming()
 
             compose.runOnIdle { shown.value = false }

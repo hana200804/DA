@@ -34,6 +34,7 @@ fun ActiveDriveScreen(
     onRequestPermission: () -> Unit,
     onOpenSettings: () -> Unit,
     onRequestLocation: (() -> Unit)? = null,
+    locationPermissionBlocked: Boolean = false,
     preview: @Composable (Modifier) -> Unit
 ) {
     val status = state.status
@@ -72,7 +73,9 @@ fun ActiveDriveScreen(
                 }
             }
             if (onRequestLocation != null) {
-                TextButton(onClick = onRequestLocation) { Text(stringResource(R.string.camera_contribution_location)) }
+                TextButton(onClick = if (locationPermissionBlocked) onOpenSettings else onRequestLocation) {
+                    Text(stringResource(if (locationPermissionBlocked) R.string.camera_open_settings else R.string.camera_contribution_location))
+                }
             }
             when (status) {
                 CameraPreviewStatus.PermissionRequired -> {

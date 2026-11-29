@@ -36,8 +36,12 @@ internal fun ActiveDriveRoute(
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
     val canContribute by viewModel.canContribute.collectAsStateWithLifecycle()
     var preciseLocation by remember { mutableStateOf(hasPreciseLocation()) }
+    var locationBlocked by rememberSaveable { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         preciseLocation = hasPreciseLocation()
+        locationBlocked = !preciseLocation && context.activityOrNull()?.let {
+            !ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_FINE_LOCATION)
+        } == true
     }
     var granted by remember { mutableStateOf(hasPermission()) }
     var requested by rememberSaveable { mutableStateOf(false) }
@@ -52,8 +56,9 @@ internal fun ActiveDriveRoute(
         } == true
         status = if (granted) CameraPreviewStatus.Opening else CameraPreviewStatus.PermissionRequired
     }
-    LaunchedEffect(lifecycle, granted, enabled, canContribute, preciseLocation) {
-        if (granted && enabled && canContribute && preciseLocation) {
+    val cameraStreaming = status == CameraPreviewStatus.Streaming
+    LaunchedEffect(lifecycle, granted, enabled, canContribute, preciseLocation, cameraStreaming) {
+        if (granted && enabled && canContribute && preciseLocation && cameraStreaming) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.observeLocation() }
         }
     }
@@ -70,6 +75,7 @@ internal fun ActiveDriveRoute(
                 granted = hasPermission()
                 preciseLocation = hasPreciseLocation()
                 if (granted) blocked = false
+                if (preciseLocation) locationBlocked = false
             }
         }
         lifecycle.addObserver(observer)
@@ -97,6 +103,7 @@ internal fun ActiveDriveRoute(
                 locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             }
         } else null,
+        locationPermissionBlocked = locationBlocked,
         preview = { modifier ->
             CameraPreview(
                 enabled = granted && enabled,

@@ -37,7 +37,7 @@ internal class CameraPreviewSession(
     context: Context,
     private val view: PreviewView,
     private val owner: LifecycleOwner,
-    private val createAnalyzer: (() -> CameraFrameAnalyzer)? = null,
+    private val createAnalyzer: (((Boolean) -> Unit) -> CameraFrameAnalyzer)? = null,
     private val onStatus: (CameraPreviewStatus) -> Unit
 ) : DefaultLifecycleObserver, AutoCloseable {
     private val appContext = context.applicationContext
@@ -51,6 +51,7 @@ internal class CameraPreviewSession(
     private var cameraInfo: CameraInfo? = null
     private var closed = false
     private var hasError = false
+    private var analysisFailed = false
     private var streaming = false
 
     private val openingTimeout = Runnable {
@@ -114,7 +115,10 @@ internal class CameraPreviewSession(
         owner.lifecycle.addObserver(this)
     }
 
-    override fun onResume(owner: LifecycleOwner) = start()
+    override fun onResume(owner: LifecycleOwner) {
+        analysisFailed = false
+        start()
+    }
     override fun onPause(owner: LifecycleOwner) {
         releasePreview()
         if (!closed) onStatus(CameraPreviewStatus.Paused)
@@ -124,7 +128,7 @@ internal class CameraPreviewSession(
     private fun isForeground() = !closed && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     private fun start() {
-        if (!isForeground() || preview != null || (createAnalyzer != null && view.viewPort == null)) return
+        if (!isForeground() || analysisFailed || preview != null || (createAnalyzer != null && view.viewPort == null)) return
         if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             onStatus(CameraPreviewStatus.PermissionRequired)
             return
@@ -176,7 +180,7 @@ internal class CameraPreviewSession(
             val camera = if (createAnalyzer == null) {
                 cameraProvider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, useCase)
             } else {
-                val frameAnalyzer = createAnalyzer().also { analyzer = it }
+                val frameAnalyzer = createAnalyzer(::onAnalysisError).also { analyzer = it }
                 val frames = ImageAnalysis.Builder()
                     .setTargetRotation(useCase.targetRotation)
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -200,6 +204,12 @@ internal class CameraPreviewSession(
             releasePreview()
             onStatus(CameraPreviewStatus.Unavailable)
         }
+    }
+
+    private fun onAnalysisError(checksumError: Boolean) {
+        analysisFailed = true
+        releasePreview()
+        onStatus(if (checksumError) CameraPreviewStatus.ModelHashError else CameraPreviewStatus.AnalysisError)
     }
 
     private fun releasePreview() {

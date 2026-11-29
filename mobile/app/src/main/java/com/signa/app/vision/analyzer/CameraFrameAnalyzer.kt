@@ -19,6 +19,7 @@ import com.signa.app.vision.detector.TfliteSignDetector
 import com.signa.app.vision.tracker.FinishedTrack
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 @androidx.annotation.OptIn(TransformExperimental::class)
 internal class CameraFrameAnalyzer(
@@ -32,6 +33,7 @@ internal class CameraFrameAnalyzer(
     private val assets = context.assets
     private val power = context.getSystemService(PowerManager::class.java)
     private val closed = AtomicBoolean()
+    private val latestFrame = AtomicReference<Pair<VisionFrame, OutputTransform>?>(null)
     val worker = Executors.newSingleThreadExecutor()
     private val transforms = ImageProxyTransformFactory().apply { isUsingRotationDegrees = true }
     private var pipeline: VisionPipeline? = null
@@ -50,7 +52,12 @@ internal class CameraFrameAnalyzer(
             oriented = bitmap.rotate(image.imageInfo.rotationDegrees)
             val active = pipeline ?: VisionPipeline(TfliteSignDetector.load(assets), onTrack).also { pipeline = it }
             val result = active.process(oriented, capture, started)
-            main.execute { if (!closed.get()) onFrame(result, transform) }
+            if (latestFrame.getAndSet(result to transform) == null) {
+                main.execute {
+                    val frame = latestFrame.getAndSet(null)
+                    if (!closed.get() && frame != null) onFrame(frame.first, frame.second)
+                }
+            }
         } catch (failure: Exception) {
             fail(failure)
         } catch (failure: LinkageError) {

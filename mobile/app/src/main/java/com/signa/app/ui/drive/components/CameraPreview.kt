@@ -57,13 +57,11 @@ internal fun CameraPreview(
         }
     }
     DisposableEffect(view, owner, enabled, attempt) {
-        var analysisError: CameraPreviewStatus? = null
         val session = if (enabled) CameraPreviewSession(
             context,
             view,
             owner,
-            createAnalyzer = {
-                analysisError = null
+            createAnalyzer = { onError ->
                 CameraFrameAnalyzer(
                     context,
                     captureContext = { latestCapture(it) },
@@ -71,17 +69,12 @@ internal fun CameraPreview(
                     onFrame = { frame, source ->
                         result = view.outputTransform?.let { frame to CoordinateTransform(source, it) }
                     },
-                    onError = { checksumError ->
-                        result = null
-                        val error = if (checksumError) CameraPreviewStatus.ModelHashError else CameraPreviewStatus.AnalysisError
-                        analysisError = error
-                        latestStatus(error)
-                    }
+                    onError = onError
                 )
             },
             onStatus = {
                 if (it != CameraPreviewStatus.Streaming) result = null
-                latestStatus(if (it == CameraPreviewStatus.Streaming) analysisError ?: it else it)
+                latestStatus(it)
             }
         ) else null
         onDispose { session?.close() }
