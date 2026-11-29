@@ -7,4 +7,6 @@ data class Session(
     val user: User,
     val expiresAtEpochMillis: Long,
     val source: SessionSource
-)
+) {
+    val accountKey get() = "${source.name}:${user.id}"
+}

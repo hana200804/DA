@@ -7,6 +7,7 @@ data class SettingsUiState(
     val voiceEnabled: Boolean = true,
     val contributionEnabled: Boolean = false,
     val wifiOnly: Boolean = true,
+    val signedIn: Boolean = false,
     val isLoading: Boolean = false,
     val error: SettingsError? = null
 )

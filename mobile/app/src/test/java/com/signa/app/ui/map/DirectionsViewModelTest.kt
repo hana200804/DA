@@ -118,9 +118,12 @@ class DirectionsViewModelTest {
 
     private class TestSettings : SettingsRepository {
         override val settings = MutableStateFlow(AppSettings())
+        override fun settingsFor(session: com.signa.app.domain.model.Session?) = settings
         override suspend fun setVehicleType(value: VehicleType) { settings.value=settings.value.copy(vehicleType=value) }
         override suspend fun setVoiceEnabled(value: Boolean) { settings.value=settings.value.copy(voiceEnabled=value) }
-        override suspend fun setContributionEnabled(value: Boolean) { settings.value=settings.value.copy(contributionEnabled=value) }
+        override suspend fun setContributionEnabled(session: com.signa.app.domain.model.Session, value: Boolean) {
+            settings.value=settings.value.copy(contributionEnabled=value)
+        }
         override suspend fun setWifiOnly(value: Boolean) { settings.value=settings.value.copy(wifiOnly=value) }
     }
     private class TestLocation : LocationRepository {

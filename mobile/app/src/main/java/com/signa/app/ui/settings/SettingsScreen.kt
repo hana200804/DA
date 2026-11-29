@@ -60,7 +60,7 @@ fun SettingsScreen(
             SettingSwitch(stringResource(R.string.voice_warning), state.voiceEnabled, onVoiceChanged, canEdit)
         }
         SettingsGroup(stringResource(R.string.data_settings)) {
-            SettingSwitch(stringResource(R.string.contribute_data), state.contributionEnabled, onContributionChanged, canEdit)
+            SettingSwitch(stringResource(R.string.contribute_data), state.contributionEnabled, onContributionChanged, canEdit && state.signedIn)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SettingSwitch(stringResource(R.string.wifi_only), state.wifiOnly, onWifiOnlyChanged, canEdit)
         }

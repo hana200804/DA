@@ -161,7 +161,7 @@ class PhotoRecognitionViewModel @Inject constructor(
         mutableState.update { it.copy(busy = true, message = null) }
         viewModelScope.launch {
             try {
-                if (!settings.settings.first().contributionEnabled) {
+                if (!settings.settingsFor(owner).first().contributionEnabled) {
                     showMessage("Hãy bật đóng góp dữ liệu trong Cài đặt để gửi đề xuất.")
                     return@launch
                 }

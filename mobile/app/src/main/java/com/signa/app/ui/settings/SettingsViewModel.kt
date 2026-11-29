@@ -2,36 +2,47 @@ package com.signa.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.signa.app.data.local.session.SessionManager
 import com.signa.app.domain.repository.SettingsRepository
 import com.signa.app.domain.model.VehicleType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(private val repository: SettingsRepository) : ViewModel() {
+class SettingsViewModel @Inject constructor(
+    private val repository: SettingsRepository,
+    private val sessions: SessionManager
+) : ViewModel() {
     private val mutableState = MutableStateFlow(SettingsUiState(isLoading = true))
     val state = mutableState.asStateFlow()
     private var observation: Job? = null
 
     init { retry() }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun retry() {
         observation?.cancel()
         observation = viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, error = null) }
             try {
-                repository.settings.collect { settings ->
+                sessions.session.flatMapLatest { session ->
+                    repository.settingsFor(session).map { (session != null) to it }
+                }.collect { (signedIn, settings) ->
                     mutableState.value = SettingsUiState(
                         vehicleType = settings.vehicleType,
                         voiceEnabled = settings.voiceEnabled,
                         contributionEnabled = settings.contributionEnabled,
-                        wifiOnly = settings.wifiOnly
+                        wifiOnly = settings.wifiOnly,
+                        signedIn = signedIn
                     )
                 }
             } catch (_: IOException) {
@@ -42,7 +53,10 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
 
     fun setVehicleType(value: VehicleType) = save { repository.setVehicleType(value) }
     fun setVoiceEnabled(value: Boolean) = save { repository.setVoiceEnabled(value) }
-    fun setContributionEnabled(value: Boolean) = save { repository.setContributionEnabled(value) }
+    fun setContributionEnabled(value: Boolean) {
+        val session = sessions.current ?: return
+        save { repository.setContributionEnabled(session, value) }
+    }
     fun setWifiOnly(value: Boolean) = save { repository.setWifiOnly(value) }
 
     private fun save(write: suspend () -> Unit) {

@@ -156,8 +156,8 @@ stateDiagram-v2
 | Trường | Cách lấy |
 | --- | --- |
 | Mã, độ tin cậy | Mã thắng phiếu; độ tin cậy = trung bình độ tin cậy của các phát hiện mang mã đó |
-| Ảnh cắt | Box lớn nhất mang mã thắng, nới 10% mỗi cạnh, JPEG chất lượng 85, cạnh dài ≤ 256 px |
-| Vị trí | Toạ độ GPS tại khung có box lớn nhất (lúc xe gần biển nhất) |
+| Ảnh cắt | Box lớn nhất mang mã thắng trong các khung có GPS hợp lệ, nới 10% mỗi cạnh, JPEG chất lượng 85, cạnh dài ≤ 256 px |
+| Vị trí | Toạ độ GPS tại khung giữ ảnh cắt |
 | Hướng | Hướng di chuyển GPS tại khung đó; không có nếu tốc độ < 5 km/h |
 | Phiên bản | `modelName`, `modelVersion`, `labelMapVersion` |
 
