@@ -41,3 +41,9 @@ jobs:
         run: npm run build
       - name: Chạy kiểm thử
         run: npm test
+      - name: Kiểm thử component
+        run: npm run test:ct
+      - name: Cài Chromium cho Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Kiểm thử luồng trên trình duyệt
+        run: npm run test:e2e
