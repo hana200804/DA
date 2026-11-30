@@ -375,7 +375,8 @@ Thí nghiệm AI-07 đo tác động của [bộ v1.1-syn](data/README.md#bộ-d
 recall lớp hiếm ([Dữ liệu §7](../docs/05-du-lieu.md#7-dữ-liệu-tổng-hợp)). Lượt đối chứng là
 `yolov8n-640-v1.1-main-s0` đã có. Lượt mới `yolov8n-640-v1.1-syn-main-s0` chỉ đổi bộ dữ liệu.
 Hai lượt dùng cùng YOLOv8n, ảnh 640, batch 16, seed 0 và
-[bảng tăng cường chung](configs/augment.md). Chưa có kết quả.
+[bảng tăng cường chung](configs/augment.md). Trên val, v1.1-syn tăng 2,20 điểm phần trăm mAP@0.5
+và 9,04 điểm recall trung bình của 12 lớp hiếm. [Kết quả và giới hạn của lượt seed 0](experiments/yolov8n-640-v1.1-syn-main-s0/README.md)
 
 ### Chạy trên Colab
 

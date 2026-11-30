@@ -1,0 +1,14 @@
+{
+  "origin": "nguynvnhna/yolov8n-640-v1-1-syn-main-s0/2",
+  "kaggle_meta_sha256": "a42fcc5654b8f6556ea797a328e2c98e6cae836eb3377d51ec6cbf82ece8b867",
+  "ground_truth_val_sha256": "e3ccd276014eadd148030941675efeaf06db1c1ad8deddcd80747d40ec8b08e2",
+  "evaluation_manifest_sha256": "2b68f6468617048d9f7e94dc9e9e9cc4ae8d5c6c41050f91918ff75ac8e66eba",
+  "label_map_sha256": "4e1f2693711693566ea6374e1eff9078fefa7521cde0ef3a10db837d30dd1586",
+  "best_weights_sha256": "622098385ecaff6b3e0018dcf68704abe9a543b573be7ec97a917cbc2d78d123",
+  "archives_sha256": {
+    "predictions-val.json.gz": {
+      "original_sha256": "d7021da6ad9ce1a4d2d0b4dee8cd40913fc02172eddee9745990a0214e835872",
+      "gzip_sha256": "427be5bc190e6c10bf1015e8491303816f49a377c76f4524a694c0dbbe7739f6"
+    }
+  }
+}
