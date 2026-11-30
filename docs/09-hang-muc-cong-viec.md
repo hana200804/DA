@@ -134,6 +134,8 @@ CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ V
 - [ ] P1: quên mật khẩu và tìm địa điểm (FR-13, FR-14)
 - [ ] P2: tải trước vùng, cảnh báo tốc độ (FR-15, FR-16)
 
+[PR #70](https://github.com/hana200804/DA/pull/70) đã tích hợp cả bốn lát trên cùng nhánh Android. Lượt CI Android đã qua build, kiểm thử đơn vị, lint và kiểm thử trên emulator, gồm phát lại đủ 48 khung. Nghiệm thu hiệu năng vẫn chờ thiết bị tham chiếu Q7 và dữ liệu thực địa. [Workflow Android](../.github/workflows/mobile.yml)
+
 **Hoàn thành khi:** đạt NFR-01, NFR-07, NFR-08 trên thiết bị tham chiếu; ca UT-M01 → UT-M07, IT-M01 → IT-M03, UI-M01, UI-M02 đạt.
 
 ## M6 · Tích hợp và đánh giá

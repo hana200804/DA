@@ -22,6 +22,10 @@ Mọi quyết định phải truy được về các ý trên; phần ngoài đ�
 - Gom cụm tuần tự bằng một consumer Redis Stream (ADR-0007).
 - Cắt khỏi phạm vi: dẫn đường, OCR biển phụ, OTA mô hình, huấn luyện lại tự động. Cảnh báo tốc độ bằng giọng nói là P2.
 
+## Trạng thái Android
+
+- [PR #70](https://github.com/hana200804/DA/pull/70) đã ghép tài khoản, bản đồ và danh mục, nhận diện ảnh qua backend, nhận diện camera ngoại tuyến và gửi đề xuất. Xem [M5](docs/09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động) để theo dõi nghiệm thu với backend thật và thiết bị tham chiếu.
+
 ## Quy ước
 
 - Tài liệu viết tiếng Việt; mã yêu cầu `FR-xx`, `NFR-xx`, `AI-xx` chỉ định nghĩa trong `docs/02-dac-ta-yeu-cau.md`.

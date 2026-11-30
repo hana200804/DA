@@ -9,6 +9,7 @@ Nhóm đã rà soát bảy ADR nền tảng. Phần AI đã chấm val và test 
 - [Kế hoạch 16 tuần](docs/09-hang-muc-cong-viec.md) mô tả đầu ra theo thành viên và milestone.
 - [Các quyết định kiến trúc](docs/adr/README.md) ghi trạng thái và bằng chứng của từng ADR.
 - [Hồ sơ thí nghiệm AI](ai/experiments/README.md) dẫn tới [test PyTorch](ai/experiments/test-v1.1.md), [test TFLite](ai/experiments/yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [phép đo HTTP](ai/experiments/service-v1.1/README.md) và [thí nghiệm 640/960](ai/experiments/yolov8s-960-v1.1-main-s0/README.md).
+- [Ứng dụng Android](mobile/README.md) có tài khoản, tra cứu danh mục ngoại tuyến, bản đồ, nhận diện ảnh và camera, cùng luồng gửi đề xuất. Xem [tiến độ nghiệm thu Android](docs/09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động).
 
 ## Đóng góp tài liệu
 

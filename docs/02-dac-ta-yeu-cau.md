@@ -201,6 +201,9 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 - [ ] Người dùng sửa được mã trước khi gửi đề xuất từ ảnh chụp
 - [ ] Gửi lại cùng một đề xuất không tạo bản ghi trùng
 - [ ] Khách không gửi được đề xuất
+- [ ] Lựa chọn bật đóng góp thuộc tài khoản đang đăng nhập. Tài khoản khác dùng cùng thiết bị phải tự bật.
+
+[PR #70](https://github.com/hana200804/DA/pull/70) đã tích hợp luồng gửi đề xuất từ ảnh và camera trên Android. Việc kiểm thử luồng ghim vị trí cho ảnh thiếu GPS và nghiệm thu với backend thật được theo dõi tại [M5](09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động).
 
 ### FR-05 · Bản đồ số
 
