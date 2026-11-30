@@ -1,6 +1,10 @@
 # ADR-0001: Ghi nhận quyết định kiến trúc bằng ADR
 
-**Status**: Proposed
+**Status**: Accepted
+
+**Ngày chấp nhận**: 2026-11-30
+
+**Bằng chứng**: [Commit `fadcf4b`](https://github.com/hana200804/DA/commit/fadcf4b74389c943f26f49920d7e34fb820b4d58) đưa mẫu, mục lục và các ADR đánh số vào bộ thiết kế.
 
 ## Bối cảnh
 
@@ -50,4 +54,4 @@ Phương án A tốn thêm một chút công khi ra quyết định nhưng giữ
 
 ## Việc cần làm
 
-1. [ ] Cả nhóm review các ADR 0002–0007 và chuyển sang `Accepted` hoặc chỉnh sửa
+1. [x] Rà soát các ADR 0002–0007 theo ủy quyền của trưởng nhóm và ghi kết quả vào [mục lục](README.md)

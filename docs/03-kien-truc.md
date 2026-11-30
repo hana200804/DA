@@ -31,7 +31,7 @@
 | **Đúng tầm** — chọn kiến trúc nhỏ nhất đáp ứng yêu cầu | Một backend, một dịch vụ nhận diện, một CSDL |
 | **AI tách khỏi nghiệp vụ** | Dịch vụ nhận diện không có trạng thái, không ghi CSDL; backend là nơi duy nhất ghi dữ liệu |
 | **Một nguồn sự thật cho danh mục nhãn** | `ai/data/labels.yaml` sinh ra dữ liệu huấn luyện, bảng `sign_types` và danh mục đóng gói trong ứng dụng |
-| **Gửi ít, lưu ít** | Đề xuất gửi ảnh cắt vùng biển. Ảnh gửi chỉ để nhận diện được xử lý trong bộ nhớ |
+| **Gửi ít, lưu ít** | Đề xuất gửi ảnh cắt vùng biển. Thiết kế yêu cầu xử lý ảnh nhận diện trong bộ nhớ. Cần kiểm tra đệm nginx theo [ADR-0006](adr/0006-luu-anh-cat-tren-minio.md#đối-chiếu-triển-khai) |
 | **Truy vết xử lý biển** | Ghi `audit_logs` cùng giao dịch theo phạm vi FR-23 và NFR-11. Lịch sử chỉ cho phép đọc qua API |
 
 ## 3. Sơ đồ ngữ cảnh

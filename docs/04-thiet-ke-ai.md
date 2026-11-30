@@ -44,7 +44,7 @@ Ba mô hình đại diện cho ba hướng thiết kế bộ phát hiện, nên 
 
 **Vì sao dùng `yolov5` bản gốc thay vì `yolov5u`:** `yolov5u` trong gói `ultralytics` đã đổi sang đầu không dùng anchor của YOLOv8, nên so sánh với YOLOv8 sẽ chỉ còn khác ở backbone. Bản gốc giữ đúng đặc trưng "dùng anchor" của YOLOv5.
 
-Đề tài ghi đích danh DETR, nên DETR-R50 gốc là mô hình bắt buộc. Nhóm chấp nhận chi phí GPU của DETR gốc trên Colab. RT-DETR-L được báo cáo riêng như thử nghiệm bổ sung, vì dùng chung công cụ với YOLOv8 và hội tụ nhanh hơn.
+Đề tài ghi đích danh DETR, nên DETR-R50 gốc là mô hình bắt buộc. Lượt chính dùng GPU Colab theo [Q4](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ). RT-DETR-L được báo cáo riêng như thử nghiệm bổ sung, vì dùng chung công cụ với YOLOv8 và hội tụ nhanh hơn.
 
 ## 3. Giao thức huấn luyện
 
@@ -58,7 +58,7 @@ Mục tiêu là **so sánh công bằng** trên cùng dữ liệu và bộ chấ
 | Chọn checkpoint và dừng huấn luyện | Theo mAP@0.5:0.95 trên val, patience 30 epoch. YOLO dùng validator nội bộ; DETR-R50 dùng `signa_ai.evaluate`. Trần epoch: YOLO 200, RT-DETR 150, DETR-R50 300 |
 | Chọn siêu tham số | Chỉ dùng val để chọn mô hình, ngưỡng và tham số. Dùng các tuyến val riêng để chỉnh tracker và gom cụm |
 | Lặp lại | Mỗi cấu hình chạy với 2 seed nếu đủ GPU; báo cáo trung bình và độ lệch |
-| Ghi lại | `ai/experiments/<mã thí nghiệm>/`: cấu hình, phiên bản dữ liệu, commit, log, trọng số tốt nhất, số giờ GPU |
+| Ghi lại | `ai/experiments/<mã thí nghiệm>/` gồm cấu hình, phiên bản dữ liệu, commit, log và trọng số tốt nhất. Ghi runtime, GPU và số giờ GPU từng phiên vào `meta.json`. [Đề xuất dùng hai nền tảng](adr/0008-huan-luyen-tren-colab-va-kaggle.md) |
 
 So sánh cuối dùng `signa_ai.evaluate` cho mọi checkpoint. Với YOLOv8s, cùng checkpoint ở epoch 166 đạt mAP@0.5:0.95 **69,56%** theo bộ chấm chung và **73,63%** theo validator dùng để chọn checkpoint. [Kết quả val](../ai/experiments/yolov8s-640-v1.1-main-s0/metrics.json), [Điểm chọn checkpoint](../ai/experiments/yolov8s-640-v1.1-main-s0/best-selection.json)
 
@@ -113,9 +113,11 @@ flowchart LR
 | Bước | Ngân sách (khung 66 ms cho 15 FPS) | Ghi chú |
 | --- | --- | --- |
 | Tiền xử lý | ≤ 8 ms | |
-| Detector | ≤ 40 ms | GPU delegate, dự phòng CPU XNNPACK |
+| Detector | ≤ 40 ms | LiteRT CPU XNNPACK trong PR #64. GPU delegate theo NFR-12 còn chờ tích hợp và đo trên thiết bị Q7 |
 | NMS + tracker | ≤ 3 ms | Thuần Kotlin |
 | Dự phòng | ≥ 15 ms | |
+
+Bản Android trong [PR #64](https://github.com/hana200804/DA/pull/64) chạy YOLOv8n 640 FP16 bằng LiteRT CPU XNNPACK hai luồng. CI đo phát lại trên máy ảo. Nghiệm thu 15 FPS dùng video trên thiết bị tham chiếu Q7.
 
 CameraX dùng `STRATEGY_KEEP_ONLY_LATEST`: xử lý chậm thì bỏ khung cũ, không dồn hàng đợi. Máy nóng (`PowerManager` báo mức nhiệt ≥ `THERMAL_STATUS_MODERATE`) thì xử lý cách một khung.
 

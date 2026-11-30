@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
+import java.awt.Color;
 import java.awt.image.BufferedImage;
+import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.concurrent.Semaphore;
 import org.junit.jupiter.api.Test;
@@ -63,6 +65,61 @@ class ImageProcessorTest {
     assertThat(prepared.mediaType()).isEqualTo(MediaType.IMAGE_PNG);
     assertThat(prepared.sentWidth()).isEqualTo(1280);
     assertThat(prepared.sentHeight()).isEqualTo(720);
+  }
+
+  @Test
+  void smallExifJpegKeepsBytesForFastApiButUsesUprightCoordinates() throws Exception {
+    byte[] jpeg =
+        TestImages.jpegWithOrientation(TestImages.solid(720, 480), 6, ByteOrder.LITTLE_ENDIAN);
+
+    PreparedImage prepared = processor.prepare(jpeg);
+
+    assertThat(prepared.payload()).isSameAs(jpeg);
+    assertThat(prepared.width()).isEqualTo(480);
+    assertThat(prepared.height()).isEqualTo(720);
+    assertThat(prepared.sentWidth()).isEqualTo(480);
+    assertThat(prepared.sentHeight()).isEqualTo(720);
+    Box box = new Box(250, 140, 144, 144);
+    assertThat(prepared.toOriginal(box)).isEqualTo(box);
+  }
+
+  @Test
+  void largeExifJpegRotatesPixelsBeforeReencodingAndProjectsBoxes() throws Exception {
+    var raw = TestImages.solid(2560, 1920);
+    var graphics = raw.createGraphics();
+    graphics.setColor(Color.BLUE);
+    graphics.fillRect(0, 0, 640, 480);
+    graphics.dispose();
+
+    for (int orientation : new int[] {6, 8}) {
+      byte[] jpeg = TestImages.jpegWithOrientation(raw, orientation, ByteOrder.BIG_ENDIAN);
+      PreparedImage prepared = processor.prepare(jpeg);
+
+      assertThat(prepared.width()).isEqualTo(1920);
+      assertThat(prepared.height()).isEqualTo(2560);
+      BufferedImage sent = TestImages.decode(prepared.payload());
+      assertThat(sent.getWidth()).isEqualTo(960);
+      assertThat(sent.getHeight()).isEqualTo(1280);
+      assertThat(JpegOrientation.read(prepared.payload())).isEqualTo(JpegOrientation.NORMAL);
+
+      int insetX = orientation == 6 ? 840 : 120;
+      int insetY = orientation == 6 ? 160 : 1120;
+      assertThat(new Color(sent.getRGB(insetX, insetY)).getBlue()).isGreaterThan(220);
+      assertThat(new Color(sent.getRGB(480, 640)).getRed()).isGreaterThan(220);
+      Box sentBox = orientation == 6 ? new Box(720, 0, 240, 320) : new Box(0, 960, 240, 320);
+      assertThat(prepared.toOriginal(sentBox)).isEqualTo(sentBox.scale(2, 2));
+    }
+  }
+
+  @Test
+  void invalidExifOrientationKeepsRasterCoordinates() throws Exception {
+    byte[] jpeg =
+        TestImages.jpegWithOrientation(TestImages.solid(720, 480), 9, ByteOrder.LITTLE_ENDIAN);
+    PreparedImage prepared = processor.prepare(jpeg);
+
+    assertThat(prepared.payload()).isSameAs(jpeg);
+    assertThat(prepared.width()).isEqualTo(720);
+    assertThat(prepared.height()).isEqualTo(480);
   }
 
   @Test

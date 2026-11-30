@@ -1,6 +1,10 @@
 # ADR-0004: Gom cụm đề xuất và điểm tin cậy Beta làm trợ lý phê duyệt
 
-**Status**: Proposed
+**Status**: Accepted
+
+**Ngày chấp nhận**: 2026-11-30
+
+**Bằng chứng**: [PR #44](https://github.com/hana200804/DA/pull/44), [PR #45](https://github.com/hana200804/DA/pull/45) và [PR #48](https://github.com/hana200804/DA/pull/48) triển khai gom cụm 20 m/45°, điểm Beta, hàng đợi, quyết định của kiểm duyệt viên và tự duyệt mặc định tắt.
 
 ## Bối cảnh
 
@@ -72,6 +76,10 @@ A đúng chữ nhưng không có giá trị kỹ thuật và tạo biển trùng
 
 ## Việc cần làm
 
-1. [ ] Gom cụm, điểm, gợi ý trong module `sign`, unit test cho từng nhánh
+1. [x] Gom cụm, điểm, gợi ý trong module `sign`, kèm unit test
 2. [ ] Script mô phỏng phê duyệt từng đề xuất và phê duyệt có trợ giúp trên cùng dữ liệu
 3. [ ] Hiệu chỉnh ngưỡng bằng video val, ghi lại cấu hình trước khi đánh giá cuối trên các tuyến thực địa giữ riêng
+
+## Đối chiếu triển khai
+
+Sau quyết định duyệt hoặc giữ biển, điểm Beta chỉ tính bằng chứng phản đối phát sinh sau `reviewed_at`. Cách tính này giữ vai trò quyết định của kiểm duyệt viên và dùng bằng chứng mới để đưa biển trở lại hàng đợi. Quy tắc và cách kiểm chứng được ghi tại [Thiết kế AI §6](../04-thiet-ke-ai.md#sau-quyết-định-của-kiểm-duyệt-viên).

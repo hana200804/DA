@@ -203,6 +203,8 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 - [ ] Khách không gửi được đề xuất
 - [ ] Lựa chọn bật đóng góp thuộc tài khoản đang đăng nhập. Tài khoản khác dùng cùng thiết bị phải tự bật.
 
+[PR #70](https://github.com/hana200804/DA/pull/70) đã tích hợp luồng gửi đề xuất từ ảnh và camera trên Android. Việc kiểm thử luồng ghim vị trí cho ảnh thiếu GPS và nghiệm thu với backend thật được theo dõi tại [M5](09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động).
+
 ### FR-05 · Bản đồ số
 
 - **Cho trước** người dùng mở màn hình bản đồ,
@@ -422,10 +424,12 @@ Thiết bị và server tham chiếu, cách đo từng chỉ tiêu: [08 · Kiể
 | Q1 | Danh mục v1 gồm những mã nào. **Đã chốt** 42 mã QCVN đủ 100 box train trong VN82 và 4 lớp `other_<nhóm>` ([labels.yaml](../ai/data/labels.yaml)) | AI-01, gán nhãn | Thành viên 1, duyệt với GVHD | Không còn chặn |
 | Q2 | "DETR" trong đề tài có chấp nhận RT-DETR (họ DETR, thời gian thực) hay bắt buộc DETR gốc. **Đã chốt:** dùng DETR-R50 gốc làm mô hình bắt buộc để khớp đề tài; RT-DETR-L là thử nghiệm bổ sung | AI-02 | Thành viên 1 | Không còn chặn |
 | Q3 | Bộ dữ liệu công khai nào được phép dùng theo giấy phép | Nguồn dữ liệu | Thành viên 1 | Có — tuần 2 |
-| Q4 | GPU và ngân sách huấn luyện. **Đã chốt** Colab với 200 điểm | Lịch huấn luyện, nhất là DETR | Cả nhóm | Không còn chặn |
+| Q4 | GPU và ngân sách huấn luyện. **Đã chốt** Colab với 200 compute unit. Khi hết ngân sách từ 28/11/2026, nhóm bổ sung Kaggle T4 (30 giờ GPU/tuần, dataset private). Lượt 960 đã hoàn tất trên Kaggle. Notebook hỗ trợ cả hai nền tảng, gồm lượt v1.1-syn đang thực hiện. [PR #65](https://github.com/hana200804/DA/pull/65), [ADR-0008](adr/0008-huan-luyen-tren-colab-va-kaggle.md) | Lịch huấn luyện, nhất là DETR | Cả nhóm | Không còn chặn |
 | Q5 | Nhóm dữ liệu "đánh giá" trong đề cương có đúng nghĩa là người dùng xác nhận đúng/sai biển | FR-09, CSDL | GVHD | Không |
 | Q6 | Bản đồ nền: MapLibre với dữ liệu OpenStreetMap hay VietMap SDK | FR-05, FR-14 | Thành viên 3 | Không |
 | Q7 | Thiết bị Android tham chiếu và cấu hình server tham chiếu. **Còn mở** | AI-04, NFR-01, NFR-02 | Thành viên 2, 3 | Chặn chốt mô hình triển khai và nghiệm thu hiệu năng |
+
+Theo cập nhật của nhóm, Kaggle là môi trường tiếp tục lượt v1.1-syn khi hết compute unit. Hồ sơ [PR #65](https://github.com/hana200804/DA/pull/65) xác nhận lần gửi Kaggle đầu tiên dừng ở hàng đợi, sau đó lượt huấn luyện tiếp tục trên Colab. Cần bổ sung metadata phiên Kaggle tiếp theo để xác nhận phần huấn luyện đã chạy ở đó.
 
 ## 12. Thời gian và phân kỳ
 
