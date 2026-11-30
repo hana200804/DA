@@ -109,7 +109,8 @@ def test_read_group_accepts_three_groups_and_rejects_others(nb):
 
 def test_groups_cover_five_main_runs_once():
     runs = [run for group in CONSTANTS["GROUPS"].values() for run in group["runs"]]
-    assert sorted(runs) == sorted(CONSTANTS["LOCKED"])
+    assert set(runs) | {CONSTANTS["RUN_960"]} == set(CONSTANTS["LOCKED"])
+    assert CONSTANTS["RUN_960"] not in runs
     assert len(runs) == len(set(runs)) == 5
     detr = CONSTANTS["GROUPS"]["detr"]["packages"]
     assert f"transformers=={CONSTANTS['TRANSFORMERS_VERSION']}" in detr
@@ -140,7 +141,9 @@ def test_locked_config_matches_selection_doc_and_val_metrics():
         assert metrics["operating_point"]["threshold"] == spec["threshold"]
         card = json.loads((AI_ROOT / f"experiments/{run}/model_card.json").read_text())
         assert card["weightsSha256"] == spec["weights_sha256"]
-        assert spec["weights"] == ("best.pt" if run.startswith("detr") else "weights/best.pt")
+        standalone_weights = run.startswith("detr") or run == CONSTANTS["RUN_960"]
+        assert spec["weights"] == ("best.pt" if standalone_weights else "weights/best.pt")
+        assert spec["imgsz"] == card["inputSize"]
 
 
 def find_key(data, key):
@@ -166,6 +169,8 @@ def test_val_gt_sha_matches_tflite_model_cards():
 def test_test_gt_sha_matches_published_runs():
     for run in CONSTANTS["LOCKED"]:
         config = AI_ROOT / "experiments" / run / "evaluation/test-config.json"
+        if run == CONSTANTS["RUN_960"] and not config.exists():
+            continue  # Lượt chấm Kaggle chưa trả output.
         assert json.loads(config.read_text())["test_gt_sha256"] == CONSTANTS["TEST_GT_SHA256"]
 
 
@@ -224,6 +229,16 @@ def test_prediction_code_is_verbatim_from_train_notebook(train_notebook, train_n
     assert commits, f"không có lịch sử của {path}"
     copy = deepcopy(FUNCTIONS[name])
     copy.name = "f"
+    if name == "predict_with_yolov8":
+        current = deepcopy(top_level(train_notebook)[1][train_name])
+        current.name = "f"
+        assert ast.dump(copy) == ast.dump(current)
+        [size] = [
+            node for node in ast.walk(copy)
+            if isinstance(node, ast.keyword) and node.arg == "imgsz"
+        ]
+        assert isinstance(size.value, ast.Name) and size.value.id == "IMGSZ"
+        size.value = ast.Constant(640)
     for commit in commits:
         original = deepcopy(top_level(train_notebook, git_show(commit, path))[1][train_name])
         original.name = "f"
@@ -276,17 +291,22 @@ def test_yolov5_requirements_lower_bound_is_the_fallback():
 RUN = "yolov8s-640-v1.1-main-s0"
 
 
-def gate_namespace(nb, tmp_path, delta):
+def gate_namespace(nb, tmp_path, delta, run=RUN):
     """process() với mô hình, CLI chấm và đo thời gian giả; ghi lại thứ tự gọi."""
-    reference = json.loads((AI_ROOT / f"experiments/{RUN}/metrics.json").read_text())
+    reference = json.loads((AI_ROOT / f"experiments/{run}/metrics.json").read_text())
     calls = []
-    weights = tmp_path / "experiments" / RUN / "weights/best.pt"
+    weights_root = tmp_path / "kaggle-input" if run == nb["RUN_960"] else (
+        tmp_path / "experiments" / run
+    )
+    weights = weights_root / nb["LOCKED"][run]["weights"]
     weights.parent.mkdir(parents=True)
     weights.write_bytes(b"fake")
     locked = deepcopy(nb["LOCKED"])
-    locked[RUN]["weights_sha256"] = hashlib.sha256(b"fake").hexdigest()
+    locked[run]["weights_sha256"] = hashlib.sha256(b"fake").hexdigest()
 
     def make_predictor(path):
+        assert path == weights
+
         def predict_split(split):
             calls.append(("predict", split))
             return [{"image_id": 0, "category_id": 0, "bbox": [0, 0, 1, 1], "score": 0.5}]
@@ -314,6 +334,7 @@ def gate_namespace(nb, tmp_path, delta):
         GROUP="yolov8",
         LOCKED=locked,
         EXPERIMENTS=tmp_path / "experiments",
+        WEIGHTS_ROOT=weights_root,
         REPO=AI_ROOT.parent,
         GT_PATHS={"val": tmp_path / "val.json", "test": tmp_path / "test.json"},
         GT_SHA256={"val": "val-sha", "test": "test-sha"},
@@ -333,7 +354,7 @@ def gate_namespace(nb, tmp_path, delta):
         evaluate_cli=evaluate_cli,
         measure_latency=measure_latency,
     )
-    return calls, tmp_path / "experiments" / RUN / "evaluation"
+    return calls, tmp_path / "experiments" / run / "evaluation"
 
 
 def test_failed_val_reproduction_stops_before_test(nb, tmp_path):
@@ -381,6 +402,47 @@ def test_process_resumes_latency_after_verified_test(nb, tmp_path):
     assert calls == [("latency", nb["LOCKED"][RUN]["threshold"])]
     assert all((evaluation / name).read_bytes() == data for name, data in before.items())
     assert nb["latency_done"](evaluation, nb["test_identity"](RUN))
+
+
+def test_kaggle_960_scores_once_at_locked_threshold_without_latency(nb, tmp_path):
+    run = nb["RUN_960"]
+    calls, evaluation = gate_namespace(nb, tmp_path, delta=0, run=run)
+    nb["process"](run)
+    assert calls == [
+        ("predict", "val"),
+        ("evaluate", "metrics-val-repro.json", None),
+        ("predict", "test"),
+        ("evaluate", "metrics-test.json", 0.37945878505706787),
+    ]
+    config = json.loads((evaluation / "test-config.json").read_text())
+    assert config["export"] == {"conf": 0.001, "imgsz": 960, "iou": 0.7, "max_det": 300}
+    assert config["reproduction"]["passed"]
+
+    calls.clear()
+    nb["process"](run)
+    assert calls == []
+
+
+@pytest.mark.parametrize("with_latency", [False, True])
+def test_summary_displays_latency_only_when_available(nb, tmp_path, capsys, with_latency):
+    run = nb["RUN_960"]
+    _, evaluation = gate_namespace(nb, tmp_path, delta=0, run=run)
+    nb["process"](run)
+    capsys.readouterr()
+    if with_latency:
+        (evaluation / "latency.json").write_text(
+            json.dumps({"cuda": {"p95_ms": 20.5}, "cpu": {"p95_ms": 201.5}})
+        )
+
+    summary_cell = list(code_cells(NOTEBOOK))[-1]
+    exec(compile(summary_cell, NOTEBOOK, "exec"), {**nb, "RUNS": [run]})
+
+    summary = capsys.readouterr().out
+    assert run in summary and "mAP@0.5" in summary and "recall biển cấm" in summary
+    if with_latency:
+        assert "p95 GPU 20.5 ms · p95 CPU 201.5 ms" in summary
+    else:
+        assert "NFR-02 chưa đo" in summary and "p95 GPU" not in summary
 
 
 @pytest.mark.parametrize(
