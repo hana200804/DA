@@ -400,7 +400,7 @@ Khi Redis mất dữ liệu, người dùng đăng nhập lại. Worker quét c�
 | `report-photos` | Ảnh đính kèm báo cáo | Riêng tư; URL ký 10 phút | Xoá 90 ngày sau khi báo cáo được xử lý |
 | `sign-icons` | Ảnh minh hoạ chuẩn của loại biển | Đọc công khai qua nginx `/icons/` | Khoá theo phiên bản, xoá bản cũ sau commit và xoá bản mới khi rollback |
 
-Ảnh gửi để nhận diện (FR-02) **không** có bucket: chỉ nằm trong bộ nhớ của request (NFR-09).
+Ảnh gửi để nhận diện (FR-02) được xử lý trong bộ nhớ ở backend và FastAPI, với yêu cầu giữ trong bộ nhớ xuyên suốt (NFR-09). Phần đệm ở gateway cần kiểm tra theo [ADR-0006](adr/0006-luu-anh-cat-tren-minio.md#đối-chiếu-triển-khai).
 
 ## 12. Quy ước migration
 

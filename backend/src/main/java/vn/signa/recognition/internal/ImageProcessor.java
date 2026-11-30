@@ -56,8 +56,13 @@ public class ImageProcessor {
     ImageReader reader = reader(format);
     try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(data))) {
       reader.setInput(input, true, true);
-      int width = reader.getWidth(0);
-      int height = reader.getHeight(0);
+      int rasterWidth = reader.getWidth(0);
+      int rasterHeight = reader.getHeight(0);
+      int orientation =
+          format == ImageFormat.JPEG ? JpegOrientation.read(data) : JpegOrientation.NORMAL;
+      boolean swap = JpegOrientation.swapsAxes(orientation);
+      int width = swap ? rasterHeight : rasterWidth;
+      int height = swap ? rasterWidth : rasterHeight;
       if (width <= 0 || height <= 0) {
         throw ImageFormat.unsupported();
       }
@@ -70,13 +75,14 @@ public class ImageProcessor {
       }
       int longEdge = Math.max(width, height);
       if (longEdge <= MAX_EDGE) {
+        // FastAPI đọc thẻ EXIF trong ảnh gốc và trả box theo hướng hiển thị.
         return new PreparedImage(
             data, format.mediaType(), "image." + format.extension(), width, height, width, height);
       }
       double ratio = (double) MAX_EDGE / longEdge;
       int sentWidth = Math.max(1, (int) Math.round(width * ratio));
       int sentHeight = Math.max(1, (int) Math.round(height * ratio));
-      return decodeAndResize(reader, (int) pixels, width, height, sentWidth, sentHeight);
+      return decodeAndResize(reader, width, height, sentWidth, sentHeight, orientation);
     } catch (IOException | RuntimeException e) {
       if (e instanceof ApiException api) {
         throw api;
@@ -88,18 +94,26 @@ public class ImageProcessor {
   }
 
   private PreparedImage decodeAndResize(
-      ImageReader reader, int pixels, int width, int height, int sentWidth, int sentHeight)
+      ImageReader reader, int width, int height, int sentWidth, int sentHeight, int orientation)
       throws IOException {
+    int pixels = width * height;
     if (!decodePixels.tryAcquire(pixels)) throw RecognitionClient.unavailable();
     try {
       // Tính ngân sách theo raster gốc, kể cả khi decoder hỗ trợ giảm mẫu khi đọc.
       var parameters = reader.getDefaultReadParam();
       int step = Math.max(1, Math.max(width, height) / MAX_EDGE);
       parameters.setSourceSubsampling(step, step, 0, 0);
-      BufferedImage resized = resize(reader.read(0, parameters), sentWidth, sentHeight);
+      boolean swap = JpegOrientation.swapsAxes(orientation);
+      BufferedImage resized =
+          resize(
+              reader.read(0, parameters),
+              swap ? sentHeight : sentWidth,
+              swap ? sentWidth : sentHeight);
+      // JPEG mã hóa lại bỏ EXIF, nên áp dụng hướng trên pixel trước khi gửi.
+      BufferedImage content = JpegOrientation.upright(resized, orientation);
       int paddedWidth = Math.max(sentWidth, AI_MIN_EDGE);
       int paddedHeight = Math.max(sentHeight, AI_MIN_EDGE);
-      BufferedImage output = pad(resized, paddedWidth, paddedHeight);
+      BufferedImage output = pad(content, paddedWidth, paddedHeight);
       return new PreparedImage(
           encodeJpeg(output),
           MediaType.IMAGE_JPEG,

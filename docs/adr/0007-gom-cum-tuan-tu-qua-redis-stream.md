@@ -1,6 +1,10 @@
 # ADR-0007: Gom cụm đề xuất tuần tự qua Redis Stream
 
-**Status**: Proposed
+**Status**: Accepted
+
+**Ngày chấp nhận**: 2026-11-30
+
+**Bằng chứng**: [PR #44](https://github.com/hana200804/DA/pull/44) triển khai worker và phục hồi Redis Stream, [PR #53](https://github.com/hana200804/DA/pull/53) bật worker trong Compose và [PR #54](https://github.com/hana200804/DA/pull/54) kiểm chứng hai đề xuất vào cùng cụm qua gateway.
 
 ## Bối cảnh
 
@@ -67,6 +71,6 @@ Phương án B giữ xử lý tuần tự ở tải demo và phục hồi công 
 
 ## Việc cần làm
 
-1. [ ] Worker với consumer group `clustering`, xử lý lại mục chưa `XACK` khi khởi động
-2. [ ] Quét đề xuất `RECEIVED` cũ hơn 1 phút khi khởi động và định kỳ
-3. [ ] Kiểm thử IT-B03 và IT-B12 cho đề xuất đồng thời, lỗi enqueue và giao lại mục
+1. [x] Worker với consumer group `clustering`, xử lý lại mục chưa `XACK` khi khởi động
+2. [x] Quét đề xuất `RECEIVED` cũ hơn 1 phút khi khởi động và định kỳ
+3. [x] Kiểm thử IT-B03 và IT-B12 cho đề xuất đồng thời, lỗi enqueue và giao lại mục
