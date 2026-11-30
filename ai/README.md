@@ -369,6 +369,10 @@ tăng 5,00 điểm phần trăm so với lượt 640. [Bảng đối chiếu và
    mới cho các phiên sau và đối chiếu `batch_note` trong `config.yaml` cùng batch theo phiên
    trong `meta.json`.
 
+Với lượt `yolov8s-960-v1.1-syn-main-s0`, dùng `--run 960-syn` và dataset private
+`<owner>/signa-v1-1-syn` trong cả hai lệnh đóng gói. Notebook giữ batch 16. Khi cần chạy tiếp,
+dùng `--resume-dataset <owner>/signa-yolov8s-960-syn-checkpoint`.
+
 ## Thí nghiệm có và không có dữ liệu tổng hợp · v1.1-syn
 
 Thí nghiệm AI-07 đo tác động của [bộ v1.1-syn](data/README.md#bộ-dữ-liệu-tổng-hợp-v11-syn) lên
