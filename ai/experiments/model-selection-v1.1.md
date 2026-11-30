@@ -49,7 +49,7 @@ Với YOLOv8n 640 FP16, precision toàn bộ mã giảm từ 86,67% xuống 71,9
 | Server · YOLOv8s 960 | 86,43% | ≥ 85,00% | +1,43 điểm phần trăm |
 | Điện thoại · YOLOv8n 640 FP16 | 81,50% | ≥ 80,00% | +1,50 điểm phần trăm |
 
-Ứng viên YOLOv8s 960 đang chờ kết quả test để xác định NFR-05. Lượt YOLOv8s 640 trước đây đạt 81,11% trên test, thấp hơn mục tiêu 3,89 điểm phần trăm. [Hồ sơ test](test-v1.1.md)
+YOLOv8s 960 có test mAP@0.5 **84,86%**, thiếu **0,14 điểm phần trăm** so với NFR-05 cho server. Recall biển cấm đạt **86,79%** tại ngưỡng đã khóa. [Hồ sơ test](test-v1.1.md)
 
 YOLOv8n TFLite 640 FP16 có test mAP@0.5 **78,91%**, thiếu **1,09 điểm phần trăm** so với NFR-05. Recall biển cấm là **85,80%** trên ảnh test trước tracker, đạt mốc NFR-06 khi kiểm tra trên ảnh test tại ngưỡng đã khóa. Còn chờ đo FPS để chốt cấu hình và đo với tracker trên video thực địa để nghiệm thu NFR-06. [Kết quả TFLite](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
@@ -72,5 +72,5 @@ SHA-256 trọng số nguồn lấy từ `My Drive/Signa/experiments/<lượt>/ev
 ## Việc còn mở
 
 - Chốt thiết bị và server tham chiếu (Q7), đo FPS thiết bị (NFR-01) và p95 đầu cuối trên server demo (NFR-02).
-- Chấm test checkpoint 960 theo cấu hình trên. Tập thực địa cho AI-03 còn thiếu video, GPS đồng bộ và nhãn chuẩn.
+- Tập thực địa cho AI-03 còn thiếu video, GPS đồng bộ và nhãn chuẩn.
 - Mỗi lượt chính chỉ dùng một seed. Chưa có độ lệch giữa các seed. [Hồ sơ huấn luyện](main-v1.1.md)

@@ -2,7 +2,7 @@
 
 Thí nghiệm AI-07 về biển nhỏ ([Thiết kế AI §3](../../../docs/04-thiet-ke-ai.md#3-giao-thức-huấn-luyện), rủi ro "Biển nhỏ, ở xa" ở §9).
 
-**Trạng thái** — Lượt huấn luyện chính 960 đã hoàn tất trên Kaggle. Lượt dừng sớm ở epoch 129 và chọn `best.pt` tại epoch 99. Kết quả dưới đây dùng val v1.1.
+**Trạng thái** — Lượt huấn luyện chính 960 đã hoàn tất trên Kaggle. Lượt dừng sớm ở epoch 129 và chọn `best.pt` tại epoch 99. Kết quả dưới đây dùng val v1.1. Trên test v1.1, checkpoint đạt mAP@0.5 84,86% và recall biển cấm 86,79%. NFR-05 cho server còn thiếu 0,14 điểm phần trăm và NFR-02 chưa đo. [Kết quả test](../test-v1.1.md#chấm-yolov8s-960-trên-kaggle)
 
 ## Mục tiêu
 

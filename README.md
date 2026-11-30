@@ -2,7 +2,7 @@
 
 Signa là đồ án nhận diện biển báo giao thông Việt Nam từ ảnh và camera Android. Người dùng có thể tra cứu biển và gửi kết quả nhận diện kèm vị trí. Kiểm duyệt viên xử lý đề xuất trước khi biển được công bố trên bản đồ.
 
-Nhóm đang rà soát đặc tả và các ADR. Phần AI đã chấm val và test cho năm checkpoint, chấm test một ứng viên TFLite và đo HTTP dịch vụ nhận diện trên laptop.
+Nhóm đang rà soát đặc tả và các ADR. Phần AI đã chấm val và test cho sáu checkpoint, chấm test một ứng viên TFLite và đo HTTP dịch vụ nhận diện trên laptop.
 
 - [Mục lục thiết kế](docs/README.md) dẫn tới yêu cầu, kiến trúc, AI, dữ liệu, API và kiểm thử.
 - [Các câu hỏi cần chốt](docs/02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ) ghi rõ ai phụ trách và mốc cần câu trả lời.

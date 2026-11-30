@@ -423,6 +423,28 @@ def test_kaggle_960_scores_once_at_locked_threshold_without_latency(nb, tmp_path
     assert calls == []
 
 
+@pytest.mark.parametrize("with_latency", [False, True])
+def test_summary_displays_latency_only_when_available(nb, tmp_path, capsys, with_latency):
+    run = nb["RUN_960"]
+    _, evaluation = gate_namespace(nb, tmp_path, delta=0, run=run)
+    nb["process"](run)
+    capsys.readouterr()
+    if with_latency:
+        (evaluation / "latency.json").write_text(
+            json.dumps({"cuda": {"p95_ms": 20.5}, "cpu": {"p95_ms": 201.5}})
+        )
+
+    summary_cell = list(code_cells(NOTEBOOK))[-1]
+    exec(compile(summary_cell, NOTEBOOK, "exec"), {**nb, "RUNS": [run]})
+
+    summary = capsys.readouterr().out
+    assert run in summary and "mAP@0.5" in summary and "recall biển cấm" in summary
+    if with_latency:
+        assert "p95 GPU 20.5 ms · p95 CPU 201.5 ms" in summary
+    else:
+        assert "NFR-02 chưa đo" in summary and "p95 GPU" not in summary
+
+
 @pytest.mark.parametrize(
     ("name", "change", "field"),
     [
