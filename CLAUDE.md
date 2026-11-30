@@ -12,7 +12,7 @@ Repo này bắt đầu lại từ [bộ thiết kế Signa](docs/README.md), chu
 
 Mọi quyết định phải truy được về các ý trên; phần ngoài đề tài đánh dấu là mở rộng.
 
-## Phương án đang đề xuất
+## Các quyết định kiến trúc
 
 - So sánh công bằng 3 mô hình: phát hiện một tầng trực tiếp trên mã biển, cùng dữ liệu, một bộ đánh giá `pycocotools` (ADR-0003).
 - Server chạy cả 3 mô hình cho ảnh chụp; điện thoại chạy một YOLO nhỏ (TFLite) cho camera, không cần mạng (ADR-0002).
@@ -30,9 +30,9 @@ Mọi quyết định phải truy được về các ý trên; phần ngoài đ�
 
 ## Việc còn mở
 
-- Hỏi GVHD Q3 giấy phép dữ liệu (`docs/02` §11). Đã chốt: Q1 `ai/data/labels.yaml` v1 gồm 46 lớp; Q2 DETR-R50 gốc là mô hình bắt buộc, RT-DETR-L bổ sung; Q4 huấn luyện trên Colab (200 điểm).
+- Hỏi GVHD Q3 về giấy phép dữ liệu. Kết luận Q1, Q2 và cập nhật GPU Q4 nằm trong [Đặc tả §11](docs/02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ).
 - Chốt thiết bị Android và server tham chiếu (Q7) để hoàn tất AI-04 và nghiệm thu NFR-01, NFR-02.
-- Các ADR đang `Proposed`, chờ cả nhóm review để chuyển `Accepted`.
+- Duyệt [ADR-0008](docs/adr/0008-huan-luyen-tren-colab-va-kaggle.md) về việc dùng Colab và Kaggle cho các lượt huấn luyện sau.
 - Chưa chọn hướng mở rộng nào để đưa vào tài liệu. Đề xuất đang chờ quyết định:
   - P1: kết hợp 3 mô hình bằng Weighted Boxes Fusion + hiệu chỉnh độ tin cậy (ECE); bản đồ và hàng đợi duyệt cập nhật thời gian thực bằng SSE.
   - P2: chưng cất tri thức từ mô hình lớn sang YOLO điện thoại, hoặc phát hiện biển bị gỡ bằng quan sát âm.

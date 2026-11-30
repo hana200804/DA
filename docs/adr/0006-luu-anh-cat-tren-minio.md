@@ -1,6 +1,10 @@
 # ADR-0006: Chỉ lưu ảnh cắt vùng biển trên MinIO, tải lên qua backend
 
-**Status**: Proposed
+**Status**: Accepted
+
+**Ngày chấp nhận**: 2026-11-30
+
+**Bằng chứng**: [PR #42](https://github.com/hana200804/DA/pull/42), [PR #44](https://github.com/hana200804/DA/pull/44), [PR #46](https://github.com/hana200804/DA/pull/46) và [PR #54](https://github.com/hana200804/DA/pull/54) triển khai nhận diện trong bộ nhớ ở backend, lưu ảnh đóng góp qua multipart và đọc ảnh riêng qua URL ký.
 
 ## Bối cảnh
 
@@ -70,5 +74,10 @@ Presigned URL đáng giá khi ảnh lớn hoặc tải cao; ở đây ảnh cắ
 
 ## Việc cần làm
 
-1. [ ] Bucket `sign-crops`, `report-photos`, `sign-icons` và chính sách lưu giữ ([CSDL §11](../06-co-so-du-lieu.md#11-minio))
-2. [ ] Kiểm thử IT-B09 và IT-B14 cho lưu ảnh nhận diện và tải ảnh đề xuất đồng thời
+1. [x] Bucket `sign-crops`, `report-photos`, `sign-icons` và chính sách lưu giữ ([CSDL §11](../06-co-so-du-lieu.md#11-minio))
+2. [x] Kiểm thử IT-B09 xác nhận lượt nhận diện không tạo đối tượng MinIO và IT-B14 kiểm tra tải ảnh đề xuất đồng thời
+3. [ ] Xử lý và kiểm tra đệm request ở nginx trước khi nghiệm thu luồng ảnh nhận diện qua gateway
+
+## Đối chiếu triển khai
+
+Backend và FastAPI xử lý ảnh nhận diện trong bộ nhớ. [Cấu hình nginx](../../infra/nginx/default.conf) dùng đệm request mặc định cho `/api/v1/`, nên request vượt ngưỡng đệm có thể được ghi vào tệp tạm trước khi đến backend. Giữ yêu cầu xử lý trong bộ nhớ xuyên suốt và luồng lưu ảnh đóng góp qua backend. IT-B09 kiểm tra MinIO, còn đệm ở gateway cần kiểm tra riêng. [Tài liệu nginx](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_body_buffer_size)

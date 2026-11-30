@@ -222,7 +222,6 @@ flowchart LR
 | Quyền push để CI chạy | Lát 0 | Chỉ chạy được unit test trên máy |
 | Docker trên máy | Lát 10 | CI chạy test tích hợp |
 | Bạn làm web đọc lại `docs/07` | Lát 6 | Lát 0–5 theo các endpoint đã định nghĩa |
-| Nhóm duyệt các ADR (issue #1) | Không chặn | Làm theo bản `Proposed` |
 | SMTP cho FR-13 | Lát 9 | Mailpit |
 | Nhà cung cấp tìm địa điểm (Q6) | Lát 9 | Interface và bản giả |
 | Server tham chiếu (Q7) | Đo NFR-02 → NFR-04 | Không ảnh hưởng việc viết mã |

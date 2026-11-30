@@ -1,6 +1,10 @@
 # ADR-0005: Backend một khối chia module, dịch vụ nhận diện Python gọi qua HTTP
 
-**Status**: Proposed
+**Status**: Accepted
+
+**Ngày chấp nhận**: 2026-11-30
+
+**Bằng chứng**: [PR #39](https://github.com/hana200804/DA/pull/39) thêm khung Spring Boot và ArchUnit. [PR #42](https://github.com/hana200804/DA/pull/42) thêm proxy HTTP. [PR #49](https://github.com/hana200804/DA/pull/49) cấu hình dịch vụ FastAPI trong mạng nội bộ Compose.
 
 ## Bối cảnh
 
@@ -68,6 +72,10 @@ A mua khả năng mở rộng mà đồ án không cần, bằng độ phức t�
 
 ## Việc cần làm
 
-1. [ ] Khởi tạo một ứng dụng Gradle trong `backend/` với các gói module
-2. [ ] Test ArchUnit: module chỉ phụ thuộc gói `api` của module khác
-3. [ ] Dịch vụ nhận diện FastAPI với `/v1/detect`, `/v1/models`, `/healthz` ([API §7](../07-api.md#7-dịch-vụ-nhận-diện-nội-bộ))
+1. [x] Khởi tạo một ứng dụng Gradle trong `backend/` với các gói module
+2. [x] Test ArchUnit: module chỉ phụ thuộc gói `api` của module khác
+3. [x] Dịch vụ nhận diện FastAPI với `/v1/detect`, `/v1/models`, `/healthz` ([API §7](../07-api.md#7-dịch-vụ-nhận-diện-nội-bộ))
+
+## Đối chiếu triển khai
+
+Theo ghi nhận của nhóm, override cục bộ `compose.host-ai.yaml` cho phép chạy FastAPI trực tiếp trên máy phát triển. Backend vẫn gọi dịch vụ riêng qua HTTP. Cấu hình demo trong [Compose](../../infra/compose.yaml) dùng mạng nội bộ. Lượt smoke test [PR #54](https://github.com/hana200804/DA/pull/54) tạm tắt nhận diện.

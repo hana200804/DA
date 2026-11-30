@@ -1,6 +1,10 @@
 # ADR-0002: Nhận diện trên server bằng ba mô hình và trên điện thoại bằng một mô hình nhỏ
 
-**Status**: Proposed
+**Status**: Accepted
+
+**Ngày chấp nhận**: 2026-11-30
+
+**Bằng chứng**: [PR #21](https://github.com/hana200804/DA/pull/21) đo HTTP với cả ba checkpoint. [PR #58](https://github.com/hana200804/DA/pull/58) thêm chọn mô hình cho ảnh chụp. [PR #64](https://github.com/hana200804/DA/pull/64) tích hợp YOLOv8n TFLite vào camera.
 
 ## Bối cảnh
 
@@ -71,6 +75,10 @@ A vi phạm yêu cầu offline và riêng tư; B vi phạm đề tài. C tốn t
 
 ## Việc cần làm
 
-1. [ ] Dịch vụ nhận diện với interface `Detector` chung cho ba mô hình ([Thiết kế AI §7](../04-thiet-ke-ai.md#7-dịch-vụ-nhận-diện))
+1. [x] Dịch vụ nhận diện với interface `Detector` chung cho ba mô hình ([Thiết kế AI §7](../04-thiet-ke-ai.md#7-dịch-vụ-nhận-diện))
 2. [ ] Xuất YOLOv5n, YOLOv8n sang TFLite và đo trên thiết bị tham chiếu
 3. [ ] Đánh giá mô hình server và mô hình điện thoại trên cùng tập thực địa
+
+## Đối chiếu triển khai
+
+PR #64 chạy YOLOv8n 640 FP16 ngoại tuyến bằng LiteRT CPU XNNPACK hai luồng. Giữ quyết định dùng một mô hình TFLite nhỏ trên điện thoại. Bản hiện tại còn thiếu GPU delegate theo NFR-12. Việc chốt cấu hình triển khai và nghiệm thu còn chờ thiết bị Q7, so sánh CPU với GPU và video thực địa. [Thiết kế AI §5](../04-thiet-ke-ai.md#5-nhận-diện-trên-thiết-bị)
