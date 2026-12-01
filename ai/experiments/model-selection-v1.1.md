@@ -14,7 +14,7 @@ Trạng thái từng bộ lọc:
 
 - NFR-07: cả tám cấu hình đều dưới 15 MB.
 - NFR-01: chưa đo FPS trên Android tham chiếu.
-- Recall biển cấm ở ngưỡng điện thoại: đã chấm hai bản 640 FP16 trên val và YOLOv8n 640 FP16 trên test. Sáu cấu hình còn lại chưa có ngưỡng ưu tiên recall trên val. [Ngưỡng trên val](#ngưỡng-ưu-tiên-recall-biển-cấm), [Báo cáo test TFLite](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md)
+- Recall biển cấm ở ngưỡng điện thoại đã được chấm trên val cho YOLOv5n 640 FP16 và hai bản YOLOv8n 640 FP16. Kết quả test hiện có cho YOLOv8n 640 FP16 v1.1. Sáu cấu hình còn lại chưa có ngưỡng ưu tiên recall trên val. [Ngưỡng trên val](#ngưỡng-ưu-tiên-recall-biển-cấm), [Báo cáo test TFLite v1.1](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md)
 
 Số ms/ảnh dưới đây đo trên CPU Colab, với hai luồng trên Intel Xeon 2,20 GHz. Nguồn là [CSV YOLOv5n](yolov5n-640-v1.1-main-s0/tflite-summary.csv) và [CSV YOLOv8n](yolov8n-640-v1.1-main-s0/tflite-summary.csv), giống `My Drive/Signa/exports/<lượt>/summary.csv`.
 
@@ -29,7 +29,7 @@ Số ms/ảnh dưới đây đo trên CPU Colab, với hai luồng trên Intel X
 | YOLOv8n | 480-FP16 | 6,16 | 130,30 | 78,47% | 62,49% |
 | YOLOv8n | 480-INT8 | 3,26 | 137,65 | 70,40% | 50,55% |
 
-Đề xuất tạm **YOLOv8n TFLite 640 FP16** vì mAP@0.5 val cao nhất (81,50%) và đạt recall biển cấm 85,04% trên val ở ngưỡng ưu tiên recall. Kiểm tra trên ảnh test cho 85,80%. Để chốt, đo FPS của chuỗi nhận diện khi phát lại video val trên thiết bị tham chiếu, rồi áp quy tắc trên.
+Chọn tạm **YOLOv8n TFLite 640 FP16 v1.1-syn**. Trên val bản syn đạt mAP@0.5 **83,68%**, cao hơn đối chứng 2,18 điểm phần trăm, recall biển cấm **85,04%** ở ngưỡng ưu tiên recall và kích thước **6,20 MB**. Để chốt, đo FPS của chuỗi nhận diện khi phát lại video val trên Android tham chiếu rồi áp quy tắc trên. [Hồ sơ Kaggle](yolov8n-640-v1.1-syn-main-s0/tflite-kaggle.md)
 
 ### Ngưỡng ưu tiên recall biển cấm
 
@@ -39,6 +39,7 @@ Tính recall nhóm từ các mã có `category: prohibitory` trong `labels.yaml`
 | --- | --- | --- | --- | --- | --- |
 | [YOLOv5n](yolov5n-640-v1.1-main-s0/model_card.json) | 0,398440 | 83,44% | 0,240847 | 85,04% | 78,76% |
 | [YOLOv8n](yolov8n-640-v1.1-main-s0/model_card.json) | 0,429308 | 80,45% | 0,042588 | 85,04% | 71,95% |
+| [YOLOv8n v1.1-syn](yolov8n-640-v1.1-syn-main-s0/tflite-kaggle.md) | 0,464117 | 79,33% | 0,050047 | 85,04% | 69,52% |
 
 Với YOLOv8n 640 FP16, precision toàn bộ mã giảm từ 86,67% xuống 71,95% khi hạ ngưỡng. YOLOv5n 640 FP16 đạt cùng recall biển cấm 85,04% với precision 78,76%. Đây là dữ kiện để so sánh khi đã đo FPS. Kết quả trên val đạt mức recall biển cấm yêu cầu. Chưa đo chuỗi xử lý có tracker. Nguồn dự đoán là `My Drive/Signa/exports/<lượt>/640-fp16/predictions-val.json`. Thẻ lưu điểm đo và SHA-256 của nguồn để đối chiếu.
 
@@ -47,11 +48,11 @@ Với YOLOv8n 640 FP16, precision toàn bộ mã giảm từ 86,67% xuống 71,9
 | Vai trò | mAP@0.5 val | Mục tiêu trên test | Chênh lệch val so với mốc |
 | --- | --- | --- | --- |
 | Server · YOLOv8s 960-syn | 87,37% | ≥ 85,00% | +2,37 điểm phần trăm |
-| Điện thoại · YOLOv8n 640 FP16 | 81,50% | ≥ 80,00% | +1,50 điểm phần trăm |
+| Điện thoại · YOLOv8n 640 FP16 v1.1-syn | 83,68% | ≥ 80,00% | +3,68 điểm phần trăm |
 
 YOLOv8s 960-syn chưa có kết quả test để đối chiếu NFR-05. Checkpoint 960 gốc có test mAP@0.5 **84,86%** và recall biển cấm **86,79%** tại ngưỡng của lượt đó. [Hồ sơ test 960 gốc](test-v1.1.md#chấm-yolov8s-960-trên-kaggle)
 
-YOLOv8n TFLite 640 FP16 có test mAP@0.5 **78,91%**, thiếu **1,09 điểm phần trăm** so với NFR-05. Recall biển cấm là **85,80%** trên ảnh test trước tracker, đạt mốc NFR-06 khi kiểm tra trên ảnh test tại ngưỡng đã khóa. Còn chờ đo FPS để chốt cấu hình và đo với tracker trên video thực địa để nghiệm thu NFR-06. [Kết quả TFLite](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
+YOLOv8n TFLite 640 FP16 v1.1-syn chờ kết quả test tại ngưỡng đã khóa. Bản v1.1 đạt test mAP@0.5 **78,91%**, thiếu **1,09 điểm phần trăm** so với NFR-05, và recall biển cấm **85,80%** trên ảnh test trước tracker. [Kết quả TFLite v1.1](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 ## Chốt cấu hình trước khi đo test
 
@@ -66,9 +67,10 @@ Các cấu hình dưới đây lưu quyết định trước khi đo test. Các 
 | [YOLOv8s 960](yolov8s-960-v1.1-main-s0/model_card.json) | 960 | 0,37945878505706787 | `3cc5685495ac17a7c093771cf43726a277d5d2e04868e02f7478c88f87fc8f3d` |
 | [YOLOv8s 960-syn](yolov8s-960-v1.1-syn-main-s0/model_card.json) | 960 | 0,31058818101882935 | `0c112880f3ee2f90d645d129b9c80e53af93479f61f2ea57f77a1b8459b41f89` |
 | [DETR-R50](detr-r50-640-v1.1-main-s0/model_card.json) | 640 | 0,706530917812261 | `d0f90fc5d92fa406ea2e4d96003c4714e075ca30b41f48febd3f68e57a50a179` |
-| YOLOv8n TFLite FP16 | 640 | 0,04258768633008003 | `5cb3927b7e740ac944b09a569c4dc5547553cec8a5cdae635d8148a456f82a03` |
+| YOLOv8n TFLite FP16 v1.1 | 640 | 0,04258768633008003 | `5cb3927b7e740ac944b09a569c4dc5547553cec8a5cdae635d8148a456f82a03` |
+| YOLOv8n TFLite FP16 v1.1-syn | 640 | 0,05004703998565674 | `622098385ecaff6b3e0018dcf68704abe9a543b573be7ec97a917cbc2d78d123` |
 
-SHA-256 trọng số nguồn lấy từ `evaluation/export-config.json` của từng lượt. File điện thoại là `model.tflite` có SHA-256 `0af0fcaef4eefd4899c2ec85bd833bec8aa3f586b04f18acb63728dc074df159`, theo `My Drive/Signa/exports/yolov8n-640-v1.1-main-s0/640-fp16/export-meta.json`. Dùng ngưỡng 0,001 khi xuất COCO để tính AP. Dùng ngưỡng vận hành trong bảng khi tính precision, recall và lỗi tại điểm vận hành.
+SHA-256 trọng số nguồn lấy từ `evaluation/export-config.json` của từng lượt. TFLite v1.1 có SHA-256 `0af0fcaef4eefd4899c2ec85bd833bec8aa3f586b04f18acb63728dc074df159`. Tệp TFLite v1.1-syn dùng cho test là `640-fp16/model.tflite` từ [output Kaggle private val v1](https://www.kaggle.com/code/nguynvnhna/signa-yolov8n-640-syn-tflite-val/versions/1), SHA-256 `63738ac0f4e006c1e0ec3aab341a624c64cf5eaf9790cded56cc3d329ff31ad0`. Dùng ngưỡng 0,001 khi xuất COCO để tính AP. Dùng ngưỡng vận hành trong bảng khi tính precision, recall và lỗi tại điểm vận hành.
 
 ## Việc còn mở
 

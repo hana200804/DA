@@ -1,0 +1,82 @@
+{
+  "identity": {
+    "repo_commit": "18e42c74e7de22710bd4b376c757df791248c758",
+    "runner_sha256": "e20ecb23f5a979e0bcee989c41b440810c986033a1ba293816892759c95883cb",
+    "manifest_sha256": "2b68f6468617048d9f7e94dc9e9e9cc4ae8d5c6c41050f91918ff75ac8e66eba",
+    "gt_sha256": "e3ccd276014eadd148030941675efeaf06db1c1ad8deddcd80747d40ec8b08e2",
+    "label_map_sha256": "4e1f2693711693566ea6374e1eff9078fefa7521cde0ef3a10db837d30dd1586",
+    "dataset": "nguynvnhna/signa-v1-1",
+    "python": "3.11.14",
+    "versions": {
+      "torch": "2.8.0+cpu",
+      "torchvision": "0.23.0+cpu",
+      "ultralytics": "8.3.203",
+      "ultralytics-thop": "2.2.5",
+      "numpy": "1.26.4",
+      "opencv-python": "4.11.0.86",
+      "pillow": "11.3.0",
+      "pyyaml": "6.0.2",
+      "pycocotools": "2.0.10",
+      "tensorflow": "2.19.0",
+      "keras": "3.9.2",
+      "tf-keras": "2.19.0",
+      "onnx": "1.17.0",
+      "onnx2tf": "1.28.2",
+      "onnxruntime": "1.18.1",
+      "onnxslim": "0.1.71",
+      "onnx-graphsurgeon": "0.5.8",
+      "ai-edge-litert": "1.2.0",
+      "sng4onnx": "1.0.4",
+      "protobuf": "5.29.5",
+      "h5py": "3.11.0",
+      "ml-dtypes": "0.5.1"
+    },
+    "label_map_version": 1,
+    "size": 640,
+    "precision": "fp16",
+    "batch": 1,
+    "opset": 19,
+    "nms_in_model": false,
+    "conf": 0.001,
+    "iou": 0.7,
+    "max_det": 300,
+    "cpu_count": 4,
+    "cpu_model": "AMD EPYC 7B12",
+    "cpu_threads": 2,
+    "cpu_warmup": 5,
+    "source_run": "yolov8n-640-v1.1-syn-main-s0",
+    "weights_sha256": "622098385ecaff6b3e0018dcf68704abe9a543b573be7ec97a917cbc2d78d123"
+  },
+  "evaluation_split": "val",
+  "operating_conf": 0.05004703998565674,
+  "size_bytes": 6201028,
+  "size_mb": 6.201028,
+  "tensors": {
+    "input": {
+      "shape": [
+        1,
+        640,
+        640,
+        3
+      ],
+      "dtype": "float32",
+      "scale": 0.0,
+      "zero_point": 0
+    },
+    "output": {
+      "shape": [
+        1,
+        50,
+        8400
+      ],
+      "dtype": "float32",
+      "scale": 0.0,
+      "zero_point": 0
+    }
+  },
+  "sha256": {
+    "model.tflite": "63738ac0f4e006c1e0ec3aab341a624c64cf5eaf9790cded56cc3d329ff31ad0",
+    "predictions-val.json.gz": "e8192ae9d490ba7d46a2a9e69ed9622fe178f2ee3ea9bd0612d4e901de88b89c",
+    "metrics-val.json": "e799e9c3f01ca30e81146af41b0b2391358c2dbf489557e7b688cab587aa779e"
+  }
+}
