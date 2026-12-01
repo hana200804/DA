@@ -56,7 +56,23 @@
     },
     "prohibitory_recall": 0.8775226165622826
   },
-  "test": null,
+  "test": {
+    "map_50": 0.8490299210739091,
+    "map_50_95": 0.705028878786747,
+    "ap_by_size": {
+      "small": 0.565513517469288,
+      "medium": 0.7639343328545285,
+      "large": 0.756437406147178
+    },
+    "operating_point": {
+      "threshold": 0.31058818101882935,
+      "precision": 0.877773599097405,
+      "recall": 0.8761261261261262,
+      "f1": 0.8769490888596656
+    },
+    "prohibitory_recall": 0.8706957132817991,
+    "metricsPath": "evaluation/metrics-test.json"
+  },
   "field": null,
   "inputSize": 960,
   "weightsSha256": "0c112880f3ee2f90d645d129b9c80e53af93479f61f2ea57f77a1b8459b41f89",
@@ -73,7 +89,8 @@
   },
   "limitations": [
     "Lượt so sánh chính dùng một seed.",
-    "Chưa đo trên tập test và tập thực địa.",
-    "Chưa đo thời gian xử lý đầu cuối trên server tham chiếu."
+    "Test mAP@0.5 đạt 84,90%, thiếu 0,10 điểm phần trăm so với NFR-05 cho server.",
+    "Chưa đo trên tập thực địa.",
+    "Chưa đo NFR-02 qua HTTP trên server tham chiếu."
   ]
 }

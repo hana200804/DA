@@ -2,7 +2,7 @@
 
 ## Server (FR-02)
 
-Chọn **YOLOv8s 960-syn** làm ứng viên server dựa trên val v1.1. Quy tắc thay checkpoint 960 gốc yêu cầu mAP@0.5 cao hơn và recall biển cấm giảm tối đa 1 điểm phần trăm. 960-syn đạt mAP@0.5 **87,37%** (+0,94 điểm), mAP@0.5:0.95 **72,02%** (+0,84 điểm) và recall biển cấm **87,75%** (+0,97 điểm), với AP box nhỏ **53,72%** (−2,42 điểm). Mỗi lượt dùng một seed và môi trường huấn luyện khác nhau. [Hồ sơ đối chiếu 960/960-syn](yolov8s-960-v1.1-syn-main-s0/README.md), [Thẻ ứng viên](yolov8s-960-v1.1-syn-main-s0/model_card.json)
+Chọn **YOLOv8s 960-syn** làm ứng viên server dựa trên val v1.1. Quy tắc thay checkpoint 960 gốc yêu cầu mAP@0.5 cao hơn và recall biển cấm giảm tối đa 1 điểm phần trăm. 960-syn đạt mAP@0.5 **87,37%** (+0,94 điểm), mAP@0.5:0.95 **72,02%** (+0,84 điểm) và recall biển cấm **87,75%** (+0,97 điểm), với AP box nhỏ **53,72%** (−2,42 điểm). Mỗi lượt dùng một seed và môi trường huấn luyện khác nhau. Trên test, 960-syn đạt mAP@0.5 **84,90%** và recall biển cấm **87,07%**, nên **chưa đạt NFR-05**. Ứng viên giữ nguyên theo val, không chọn lại theo test. [Hồ sơ đối chiếu 960/960-syn](yolov8s-960-v1.1-syn-main-s0/README.md), [Thẻ ứng viên](yolov8s-960-v1.1-syn-main-s0/model_card.json)
 
 Trên RTX 3050, phép đo val giữ nguyên checkpoint 640 ghi 46,64 giây ở ảnh 960 và 26,08 giây ở ảnh 640 cho vòng suy luận và gom dự đoán, chậm khoảng **1,8 lần**. Đây là số tham khảo cho chi phí đổi kích thước ảnh. Cần đo **NFR-02** qua backend với checkpoint 960-syn ở tải thiết kế trên server tham chiếu (p95 ≤ 1 giây cho YOLO). [Phép đo cùng checkpoint](yolov8s-960-v1.1-main-s0/README.md#kết-quả-suy-luận-trên-val-với-cùng-checkpoint-640), [NFR-02 và Q7](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
@@ -44,12 +44,12 @@ Với YOLOv8n 640 FP16, precision toàn bộ mã giảm từ 86,67% xuống 71,9
 
 ## Đối chiếu NFR-05
 
-| Vai trò | mAP@0.5 val | Mục tiêu trên test | Chênh lệch val so với mốc |
-| --- | --- | --- | --- |
-| Server · YOLOv8s 960-syn | 87,37% | ≥ 85,00% | +2,37 điểm phần trăm |
-| Điện thoại · YOLOv8n 640 FP16 | 81,50% | ≥ 80,00% | +1,50 điểm phần trăm |
+| Vai trò | mAP@0.5 val | mAP@0.5 test | Mục tiêu trên test | Chênh lệch test so với mốc |
+| --- | --- | --- | --- | --- |
+| Server · YOLOv8s 960-syn | 87,37% | 84,90% | ≥ 85,00% | −0,10 điểm phần trăm |
+| Điện thoại · YOLOv8n 640 FP16 | 81,50% | 78,91% | ≥ 80,00% | −1,09 điểm phần trăm |
 
-YOLOv8s 960-syn chưa có kết quả test để đối chiếu NFR-05. Checkpoint 960 gốc có test mAP@0.5 **84,86%** và recall biển cấm **86,79%** tại ngưỡng của lượt đó. [Hồ sơ test 960 gốc](test-v1.1.md#chấm-yolov8s-960-trên-kaggle)
+**YOLOv8s 960-syn chưa đạt NFR-05.** Test mAP@0.5 đạt **84,90%**, thiếu **0,10 điểm phần trăm** so với mốc 85%. Recall biển cấm trên test là **87,07%** tại ngưỡng 0,31058818101882935 đã khóa trên val. Checkpoint 960 gốc có test mAP@0.5 **84,86%** và recall biển cấm **86,79%** tại ngưỡng của lượt đó. Trên test, 960-syn cao hơn 960 gốc 0,04 điểm mAP@0.5 và 0,28 điểm recall biển cấm. Mỗi lượt có một seed. Quyết định chọn ứng viên vẫn dựa trên val. [Hồ sơ test 960-syn](test-v1.1.md#chấm-yolov8s-960-syn-trên-colab), [Hồ sơ test 960 gốc](test-v1.1.md#chấm-yolov8s-960-trên-kaggle)
 
 YOLOv8n TFLite 640 FP16 có test mAP@0.5 **78,91%**, thiếu **1,09 điểm phần trăm** so với NFR-05. Recall biển cấm là **85,80%** trên ảnh test trước tracker, đạt mốc NFR-06 khi kiểm tra trên ảnh test tại ngưỡng đã khóa. Còn chờ đo FPS để chốt cấu hình và đo với tracker trên video thực địa để nghiệm thu NFR-06. [Kết quả TFLite](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
@@ -73,6 +73,6 @@ SHA-256 trọng số nguồn lấy từ `evaluation/export-config.json` của t�
 ## Việc còn mở
 
 - Chốt thiết bị và server tham chiếu (Q7), đo FPS thiết bị (NFR-01) và p95 đầu cuối trên server demo (NFR-02).
-- Chấm test v1.1 cho YOLOv8s 960-syn tại ngưỡng đã khóa và đối chiếu NFR-05.
+- Ứng viên server YOLOv8s 960-syn thiếu 0,10 điểm phần trăm so với NFR-05 trên test. Cần quyết định hướng xử lý với GVHD và nhóm, không chọn lại theo test.
 - Tập thực địa cho AI-03 còn thiếu video, GPS đồng bộ và nhãn chuẩn.
 - Mỗi lượt chính chỉ dùng một seed. Chưa có độ lệch giữa các seed. [Hồ sơ huấn luyện](main-v1.1.md)

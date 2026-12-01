@@ -1,6 +1,6 @@
 # Đánh giá test v1.1 của các checkpoint PyTorch
 
-Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Bảng đối chiếu năm checkpoint lượt chính 640 với YOLOv8s 960 gốc. Cả sáu lượt dùng seed 0. COCO AP dùng dự đoán xuất từ confidence 0,001. Precision, recall và recall nhóm biển cấm dùng IoU ghép box ≥ 0,5 và ngưỡng vận hành đã chốt trên val. Recall biển cấm gồm biển tốc độ theo danh mục v1. [Cấu hình khóa trước khi chấm](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
+Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Bảng đối chiếu năm checkpoint lượt chính 640 với hai lượt YOLOv8s 960, gồm 960 gốc và ứng viên server 960-syn. Cả bảy lượt dùng seed 0. COCO AP dùng dự đoán xuất từ confidence 0,001. Precision, recall và recall nhóm biển cấm dùng IoU ghép box ≥ 0,5 và ngưỡng vận hành đã chốt trên val. Recall biển cấm gồm biển tốc độ theo danh mục v1. [Cấu hình khóa trước khi chấm](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
 
 | Mô hình | mAP@0.5 | mAP@0.5:0.95 | AP nhỏ | Precision | Recall | Recall biển cấm |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -9,9 +9,10 @@ Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Bảng đối chiếu n�
 | [YOLOv8n 640](yolov8n-640-v1.1-main-s0/evaluation/) | 78,93% | 63,86% | 50,68% | 86,14% | 79,54% | 81,66% |
 | [YOLOv8s 640](yolov8s-640-v1.1-main-s0/evaluation/) | 81,11% | 66,50% | 52,37% | 89,99% | 81,01% | 80,53% |
 | [DETR-R50 640](detr-r50-640-v1.1-main-s0/evaluation/) | 73,65% | 55,81% | 39,63% | 83,97% | 72,97% | 73,86% |
-| [YOLOv8s 960](yolov8s-960-v1.1-main-s0/evaluation/) | **84,86%** | **69,93%** | **56,63%** | 90,08% | 86,56% | **86,79%** |
+| [YOLOv8s 960](yolov8s-960-v1.1-main-s0/evaluation/) | 84,86% | 69,93% | **56,63%** | 90,08% | 86,56% | 86,79% |
+| [YOLOv8s 960-syn](yolov8s-960-v1.1-syn-main-s0/evaluation/) | **84,90%** | **70,50%** | 56,55% | 87,78% | 87,61% | **87,07%** |
 
-**YOLOv8s 960 gốc chưa đạt NFR-05 cho server.** Test mAP@0.5 đạt 84,86%, thiếu 0,14 điểm phần trăm so với mốc 85%. Recall biển cấm trên test đạt 86,79% ở ngưỡng đã khóa. Ứng viên 960-syn được chọn sau đó dựa trên val và đang chờ kết quả test riêng. [Bảng số liệu CSV](test-v1.1.csv), [NFR-05](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng), [Quyết định chọn 960-syn](model-selection-v1.1.md#server-fr-02)
+**Ứng viên server YOLOv8s 960-syn chưa đạt NFR-05.** Test mAP@0.5 đạt 84,90%, thiếu 0,10 điểm phần trăm so với mốc 85%. Recall biển cấm trên test đạt 87,07% ở ngưỡng đã khóa trên val. 960 gốc cũng chưa đạt, với mAP@0.5 84,86% và recall biển cấm 86,79%. So với 960 gốc trên test, 960-syn tăng mAP@0.5 0,04 điểm, mAP@0.5:0.95 0,57 điểm, recall 1,05 điểm và recall biển cấm 0,28 điểm. Precision giảm 2,30 điểm và AP nhỏ giảm 0,08 điểm. Mỗi lượt chỉ có một seed nên chưa biết các chênh lệch này có vượt độ dao động giữa các seed hay không. Ứng viên server giữ nguyên theo quyết định trên val, không chọn lại theo test. [Bảng số liệu CSV](test-v1.1.csv), [NFR-05](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng), [Quyết định chọn 960-syn](model-selection-v1.1.md#server-fr-02)
 
 `metrics-test.json` của mỗi lượt có AP theo kích thước, theo lớp và ma trận nhầm lẫn. Manifest VN82 v1.1 thiếu thẻ ngày, đêm và mưa nên các trường AP theo điều kiện là `null`. Bộ thực địa còn thiếu video, GPS đồng bộ và nhãn chuẩn theo tuyến. TFLite và chuỗi camera trên điện thoại có phép đo riêng.
 
@@ -48,6 +49,14 @@ uv run --no-sync python -m signa_ai.evaluate \
 
 SHA-256 của dự đoán test và số liệu Kaggle khớp `test-config.json`. Bản chấm CPU khớp toàn bộ JSON test và val trong sai số tuyệt đối `1e-12`. Trên test, `ap_by_size.medium` là 0,7557785302994632 trên Kaggle và 0,7557785302994634 trên máy cục bộ. Hai bản `ap_by_size.large` lần lượt là 0,7436362706226943 và 0,7436362706226944. Sai khác lớn nhất của cả hai split là `2,22 × 10⁻¹⁶`. Hồ sơ giữ số liệu gốc Kaggle và ghi các sai khác trong provenance. [Số liệu test](yolov8s-960-v1.1-main-s0/evaluation/metrics-test.json), [Nguồn và SHA-256](yolov8s-960-v1.1-main-s0/evaluation/provenance.json)
 
+## Chấm YOLOv8s 960-syn trên Colab
+
+Notebook ở commit `ec5171e` chạy trên Colab Tesla T4 với `SIGNA_GROUP=yolov8` và `SIGNA_TEST_RUN=yolov8s-960-v1.1-syn-main-s0`. Trọng số `My Drive/Signa/experiments/yolov8s-960-v1.1-syn-main-s0/weights/best.pt` khớp SHA-256 `0c112880…` trong bảng chốt. Ảnh 960 px, confidence xuất 0,001, NMS IoU 0,7, `max_det=300` và ngưỡng vận hành **0,31058818101882935** đã khóa trên val. [Cấu hình test](yolov8s-960-v1.1-syn-main-s0/evaluation/test-config.json), [Nhật ký Colab](yolov8s-960-v1.1-syn-main-s0/evaluation/predict-test-v1.1-yolov8.log.gz)
+
+Tái tạo val qua cổng sai số 0,2 điểm phần trăm. Δ mAP@0.5:0.95 là −0,0045 điểm, Δ mAP@0.5 là +0,0037 điểm, với 4.922 dự đoán so với 4.924 của lượt gốc. Notebook sau đó ghi 4.927 dự đoán test. Phiên chấm không đo thời gian xử lý, nên **NFR-02 chưa đo** cho checkpoint này. [Cổng val](yolov8s-960-v1.1-syn-main-s0/evaluation/reproduce-val.json)
+
+SHA-256 của dự đoán test, số liệu test và GT khớp `test-config.json`. Chấm lại trên CPU bằng `signa_ai.evaluate` ở commit `ec5171e`, Python 3.11.18, pycocotools 2.0.11 và NumPy 2.4.6. Kết quả trùng từng giá trị với `metrics-test.json` và `metrics-val-repro.json` của Colab. Val dùng ngưỡng F1 tối đa, test dùng `--threshold 0.31058818101882935`. [Nguồn và SHA-256](yolov8s-960-v1.1-syn-main-s0/evaluation/provenance.json), [Số liệu test](yolov8s-960-v1.1-syn-main-s0/evaluation/metrics-test.json)
+
 ## Thời gian pipeline trên các máy sẵn có
 
 Đo từng ảnh ở ngưỡng vận hành, từ bytes JPEG đã nạp trong bộ nhớ tới box theo pixel ảnh gốc. Dùng cùng 200 ảnh đầu của COCO val theo thứ tự trong tệp, khởi động bằng 10 ảnh đầu. Các tệp `latency.json` lưu cấu hình, p50, p95, trung bình và danh sách ID ảnh.
@@ -82,8 +91,9 @@ Các số đo phục vụ tham khảo vì khác máy, số luồng và tải n�
 | YOLOv8s | [`predictions-test.json.gz`](yolov8s-640-v1.1-main-s0/evaluation/predictions-test.json.gz) | [`predictions-val-repro.json.gz`](yolov8s-640-v1.1-main-s0/evaluation/predictions-val-repro.json.gz) |
 | DETR-R50 | [`predictions-test.json.gz`](detr-r50-640-v1.1-main-s0/evaluation/predictions-test.json.gz) | [`predictions-val-repro.json.gz`](detr-r50-640-v1.1-main-s0/evaluation/predictions-val-repro.json.gz) |
 | YOLOv8s 960 | [`predictions-test.json.gz`](yolov8s-960-v1.1-main-s0/evaluation/predictions-test.json.gz) | [`predictions-val-repro.json.gz`](yolov8s-960-v1.1-main-s0/evaluation/predictions-val-repro.json.gz) |
+| YOLOv8s 960-syn | [`predictions-test.json.gz`](yolov8s-960-v1.1-syn-main-s0/evaluation/predictions-test.json.gz) | [`predictions-val-repro.json.gz`](yolov8s-960-v1.1-syn-main-s0/evaluation/predictions-val-repro.json.gz) |
 
-Sáu tệp dự đoán test khớp SHA-256 đã ghi trước khi nén. Hồ sơ cũ của các tệp tái tạo val chưa có hash. Ba tệp của YOLOv8n, YOLOv8s 640 và DETR-R50 tải từ `evaluation/` của từng lượt trên Drive, `provenance.json` ghi hash sau khi tải. Chấm lại trên CPU cho cùng số dự đoán và hai chỉ số AP trong `reproduce-val.json`. Bản tải về thiếu nhật ký đo của các lượt Colab. `latency.json` của năm lượt 640 lưu thống kê gộp. Các lượt đo chưa lưu mẫu thời gian từng ảnh.
+Bảy tệp dự đoán test khớp SHA-256 đã ghi trước khi nén. Hồ sơ cũ của các tệp tái tạo val chưa có hash. Ba tệp của YOLOv8n, YOLOv8s 640 và DETR-R50 tải từ `evaluation/` của từng lượt trên Drive, `provenance.json` ghi hash sau khi tải. Chấm lại trên CPU cho cùng số dự đoán và hai chỉ số AP trong `reproduce-val.json`. Bản tải về thiếu nhật ký đo của các lượt Colab. `latency.json` của năm lượt 640 lưu thống kê gộp. Các lượt đo chưa lưu mẫu thời gian từng ảnh.
 
 Để chấm lại dự đoán đã có, chạy từ `ai/` với extra `eval`. Lấy ngưỡng đầy đủ từ `test-config.json` của đúng lượt.
 
