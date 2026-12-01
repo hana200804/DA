@@ -37,6 +37,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Kiểm tra script khởi tạo MySQL
         run: bash src/test/shell/mysql-init-test.sh
+      - name: Kiểm tra cờ tự duyệt trong Compose
+        run: |
+          set -o pipefail
+          env -u SIGNA_CLUSTERING_AUTO_APPROVE docker compose --env-file ../infra/.env.example -f ../infra/compose.yaml --profile dev config --format json |
+            jq -e '.services.backend.environment.SIGNA_CLUSTERING_AUTO_APPROVE == "false"'
+          SIGNA_CLUSTERING_AUTO_APPROVE=true docker compose --env-file ../infra/.env.example -f ../infra/compose.yaml --profile dev config --format json |
+            jq -e '.services.backend.environment.SIGNA_CLUSTERING_AUTO_APPROVE == "true"'
       # integrationTest (*IT) chạy Testcontainers trên Docker của runner.
       - name: Build và test
         run: ./gradlew spotlessCheck test integrationTest jacocoTestReport
