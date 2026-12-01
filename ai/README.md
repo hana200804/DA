@@ -33,7 +33,7 @@ uv run --no-sync ruff check .
 | `src/signa_ai/augment.py` | Tham số và pipeline Albumentations dùng chung cho ba mô hình | Huấn luyện YOLO, DETR |
 | `src/signa_ai/detr.py` | Dataset COCO, nạp checkpoint và suy luận DETR-R50 | Huấn luyện và suy luận DETR |
 | [`notebooks/train_detr_main_v1.1.ipynb`](notebooks/train_detr_main_v1.1.ipynb) | Huấn luyện và chấm DETR-R50 trên val v1.1 | Huấn luyện DETR |
-| [`notebooks/predict_test_v1.1.ipynb`](notebooks/predict_test_v1.1.ipynb) | Kiểm tái tạo val, chấm test và đo thời gian 5 lượt chính | Bộ đánh giá |
+| [`notebooks/predict_test_v1.1.ipynb`](notebooks/predict_test_v1.1.ipynb) | Kiểm tái tạo val và chấm test các lượt đã khóa. Đo thời gian cho 5 lượt 640 | Bộ đánh giá |
 | `experiments/` | Cấu hình, log, chỉ số của từng thí nghiệm | Huấn luyện YOLO, DETR |
 | `service/` | Dịch vụ nhận diện FastAPI | Dịch vụ nhận diện |
 
@@ -546,10 +546,10 @@ cùng cấp có hậu tố `-before-restore-…` trước khi đặt bộ checkp
 
 ## Chấm test và đo thời gian · v1.1
 
-[`predict_test_v1.1.ipynb`](notebooks/predict_test_v1.1.ipynb) chấm test 5 lượt chính theo
+[`predict_test_v1.1.ipynb`](notebooks/predict_test_v1.1.ipynb) mặc định chấm test 5 lượt 640 theo
 [cấu hình đã chốt](experiments/model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test).
-Notebook chạy gọn trên GPU **T4** miễn phí. Mỗi nhóm chạy trong một runtime riêng, vì môi trường
-giống notebook train của nhóm đó và các nhóm xung đột phụ thuộc:
+Mỗi nhóm chạy trong một runtime riêng, vì môi trường giống notebook train của nhóm đó và các
+nhóm xung đột phụ thuộc.
 
 | `SIGNA_GROUP` | Lượt | Môi trường |
 | --- | --- | --- |
@@ -557,9 +557,14 @@ giống notebook train của nhóm đó và các nhóm xung đột phụ thuộc
 | `yolov5` | `yolov5{n,s}-640-v1.1-main-s0` | repo YOLOv5 gốc `1e7cf74…`, `requirements.txt` của repo và `ultralytics` ghim (xem dưới) |
 | `detr` | `detr-r50-640-v1.1-main-s0` | `signa_ai.detr`, `transformers==4.57.6` như extra `detr` |
 
-1. Mở notebook trên Colab, chọn **T4 GPU**. `signa-v1.1.zip` ở gốc My Drive.
+1. Mở notebook trên Colab, chọn **GPU** (ví dụ A100 hoặc T4). `signa-v1.1.zip` ở gốc My Drive.
 2. Sửa ô mã đầu: `%env SIGNA_GROUP=<nhóm>`. Đặt `SIGNA_NOTEBOOK_COMMIT` theo SHA trên permalink.
 3. **Run all**. Đổi nhóm thì chọn **Disconnect and delete runtime** rồi mở lại.
+
+Để chấm riêng một lượt đã khóa trong nhóm, đặt `%env SIGNA_TEST_RUN=<lượt>` trong ô mã đầu.
+Với 960-syn, dùng nhóm `yolov8` và đặt `SIGNA_TEST_RUN=yolov8s-960-v1.1-syn-main-s0`.
+Hai lượt YOLOv8s 960 dùng trọng số `My Drive/Signa/experiments/<lượt>/weights/best.pt` và bỏ qua
+bước đo thời gian.
 
 `requirements.txt` của YOLOv5 `1e7cf74` chỉ ghi `ultralytics>=8.4.201`, mà `AutoShape` gọi
 `ultralytics.utils.ops` khi NMS và chiếu box. `meta.json` của lượt train YOLOv5 không ghi bản
@@ -567,15 +572,16 @@ giống notebook train của nhóm đó và các nhóm xung đột phụ thuộc
 train ghi rồi ghim đúng bản đó. Thiếu tệp thì ghim `8.4.201`, cận dưới trên và cũng là bản
 notebook xuất TFLite YOLOv5 dùng. Bản đã ghim và nguồn ghi trong `test-config.json`.
 
-Notebook lấy mã tại `REPO_COMMIT` cố định. GT là `coco/val.json` và `coco/test.json` trong ZIP,
-và được khóa bằng SHA-256. GT val có SHA `e3ccd276…08e2`, GT test có SHA
+Notebook ghim commit mã nguồn và số liệu val. ZIP được đối chiếu SHA-256 trước khi giải nén.
+GT là `coco/val.json` và `coco/test.json` trong ZIP, được khóa bằng SHA-256.
+GT val có SHA `e3ccd276…08e2`, GT test có SHA
 `38cad06f…a9950`. Notebook dừng nếu một SHA lệch. [SHA đầy đủ](experiments/test-v1.1.md#nguồn-và-tái-tạo)
 
 Với mỗi lượt:
 
 1. Kiểm SHA-256 `best.pt` với bảng chốt. Lệch thì dừng.
 2. Xuất lại dự đoán val bằng chính hàm xuất của notebook train (conf 0,001, IoU NMS 0,7,
-   `max_det` 300, ảnh 640; DETR batch 16, FP16). Chấm bằng `signa_ai.evaluate` và so với
+   `max_det` 300, ảnh 640 hoặc 960 theo lượt; DETR batch 16, FP16). Chấm bằng `signa_ai.evaluate` và so với
    `experiments/<lượt>/metrics.json`. Nếu |Δ mAP@0.5:0.95| hoặc |Δ mAP@0.5| vượt 0,2 điểm
    phần trăm thì dừng, không chạy test. Số lệch ghi trong `reproduce-val.json`.
 3. Xuất dự đoán test và chấm với `--manifest` và `--threshold` là ngưỡng vận hành đã chốt.
