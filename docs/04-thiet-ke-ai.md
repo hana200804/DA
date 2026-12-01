@@ -36,15 +36,15 @@ Ba mô hình đại diện cho ba hướng thiết kế bộ phát hiện, nên 
 | | YOLOv5 | YOLOv8 | DETR |
 | --- | --- | --- | --- |
 | Hướng thiết kế | CNN một giai đoạn, **dùng anchor box** | CNN một giai đoạn, **không dùng anchor**, đầu tách phân loại / hồi quy | **Transformer**, dự đoán tập đối tượng, ghép cặp Hungary, **không cần NMS** |
-| Mã nguồn | `ultralytics/yolov5` (bản gốc dùng anchor) | Gói `ultralytics` | DETR-R50 gốc qua `transformers`; RT-DETR trong gói `ultralytics` làm thử nghiệm bổ sung ([Đặc tả · Q2](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ)) |
-| Biến thể so sánh | `n`, `s` | `n`, `s` | DETR-R50, bổ sung RT-DETR-L |
+| Mã nguồn | `ultralytics/yolov5` (bản gốc dùng anchor) | Gói `ultralytics` | DETR-R50 gốc qua `transformers` |
+| Biến thể so sánh | `n`, `s` | `n`, `s` | DETR-R50 |
 | Khởi tạo | Trọng số COCO | Trọng số COCO | Trọng số COCO |
 | Chạy trên điện thoại | Được | Được | Không — quá nặng cho 15 FPS |
 | Giả thuyết cần kiểm chứng | Ổn định, nhẹ, nhưng anchor cố định kém với biển rất nhỏ | Chính xác hơn v5 cùng cỡ, nhất là biển nhỏ | Mạnh với ngữ cảnh toàn ảnh, nhưng yếu với biển nhỏ và hội tụ chậm |
 
 **Vì sao dùng `yolov5` bản gốc thay vì `yolov5u`:** `yolov5u` trong gói `ultralytics` đã đổi sang đầu không dùng anchor của YOLOv8, nên so sánh với YOLOv8 sẽ chỉ còn khác ở backbone. Bản gốc giữ đúng đặc trưng "dùng anchor" của YOLOv5.
 
-Đề tài ghi đích danh DETR, nên DETR-R50 gốc là mô hình bắt buộc. Lượt chính dùng GPU Colab theo [Q4](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ). RT-DETR-L được báo cáo riêng như thử nghiệm bổ sung, vì dùng chung công cụ với YOLOv8 và hội tụ nhanh hơn.
+Đề tài ghi đích danh DETR, nên DETR-R50 gốc là mô hình bắt buộc. Lượt chính dùng GPU Colab theo [Q4](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ). Ngày 01/12/2026, nhóm bỏ lượt RT-DETR-L bổ sung để dành compute unit Colab và ghi nhận mô hình này là hướng mở rộng. [Đặc tả · Q2](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ)
 
 ## 3. Giao thức huấn luyện
 
@@ -55,7 +55,7 @@ Mục tiêu là **so sánh công bằng** trên cùng dữ liệu và bộ chấ
 | Dữ liệu | Cùng phiên bản dữ liệu, cùng tập train / val ([Dữ liệu §5](05-du-lieu.md#5-phân-chia-tập-dữ-liệu)) |
 | Kích thước ảnh | 640 × 640 letterbox; thí nghiệm 960 ở AI-07 |
 | Tăng cường | Cùng tập phép biến đổi trong lượt so sánh chính ở [Dữ liệu §6](05-du-lieu.md#6-tăng-cường-dữ-liệu) |
-| Chọn checkpoint và dừng huấn luyện | Theo mAP@0.5:0.95 trên val, patience 30 epoch. YOLO dùng validator nội bộ; DETR-R50 dùng `signa_ai.evaluate`. Trần epoch: YOLO 200, RT-DETR 150, DETR-R50 300 |
+| Chọn checkpoint và dừng huấn luyện | Theo mAP@0.5:0.95 trên val, patience 30 epoch. YOLO dùng validator nội bộ; DETR-R50 dùng `signa_ai.evaluate`. Trần epoch: YOLO 200, DETR-R50 300 |
 | Chọn siêu tham số | Chỉ dùng val để chọn mô hình, ngưỡng và tham số. Dùng các tuyến val riêng để chỉnh tracker và gom cụm |
 | Lặp lại | Mỗi cấu hình chạy với 2 seed nếu đủ GPU; báo cáo trung bình và độ lệch |
 | Ghi lại | `ai/experiments/<mã thí nghiệm>/` gồm cấu hình, phiên bản dữ liệu, commit, log và trọng số tốt nhất. Ghi runtime, GPU và số giờ GPU từng phiên vào `meta.json`. [Đề xuất dùng hai nền tảng](adr/0008-huan-luyen-tren-colab-va-kaggle.md) |

@@ -84,7 +84,7 @@ Cuối tuần 12 **đóng băng tính năng**.
 **Mục tiêu:** YOLOv5, YOLOv8, DETR được huấn luyện và so sánh theo cùng giao thức; chọn được mô hình triển khai. Thiết kế: [Thiết kế AI §2–4, §8](04-thiet-ke-ai.md#2-ba-mô-hình).
 
 - [x] [Huấn luyện năm lượt chính 640 px](../ai/experiments/main-v1.1.md) gồm YOLOv5 n/s, YOLOv8 n/s và DETR-R50 (AI-02).
-- [ ] Huấn luyện RT-DETR-L bổ sung. [Đặc tả · Q2](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ)
+- [ ] Huấn luyện RT-DETR-L bổ sung. **Đã bỏ ngày 01/12/2026** để dành compute unit Colab. [Đặc tả · Q2](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ), [PR #74 đã đóng](https://github.com/hana200804/DA/pull/74)
 - [x] Bộ đánh giá chung bằng `pycocotools` (AI-03)
 - [x] Bảng so sánh và phân tích lỗi trên val ([Kết quả v1.1](../ai/experiments/error-analysis-v1.1-val.md), [Kiểm thử §3](08-kiem-thu.md#3-đánh-giá-và-so-sánh-mô-hình)). Tập VN82 thiếu thẻ ngày/đêm/mưa nên chưa có AP theo điều kiện.
 - [x] [Chấm test năm checkpoint 640 và YOLOv8s 960 gốc](../ai/experiments/test-v1.1.md). Lượt 960 gốc còn thiếu 0,14 điểm phần trăm so với NFR-05. Đã có [thời gian pipeline của năm checkpoint 640](../ai/experiments/test-v1.1.md#thời-gian-pipeline-trên-các-máy-sẵn-có).
