@@ -24,7 +24,8 @@ Compose mặc định bật worker gom cụm cho backend ở các profile `app`,
 và `demo`. Đặt `SIGNA_CLUSTERING_WORKER_ENABLED=false` trong `infra/.env`
 để tắt. Chỉ bật worker trên một bản sao backend trong mỗi môi trường theo
 [ADR-0007](../docs/adr/0007-gom-cum-tuan-tu-qua-redis-stream.md). Tự duyệt
-vẫn mặc định tắt.
+vẫn mặc định tắt. Đặt `SIGNA_CLUSTERING_AUTO_APPROVE=true` trong
+`infra/.env` để bật rồi tạo lại container backend.
 
 Khi khởi tạo volume MySQL, script dùng `SIGNA_DB_MIGRATOR_USER` và
 `SIGNA_DB_APP_USER` cùng với các mật khẩu tương ứng. Hai tên phải khác nhau,
