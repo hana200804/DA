@@ -1388,9 +1388,9 @@ test('FR-37 đọc thẻ DA và giữ kết quả đã chuẩn hóa theo từng 
         models: [
           {
             modelName: 'yolov8',
-            modelVersion: 'yolov8s-v1.0',
+            modelVersion: 'yolov8s-v1.2',
             modelCard: {
-              datasetVersion: 'v1.1',
+              datasetVersion: 'v1.1-syn',
               val: {
                 map_50: 0.84034,
                 map_50_95: 0.69563,
@@ -1436,8 +1436,8 @@ test('FR-37 đọc thẻ DA và giữ kết quả đã chuẩn hóa theo từng 
           map50,
         ]),
         [
-          ['yolov8', 'yolov8s-v1.0', 'v1.1', 'val', 0.84034],
-          ['yolov8', 'yolov8s-v1.0', 'v1.1', 'test', 0.81113],
+          ['yolov8', 'yolov8s-v1.2', 'v1.1', 'val', 0.84034],
+          ['yolov8', 'yolov8s-v1.2', 'v1.1', 'test', 0.81113],
           ['yolov5', 'yolov5s-v1.0', 'v1.0', 'val', 0.8],
           ['yolov5', 'yolov5s-v1.0', 'v1.1', 'test', 0],
         ],
