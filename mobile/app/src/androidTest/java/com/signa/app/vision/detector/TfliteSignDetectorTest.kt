@@ -26,9 +26,11 @@ class TfliteSignDetectorTest {
         val appAssets = instrumentation.targetContext.assets
         val appConfig = appAssets.open("models/model.json").bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
         assertEquals(reference.getString("modelSha256"), appConfig.getString("sha256"))
+        assertEquals(reference.getDouble("threshold"), appConfig.getDouble("threshold"), 0.0)
 
         TfliteSignDetector.load(appAssets).use { detector ->
             assertEquals(1, detector.model.labelMapVersion)
+            assertEquals("yolov8n-640-v1.1-syn-main-s0-fp16", detector.model.version)
             val preprocessor = FramePreprocessor(detector.inputSize)
             for (i in 0 until cases.length()) {
                 val case = cases.getJSONObject(i)
