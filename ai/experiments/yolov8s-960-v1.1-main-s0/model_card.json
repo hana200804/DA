@@ -1,0 +1,96 @@
+{
+  "modelName": "yolov8",
+  "modelVersion": "yolov8s-v1.1",
+  "status": "candidate",
+  "description": "Mô hình nhận diện biển báo giao thông theo mã của Signa.",
+  "datasetVersion": "v1.1",
+  "labelMapVersion": 1,
+  "repoCommit": "13072f62821ef5efa01f4ec3c4ede15c6b7c1909",
+  "trainingConfig": {
+    "dataset_version": "v1.1",
+    "label_map_version": 1,
+    "data": "/kaggle/temp/signa-data.yaml",
+    "epochs": 200,
+    "imgsz": 960,
+    "batch": 16,
+    "device": 0,
+    "patience": 30,
+    "seed": 0,
+    "deterministic": true,
+    "workers": 2,
+    "cache": false,
+    "project": "/kaggle/working",
+    "name": "yolov8s-960-v1.1-main-s0",
+    "exist_ok": true,
+    "val": true,
+    "plots": true,
+    "amp": true,
+    "fliplr": 0.0,
+    "flipud": 0.0,
+    "hsv_h": 0.0,
+    "hsv_s": 0.0,
+    "hsv_v": 0.0,
+    "degrees": 10.0,
+    "translate": 0.1,
+    "scale": 0.5,
+    "shear": 0.0,
+    "perspective": 0.0,
+    "mosaic": 0.0,
+    "mixup": 0.0,
+    "cutmix": 0.0,
+    "copy_paste": 0.0
+  },
+  "augmentation": "signa_ai.augment (configs/augment.md)",
+  "selection": {
+    "split": "val",
+    "metric": "mAP@0.5:0.95",
+    "epoch": 99
+  },
+  "val": {
+    "map_50": 0.8643395744578838,
+    "map_50_95": 0.7117382481542361,
+    "ap_by_size": {
+      "small": 0.5614629070839646,
+      "medium": 0.7509255569474548,
+      "large": 0.7364908259565239
+    },
+    "prohibitory_recall": 0.8677800974251914
+  },
+  "test": {
+    "map_50": 0.8486199388784723,
+    "map_50_95": 0.6993017160401529,
+    "ap_by_size": {
+      "small": 0.5663431270039381,
+      "medium": 0.7557785302994632,
+      "large": 0.7436362706226943
+    },
+    "operating_point": {
+      "threshold": 0.37945878505706787,
+      "precision": 0.90078125,
+      "recall": 0.8656156156156156,
+      "f1": 0.8828483920367535
+    },
+    "prohibitory_recall": 0.8678847505270555,
+    "metricsPath": "evaluation/metrics-test.json"
+  },
+  "field": null,
+  "inputSize": 960,
+  "weightsSha256": "3cc5685495ac17a7c093771cf43726a277d5d2e04868e02f7478c88f87fc8f3d",
+  "sizeMb": null,
+  "cpuMsPerImage": null,
+  "gpuMsPerImage": null,
+  "serverLatencyP95Ms": null,
+  "deviceFps": null,
+  "operating_point": {
+    "threshold": 0.37945878505706787,
+    "precision": 0.8908382066276803,
+    "recall": 0.851024208566108,
+    "f1": 0.8704761904761905
+  },
+  "limitations": [
+    "Lượt so sánh chính dùng một seed.",
+    "Test mAP@0.5 đạt 84,86%, thiếu 0,14 điểm phần trăm so với NFR-05 cho server.",
+    "Chưa đo trên tập thực địa.",
+    "Chưa đo NFR-02 qua HTTP trên server tham chiếu."
+  ]
+}

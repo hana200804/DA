@@ -135,6 +135,9 @@ DETR lấy phụ thuộc từ extra `detr`, nên cùng `transformers` và `timm`
   Nếu ảnh còn thẻ EXIF Orientation, dịch vụ xoay ảnh theo thẻ trước khi suy luận
   (`ImageOps.exif_transpose`). Box trả về tính theo pixel của ảnh đã xoay. Ảnh có cạnh
   dưới 8 px bị từ chối với `400`.
+- YOLOv8 đọc `inputSize` từ `model_card.json` cạnh checkpoint và dùng 640 px với thẻ cũ thiếu trường này.
+  Để nạp ứng viên 960, đặt [thẻ ứng viên](experiments/yolov8s-960-v1.1-main-s0/model_card.json) cạnh
+  `best.pt` đúng SHA-256 và trỏ `SIGNA_YOLOV8_WEIGHTS` đến tệp trọng số.
 - DETR chạy qua `load_detr_checkpoint` và `predict_detr` của `signa_ai.detr`, giống lúc chọn
   ngưỡng trên val. Trên CUDA, suy luận dùng autocast fp16. API bỏ box bị cắt về diện tích 0,
   còn lúc chấm val vẫn giữ chúng.
@@ -379,7 +382,8 @@ Thí nghiệm AI-07 đo tác động của [bộ v1.1-syn](data/README.md#bộ-d
 recall lớp hiếm ([Dữ liệu §7](../docs/05-du-lieu.md#7-dữ-liệu-tổng-hợp)). Lượt đối chứng là
 `yolov8n-640-v1.1-main-s0` đã có. Lượt mới `yolov8n-640-v1.1-syn-main-s0` chỉ đổi bộ dữ liệu.
 Hai lượt dùng cùng YOLOv8n, ảnh 640, batch 16, seed 0 và
-[bảng tăng cường chung](configs/augment.md). Chưa có kết quả.
+[bảng tăng cường chung](configs/augment.md). Trên val, v1.1-syn tăng 2,20 điểm phần trăm mAP@0.5
+và 9,04 điểm recall trung bình của 12 lớp hiếm. [Kết quả và giới hạn của lượt seed 0](experiments/yolov8n-640-v1.1-syn-main-s0/README.md)
 
 ### Chạy trên Colab
 

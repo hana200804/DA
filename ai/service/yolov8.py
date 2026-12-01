@@ -16,13 +16,16 @@ DEFAULT_CONFIDENCE = 0.40
 class YoloV8Detector:
     name = "yolov8"
 
-    def __init__(self, weights: Path, labels: LabelMap, version: str, device: str | None):
+    def __init__(
+        self, weights: Path, labels: LabelMap, version: str, device: str | None, *, imgsz: int = 640
+    ):
         import torch
         from ultralytics import YOLO
 
         self.version = version
         self.label_map_version = labels.version
         self.labels = labels
+        self.imgsz = imgsz
         self.device = device or ("cuda:0" if torch.cuda.is_available() else "cpu")
         self.model = YOLO(str(weights)).to(self.device)
         if self.model.task != "detect" or self.model.names != labels.names:
@@ -38,7 +41,7 @@ class YoloV8Detector:
             result = self.model.predict(
                 source,
                 device=self.device,
-                imgsz=640,
+                imgsz=self.imgsz,
                 conf=DEFAULT_CONFIDENCE if conf is None else conf,
                 iou=0.7 if iou is None else iou,
                 save=False,

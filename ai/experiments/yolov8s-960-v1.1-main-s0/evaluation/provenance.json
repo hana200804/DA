@@ -9,6 +9,59 @@
     "predictions-val.json.gz": {
       "original_sha256": "df4a9bc5fffb0d12a24b7345887a439aa14c3c311b02b2a2f95e2cdfb3eb2b57",
       "gzip_sha256": "b8b0a3989cf68e5dd095609f5a055e54d96dd1bd9c78c752adc5f2bfbbc20449"
+    },
+    "predictions-test.json.gz": {
+      "original_sha256": "d9dc3d18daa3c6e1bb441cf164595ab4c15ceaebb5cf804bef92ae7aa5c71579",
+      "gzip_sha256": "d9f0e8c9af1828d36395607e0d962c7ddeda37676b198bcb7caf1d0dff72de76"
+    },
+    "predictions-val-repro.json.gz": {
+      "original_sha256": "c12906fe483e3b69595881b6c73051250d1b62dc3a3025ecada767c3940925dd",
+      "gzip_sha256": "073c091080ae9c9b43ace025080c3e0b9415b53ad62c2c39cae35838766dcdca"
+    }
+  },
+  "test": {
+    "origin": "nguynvnhna/signa-yolov8s-960-test-v1-1/1",
+    "ground_truth_test_sha256": "38cad06f9b0c2960d4c4049f0ebd0de71f8bcefbef472022af10acc0031a9950",
+    "artifacts_sha256": {
+      "test-config.json": "93c5aa1ddfd247e42b648a638342fc1b5f73f0dabde0775f10bdf311adefb9e4",
+      "reproduce-val.json": "03e75f88060bbb99a447d0a5d1eda97a3c34254e27f6130789f5645ba0e7e757",
+      "metrics-test.json": "0833193bc39b7e094faa8cf0fed829ac98d3f6c7c8e6e1e4184e4fe666af107c",
+      "metrics-val-repro.json": "262fc860b095a0ef2878eed4cfa36cdf288f487c79dbb70277ed7dc072fd7fff"
+    },
+    "cpu_recheck": {
+      "repo_commit": "64f43504e5628437b4252192ba0003bf9d8ef1f2",
+      "runtime": {
+        "python": "3.12.15",
+        "pycocotools": "2.0.11",
+        "numpy": "2.5.5"
+      },
+      "absolute_tolerance": 1e-12,
+      "numeric_differences": {
+        "test": {
+          "ap_by_size.medium": {
+            "kaggle": 0.7557785302994632,
+            "local": 0.7557785302994634,
+            "absolute_difference": 2.220446049250313e-16
+          },
+          "ap_by_size.large": {
+            "kaggle": 0.7436362706226943,
+            "local": 0.7436362706226944,
+            "absolute_difference": 1.1102230246251565e-16
+          }
+        },
+        "val-repro": {
+          "ap_by_size.medium": {
+            "kaggle": 0.7509255569474548,
+            "local": 0.750925556947455,
+            "absolute_difference": 2.220446049250313e-16
+          },
+          "ap_by_size.large": {
+            "kaggle": 0.7364908259565239,
+            "local": 0.736490825956524,
+            "absolute_difference": 1.1102230246251565e-16
+          }
+        }
+      }
     }
   }
 }

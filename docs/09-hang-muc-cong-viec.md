@@ -87,7 +87,7 @@ Cuối tuần 12 **đóng băng tính năng**.
 - [ ] Huấn luyện RT-DETR-L bổ sung. [Đặc tả · Q2](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ)
 - [x] Bộ đánh giá chung bằng `pycocotools` (AI-03)
 - [x] Bảng so sánh và phân tích lỗi trên val ([Kết quả v1.1](../ai/experiments/error-analysis-v1.1-val.md), [Kiểm thử §3](08-kiem-thu.md#3-đánh-giá-và-so-sánh-mô-hình)). Tập VN82 thiếu thẻ ngày/đêm/mưa nên chưa có AP theo điều kiện.
-- [x] [Chấm test năm checkpoint v1.1](../ai/experiments/test-v1.1.md). Ứng viên server còn thiếu 3,89 điểm phần trăm so với NFR-05. Đã có [thời gian pipeline CPU và GPU trên máy sẵn có](../ai/experiments/test-v1.1.md#thời-gian-pipeline-trên-các-máy-sẵn-có).
+- [x] [Chấm test năm checkpoint 640 và ứng viên YOLOv8s 960](../ai/experiments/test-v1.1.md). Ứng viên server còn thiếu 0,14 điểm phần trăm so với NFR-05. Đã có [thời gian pipeline của năm checkpoint 640](../ai/experiments/test-v1.1.md#thời-gian-pipeline-trên-các-máy-sẵn-có).
 - [ ] Chấm ba họ mô hình trên tập thực địa (AI-03). Chờ tập có video, GPS và nhãn chuẩn ở M2. [Giao thức thực địa](08-kiem-thu.md#5-thử-nghiệm-thực-địa)
 - [x] Đo số tham số, GFLOPs và kích thước của năm checkpoint. [Chi phí checkpoint](../ai/experiments/main-v1.1.md#chi-phí-checkpoint)
 - [ ] Đo độ trễ HTTP qua backend trên server tham chiếu theo NFR-02 sau khi chốt Q7. [Hồ sơ HTTP tham khảo](../ai/experiments/service-v1.1/README.md)
@@ -98,7 +98,7 @@ Cuối tuần 12 **đóng băng tính năng**.
 - [x] Huấn luyện YOLOv8s 960 px trên Kaggle T4 và chấm val v1.1 (AI-07). mAP@0.5 đạt 86,43%, mAP@0.5:0.95 đạt 71,17%. Hai lượt 640/960 dùng GPU và runtime khác nhau, mỗi cấu hình có một seed. [PR #65](https://github.com/hana200804/DA/pull/65)
 - [ ] Đối chứng có và không có dữ liệu tổng hợp. Chờ hoàn tất lượt huấn luyện v1.1-syn và chấm val theo cùng giao thức.
 - [ ] Chọn mô hình triển khai kèm lý do (AI-04). Đã khóa cấu hình chấm test và đề xuất ứng viên theo val. Chờ FPS và NFR-02. [Đề xuất v1.1](../ai/experiments/model-selection-v1.1.md)
-- [ ] Thẻ mô hình (AI-06). Đã có điểm test và chi phí của năm checkpoint PyTorch. Còn thiếu số liệu thực địa và tốc độ trên thiết bị tham chiếu. [Hồ sơ thí nghiệm](../ai/experiments/README.md#sinh-thẻ-mô-hình)
+- [ ] Thẻ mô hình (AI-06). Đã có điểm test của sáu checkpoint PyTorch và chi phí cho năm checkpoint 640. Còn thiếu số liệu thực địa và tốc độ trên thiết bị tham chiếu. [Hồ sơ thí nghiệm](../ai/experiments/README.md#sinh-thẻ-mô-hình)
 
 **Hoàn thành khi:** đạt NFR-05, NFR-06; bảng kết quả đủ cả ba mô hình.
 
@@ -133,6 +133,8 @@ CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ V
 - [ ] Nghiệm thu các lát với backend thật và kiểm tra luồng ghim vị trí cho đề xuất ảnh thiếu GPS. Cần ghép lát 4, chuẩn bị backend có checkpoint, chốt thiết bị Q7 và kiểm tra GPU delegate theo NFR-12.
 - [ ] P1: quên mật khẩu và tìm địa điểm (FR-13, FR-14)
 - [ ] P2: tải trước vùng, cảnh báo tốc độ (FR-15, FR-16)
+
+[PR #70](https://github.com/hana200804/DA/pull/70) đã tích hợp cả bốn lát trên cùng nhánh Android. Lượt CI Android đã qua build, kiểm thử đơn vị, lint và kiểm thử trên emulator, gồm phát lại đủ 48 khung. Nghiệm thu hiệu năng vẫn chờ thiết bị tham chiếu Q7 và dữ liệu thực địa. [Workflow Android](../.github/workflows/mobile.yml)
 
 **Hoàn thành khi:** đạt NFR-01, NFR-07, NFR-08 trên thiết bị tham chiếu; ca UT-M01 → UT-M07, IT-M01 → IT-M03, UI-M01, UI-M02 đạt.
 

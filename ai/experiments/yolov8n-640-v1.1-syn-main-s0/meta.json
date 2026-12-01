@@ -1,0 +1,57 @@
+{
+  "repo_commit": "167d77762c017cd3e161b00aae4d50ff0f29b09b",
+  "notebook_commit": "167d77762c017cd3e161b00aae4d50ff0f29b09b",
+  "dataset_version": "v1.1-syn",
+  "label_map_version": 1,
+  "imgsz": 640,
+  "augmentation": "signa_ai.augment (configs/augment.md)",
+  "sessions": [
+    {
+      "started_at": "2026-11-28T06:24:06.124667+00:00",
+      "gpu": "Tesla T4",
+      "torch": "2.14.1+cu130",
+      "gpu_hours": 3.9562616556625003,
+      "notebook_commit": "167d77762c017cd3e161b00aae4d50ff0f29b09b",
+      "ultralytics": "8.3.203",
+      "batch": 16,
+      "requirements_file": "requirements-55578bdb7b60d99d7e383c4dbc724f687a13902521731d795a1799853ad32bcf.txt",
+      "epoch": 58,
+      "runtime": "Colab",
+      "python": "3.13"
+    },
+    {
+      "started_at": "2026-11-29T16:56:14.524397+00:00",
+      "gpu": "Tesla T4",
+      "torch": "2.11.0+cu130",
+      "python": "3.13.16",
+      "gpu_hours": 2.4251640449580556,
+      "notebook_commit": "4682f9676fe53e55d4da0c1f9dccf35000b039ac",
+      "ultralytics": "8.3.203",
+      "checkpoint_batch": 16,
+      "path_remap": {
+        "data": {
+          "from": "/content/signa-data.yaml",
+          "to": "/kaggle/temp/signa-data.yaml"
+        },
+        "project": {
+          "from": "/content/drive/MyDrive/Signa/experiments",
+          "to": "/kaggle/working"
+        },
+        "save_dir": {
+          "from": "/content/drive/MyDrive/Signa/experiments/yolov8n-640-v1.1-syn-main-s0",
+          "to": "/kaggle/working/yolov8n-640-v1.1-syn-main-s0"
+        }
+      },
+      "batch": 16,
+      "requirements_file": "requirements-b81b30267657030a3037c25137cc70ac8a0f07556281556da23590330d8056fc.txt",
+      "runtime": "Kaggle",
+      "albumentations": "2.0.8",
+      "minutes_per_epoch": 2.315148492355557,
+      "peak_reserved_vram_gib": 2.66796875,
+      "epoch": 114
+    }
+  ],
+  "coco_weights_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+  "manifest_sha256": "24d86e904f38fd6860c85c7fe69b9414355105b157e0b5d22e9c0d467398f1cb",
+  "val_gt_sha256": "e3ccd276014eadd148030941675efeaf06db1c1ad8deddcd80747d40ec8b08e2"
+}

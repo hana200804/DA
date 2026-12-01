@@ -181,7 +181,13 @@ def load_models() -> list[LoadedModel]:
             ):
                 raise ValueError(f"Ngưỡng vận hành {name} phải là số trong khoảng [0, 1]")
 
-            detector = adapter(weights, labels, info.modelVersion, device)
+            adapter_options = {}
+            if name == "yolov8" and "inputSize" in card:
+                size = card["inputSize"]
+                if type(size) is not int or size <= 0:
+                    raise ValueError("inputSize của YOLOv8 phải là số nguyên dương")
+                adapter_options["imgsz"] = size
+            detector = adapter(weights, labels, info.modelVersion, device, **adapter_options)
             loaded.append(LoadedModel(detector, card, default_conf))
         except CheckpointIntegrityError:
             raise
