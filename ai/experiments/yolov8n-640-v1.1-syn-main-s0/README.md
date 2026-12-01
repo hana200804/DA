@@ -79,4 +79,4 @@ Bản cache của `best.pt` nằm ở `~/signa-cache/yolov8n-640-v1.1-syn-main-s
 
 ## Ứng viên điện thoại
 
-[Xuất TFLite 640 FP16 và đối chiếu val trên Kaggle CPU](tflite-kaggle.md).
+[Đánh giá val và test của TFLite 640 FP16 trên Kaggle CPU](tflite-kaggle.md) và [thẻ mô hình](model_card.json).

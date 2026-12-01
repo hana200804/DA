@@ -52,7 +52,7 @@ Với YOLOv8n 640 FP16, precision toàn bộ mã giảm từ 86,67% xuống 71,9
 
 YOLOv8s 960-syn chưa có kết quả test để đối chiếu NFR-05. Checkpoint 960 gốc có test mAP@0.5 **84,86%** và recall biển cấm **86,79%** tại ngưỡng của lượt đó. [Hồ sơ test 960 gốc](test-v1.1.md#chấm-yolov8s-960-trên-kaggle)
 
-YOLOv8n TFLite 640 FP16 v1.1-syn đạt test mAP@0.5 **81,98%**, vượt NFR-05 **1,98 điểm phần trăm**. Recall biển cấm ở ngưỡng đã khóa là **84,82%** trên ảnh test trước tracker, thiếu **0,18 điểm phần trăm** so với mốc NFR-06. Bản v1.1 đạt mAP@0.5 **78,91%** và recall biển cấm **85,80%**. Giữ cấu hình đã khóa và ghi nhận phép kiểm tra recall chưa đạt. Nghiệm thu NFR-06 còn cần video thực địa có tracker. [Đối chiếu test TFLite](test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
+YOLOv8n TFLite 640 FP16 v1.1-syn đạt test mAP@0.5 **81,98%**, vượt mốc NFR-05 cho điện thoại **1,98 điểm phần trăm** và còn thiếu **3,02 điểm phần trăm** so với mốc 85% của server. Recall biển cấm ở ngưỡng đã khóa là **84,82%** trên ảnh test trước tracker, thiếu **0,18 điểm phần trăm** so với mốc NFR-06. Bản v1.1 đạt mAP@0.5 **78,91%** và recall biển cấm **85,80%**. Giữ cấu hình đã khóa và ghi nhận phép kiểm tra recall chưa đạt. Nghiệm thu NFR-06 còn cần video thực địa có tracker. [Đối chiếu test TFLite](test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 ## Chốt cấu hình trước khi đo test
 
