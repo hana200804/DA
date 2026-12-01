@@ -58,9 +58,10 @@ Cuối tuần 12 **đóng băng tính năng**.
 - [x] Migration Flyway cho toàn bộ lược đồ [CSDL](06-co-so-du-lieu.md)
 - [x] Tài khoản, phiên, phân quyền (FR-01, FR-30) phía backend. Android đã tích hợp tài khoản ở lát 1. [PR #40](https://github.com/hana200804/DA/pull/40), [PR #57](https://github.com/hana200804/DA/pull/57)
 - [x] Chạy Docker Compose trên máy thật với profile `dev` và nhận diện tạm tắt. Đã kiểm tra migration, tài khoản, danh mục, gom cụm, duyệt, bản đồ, lịch sử và URL ảnh ký qua gateway. [PR #54](https://github.com/hana200804/DA/pull/54)
-- [ ] Chạy Compose đủ ba checkpoint nhận diện qua gateway và nghiệm thu cấu hình demo. Cần bộ checkpoint trên máy triển khai và server tham chiếu Q7.
+- [x] Chạy đủ ba checkpoint qua gateway Compose trên laptop. Backend và web chạy trong Compose, FastAPI nhận diện chạy trên host. [Hồ sơ nhận diện](nghiem-thu/2026-12-01-web-p1-local.md#nhận-diện-qua-gateway)
+- [ ] Nghiệm thu cấu hình demo và đo trên server tham chiếu sau khi chốt Q7.
 - [x] CI cho backend, AI, tài liệu và web quản trị trên `main`. Web chạy build, kiểm thử đơn vị, component và E2E. [PR #52](https://github.com/hana200804/DA/pull/52), [PR #66](https://github.com/hana200804/DA/pull/66)
-- [x] CI Android trong `mobile.yml` ở lát 4 đã qua build, unit test, lint, kiểm thử máy ảo và phát lại video. Workflow nằm ở PR Android đang mở. [PR #64](https://github.com/hana200804/DA/pull/64)
+- [x] CI Android trong `mobile.yml` ở lát 4 đã qua build, unit test, lint, kiểm thử máy ảo và phát lại video. Workflow trên `main` từ [PR #70](https://github.com/hana200804/DA/pull/70). [PR #64](https://github.com/hana200804/DA/pull/64)
 
 **Hoàn thành khi:** `docker compose up` chạy đủ hệ thống; đăng ký, đăng nhập được từ ứng dụng và web; CI xanh.
 
@@ -74,7 +75,7 @@ Cuối tuần 12 **đóng băng tính năng**.
 - [ ] Kiểm soát chất lượng nhãn bằng hai người gán độc lập. [Quy tắc QC](05-du-lieu.md#kiểm-soát-chất-lượng)
 - [ ] Video thực địa ngày, đêm, mưa kèm GPS và nhãn chuẩn của tuyến. Cần thu video và đồng bộ GPS.
 - [ ] Tập thực địa đã gán nhãn. Chờ video, GPS và xác minh nhãn chuẩn theo tuyến.
-- [ ] Dữ liệu tổng hợp cho lớp hiếm. Đã dựng v1.1-syn và đang huấn luyện đối chứng. Notebook hỗ trợ Colab và Kaggle, còn chờ hồ sơ phiên và kết quả val. [Cách dựng v1.1-syn](../ai/data/README.md#bộ-dữ-liệu-tổng-hợp-v11-syn), [PR #65](https://github.com/hana200804/DA/pull/65)
+- [x] Hoàn tất dữ liệu tổng hợp v1.1-syn cho lớp hiếm và đối chứng trên val/test. YOLOv8s 960-syn đạt mAP@0.5 87,37% trên val và 84,90% trên test. YOLOv8n 640 FP16 syn đạt mAP@0.5 83,68% trên val, 81,98% trên test và recall biển cấm 84,82% trên test trước tracker. [Cách dựng v1.1-syn](../ai/data/README.md#bộ-dữ-liệu-tổng-hợp-v11-syn), [PR #72](https://github.com/hana200804/DA/pull/72), [PR #73](https://github.com/hana200804/DA/pull/73), [PR #75](https://github.com/hana200804/DA/pull/75)
 - [x] [Script kiểm tra dữ liệu, chuyển YOLO ↔ COCO, sinh manifest có hash](../ai/data/README.md)
 
 **Hoàn thành khi:** dữ liệu có manifest và chia tập cố định. Xác nhận giấy phép, hoàn tất QC và lập thống kê dữ liệu.
@@ -107,17 +108,17 @@ Cuối tuần 12 **đóng băng tính năng**.
 
 **Mục tiêu:** đề xuất từ người dùng trở thành biển trên bản đồ qua phê duyệt có trợ giúp, mọi thay đổi có lịch sử. Thiết kế: [Kiến trúc §6](03-kien-truc.md#6-luồng-xử-lý-chính), [Thiết kế AI §6–7](04-thiet-ke-ai.md#6-gom-cụm-và-điểm-tin-cậy).
 
-- [ ] Dịch vụ nhận diện phục vụ ba mô hình và API giới hạn tần suất (FR-02, FR-24). Backend đã có proxy và giới hạn tần suất bằng Redis. FastAPI đã đo HTTP với ba checkpoint trên laptop. Còn nghiệm thu qua backend trong Compose khi có đủ checkpoint và server Q7. [PR #21](https://github.com/hana200804/DA/pull/21), [PR #42](https://github.com/hana200804/DA/pull/42)
+- [x] Dịch vụ nhận diện phục vụ ba mô hình qua backend trong Compose trên laptop (FR-02, FR-24). Backend có proxy và giới hạn tần suất bằng Redis. Đo HTTP trên server vẫn chờ Q7 ở M3. [PR #21](https://github.com/hana200804/DA/pull/21), [PR #42](https://github.com/hana200804/DA/pull/42), [Hồ sơ nhận diện](nghiem-thu/2026-12-01-web-p1-local.md#nhận-diện-qua-gateway)
 - [x] API danh mục, biển theo vùng có điểm gộp (FR-05, FR-06, FR-08)
 - [x] Đã triển khai API đề xuất, worker Redis Stream, tính điểm tin cậy và gợi ý (FR-04, FR-20, FR-21). Sau quyết định, công thức điểm chỉ tính bằng chứng phản đối mới và vẫn lưu bằng chứng cũ. [ADR-0004](adr/0004-diem-tin-cay-ban-do.md)
 - [x] Đánh giá, rà soát lại, báo cáo (FR-09, FR-10, FR-22)
 - [x] Lịch sử xử lý bất biến (FR-23)
 - [x] Web: hàng đợi phê duyệt, chi tiết biển, ảnh đề xuất và cảnh báo (FR-31). [PR #61](https://github.com/hana200804/DA/pull/61), [PR #63](https://github.com/hana200804/DA/pull/63)
 - [x] Web: kiểm thử component và E2E trên Chromium với API giả lập, gồm luồng duyệt và phân quyền. [PR #66](https://github.com/hana200804/DA/pull/66)
-- [ ] Web: nghiệm thu FR-31 với backend thật, kiểm tra báo cáo, sửa biển và lịch sử (FR-32 → FR-34).
-- [ ] Web: danh mục, người dùng (FR-35, FR-36)
+- [x] Web: nghiệm thu phê duyệt, báo cáo, sửa biển và lịch sử với backend thật trên laptop (FR-31 → FR-34). [Hồ sơ nghiệm thu](nghiem-thu/2026-12-01-web-p1-local.md#web-quản-trị-và-p1)
+- [x] Web: nghiệm thu danh mục và quản lý người dùng với backend thật trên laptop (FR-35, FR-36). [Hồ sơ nghiệm thu](nghiem-thu/2026-12-01-web-p1-local.md#web-quản-trị-và-p1)
 - [x] Web: đồng bộ thống kê FR-38 với API, dùng ngày UTC và tính độ phủ trên toàn bộ biển đã duyệt. [PR #60](https://github.com/hana200804/DA/pull/60), [PR #61](https://github.com/hana200804/DA/pull/61)
-- [ ] P1: nghiệm thu tự duyệt, so sánh mô hình và thống kê (FR-25, FR-37, FR-38). Tự duyệt mặc định tắt. Cần dữ liệu kiểm thử trên backend thật và ba checkpoint để nghiệm thu so sánh mô hình.
+- [x] P1: nghiệm thu tự duyệt, so sánh mô hình và thống kê trên laptop (FR-25, FR-37, FR-38). Cờ tự duyệt đã trả về mặc định tắt sau ca thử. [Hồ sơ nghiệm thu và PR sửa lỗi](nghiem-thu/2026-12-01-web-p1-local.md#web-quản-trị-và-p1)
 
 CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ Vite. [PR #62](https://github.com/hana200804/DA/pull/62), [PR #66](https://github.com/hana200804/DA/pull/66)
 
@@ -130,9 +131,9 @@ CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ V
 - [x] Lát 1: tài khoản (FR-01) trên nhánh `anhnguyen/android`. [PR #57](https://github.com/hana200804/DA/pull/57)
 - [x] Lát 2: tra cứu danh mục offline (FR-08); bản đồ, lọc, chi tiết biển (FR-05 → FR-07); đánh giá và báo cáo (FR-09, FR-10). Đã ghép vào nhánh Android. [PR #59](https://github.com/hana200804/DA/pull/59)
 - [x] Lát 3: nhận diện ảnh qua server, chọn mô hình (FR-02), gửi đề xuất từ ảnh có vị trí (FR-04). P1 gồm đề xuất của tôi, hàng đợi offline và chỉ Wi-Fi (FR-11, FR-12). Đã ghép qua nhánh lát 2. [PR #58](https://github.com/hana200804/DA/pull/58), [PR #59](https://github.com/hana200804/DA/pull/59)
-- [x] Lát 4: nhận diện camera ngoại tuyến, tracker (FR-03), gửi đề xuất camera có ảnh cắt và GPS (FR-04), phát lại video để đo hiệu năng trên bản debug. Có mã và CI trên PR đang mở. [PR #64](https://github.com/hana200804/DA/pull/64)
+- [x] Lát 4: nhận diện camera ngoại tuyến, tracker (FR-03), gửi đề xuất camera có ảnh cắt và GPS (FR-04), phát lại video để đo hiệu năng trên bản debug. Đã ghép vào `main`. [PR #64](https://github.com/hana200804/DA/pull/64), [PR #70](https://github.com/hana200804/DA/pull/70)
 - [x] Đóng gói YOLOv8n 640 FP16 từ lượt `yolov8n-640-v1.1-syn-main-s0` cho camera ngoại tuyến. Recall biển cấm trước tracker trên test đạt 84,82%. [Hồ sơ đánh giá](https://github.com/hana200804/DA/pull/73)
-- [ ] Nghiệm thu các lát với backend thật và kiểm tra luồng ghim vị trí cho đề xuất ảnh thiếu GPS. Cần ghép lát 4, chuẩn bị backend có checkpoint, chốt thiết bị Q7 và kiểm tra GPU delegate theo NFR-12.
+- [ ] Nghiệm thu các lát với backend thật và kiểm tra luồng ghim vị trí cho đề xuất ảnh thiếu GPS. Gateway local đã chạy đủ ba checkpoint. Còn nghiệm thu trên thiết bị Q7, kiểm tra GPU delegate theo NFR-12 và kiểm tra luồng ghim khi ảnh thiếu GPS.
 - [ ] P1: quên mật khẩu và tìm địa điểm (FR-13, FR-14)
 - [ ] P2: tải trước vùng, cảnh báo tốc độ (FR-15, FR-16)
 
@@ -144,7 +145,7 @@ CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ V
 
 **Mục tiêu:** có số liệu chứng minh hệ thống đạt mục tiêu G1–G5 và một bản demo hoàn chỉnh. Phương pháp: [Kiểm thử](08-kiem-thu.md).
 
-- [ ] Luồng đầu–cuối: ảnh → đề xuất → phê duyệt → bản đồ → đánh giá → rà soát. Chờ nhận diện hoạt động trong Compose và kiểm tra cùng ứng dụng Android.
+- [x] Luồng đầu–cuối trên laptop: ảnh → đề xuất → phê duyệt trên web → bản đồ → đánh giá → rà soát. [Hồ sơ luồng M6](nghiem-thu/2026-12-01-web-p1-local.md#luồng-m6)
 - [ ] Đánh giá trên thiết bị (§4) và thực địa (§5). Chờ Q7 và tập thực địa ở M2.
 - [ ] Đánh giá phê duyệt có trợ giúp so với phê duyệt từng đề xuất (§6). Cần dữ liệu nhiều lượt đi có nhãn chuẩn.
 - [ ] Kiểm thử bảo mật và hiệu năng server (§7, §8). Chờ server Q7, gồm kiểm tra đệm ảnh nhận diện tại gateway theo ADR-0006.
