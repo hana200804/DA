@@ -131,6 +131,7 @@ CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ V
 - [x] Lát 2: tra cứu danh mục offline (FR-08); bản đồ, lọc, chi tiết biển (FR-05 → FR-07); đánh giá và báo cáo (FR-09, FR-10). Đã ghép vào nhánh Android. [PR #59](https://github.com/hana200804/DA/pull/59)
 - [x] Lát 3: nhận diện ảnh qua server, chọn mô hình (FR-02), gửi đề xuất từ ảnh có vị trí (FR-04). P1 gồm đề xuất của tôi, hàng đợi offline và chỉ Wi-Fi (FR-11, FR-12). Đã ghép qua nhánh lát 2. [PR #58](https://github.com/hana200804/DA/pull/58), [PR #59](https://github.com/hana200804/DA/pull/59)
 - [x] Lát 4: nhận diện camera ngoại tuyến, tracker (FR-03), gửi đề xuất camera có ảnh cắt và GPS (FR-04), phát lại video để đo hiệu năng trên bản debug. Có mã và CI trên PR đang mở. [PR #64](https://github.com/hana200804/DA/pull/64)
+- [x] Đóng gói YOLOv8n 640 FP16 từ lượt `yolov8n-640-v1.1-syn-main-s0` cho camera ngoại tuyến. Recall biển cấm trước tracker trên test đạt 84,82%. [Hồ sơ đánh giá](https://github.com/hana200804/DA/pull/73)
 - [ ] Nghiệm thu các lát với backend thật và kiểm tra luồng ghim vị trí cho đề xuất ảnh thiếu GPS. Cần ghép lát 4, chuẩn bị backend có checkpoint, chốt thiết bị Q7 và kiểm tra GPU delegate theo NFR-12.
 - [ ] P1: quên mật khẩu và tìm địa điểm (FR-13, FR-14)
 - [ ] P2: tải trước vùng, cảnh báo tốc độ (FR-15, FR-16)

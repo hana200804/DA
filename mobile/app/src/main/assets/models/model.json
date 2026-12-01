@@ -1,9 +1,10 @@
 {
   "file": "yolov8n-640-fp16.tflite",
-  "sha256": "0af0fcaef4eefd4899c2ec85bd833bec8aa3f586b04f18acb63728dc074df159",
+  "sha256": "63738ac0f4e006c1e0ec3aab341a624c64cf5eaf9790cded56cc3d329ff31ad0",
   "name": "yolov8n",
-  "version": "yolov8n-640-v1.1-main-s0-fp16",
-  "threshold": 0.04258768633008003,
+  "version": "yolov8n-640-v1.1-syn-main-s0-fp16",
+  "sourceRun": "yolov8n-640-v1.1-syn-main-s0",
+  "threshold": 0.05004703998565674,
   "imgsz": 640,
   "labelMapVersion": 1,
   "nmsIou": 0.7,
