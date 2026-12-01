@@ -387,12 +387,17 @@ export function createReviewApi(base = '/api/v1') {
           if (!model || !modelNames.includes(model) || !release || !modelCard)
             return [];
 
+          // v1.1-syn chỉ thay tập train, giữ nguyên các tập đánh giá của v1.1.
+          const evaluationDataset =
+            modelCard.datasetVersion === 'v1.1-syn'
+              ? 'v1.1'
+              : modelCard.datasetVersion;
           const rows: Evaluation[] = Array.isArray(modelCard.evaluations)
             ? modelCard.evaluations.map((row) => ({
                 ...row,
                 model,
                 version: release,
-                datasetVersion: row.datasetVersion ?? modelCard.datasetVersion,
+                datasetVersion: row.datasetVersion ?? evaluationDataset,
               }))
             : [];
 
@@ -412,7 +417,7 @@ export function createReviewApi(base = '/api/v1') {
             rows.push({
               model,
               version: release,
-              datasetVersion: modelCard.datasetVersion,
+              datasetVersion: evaluationDataset,
               split,
               map50,
               map50To95,
