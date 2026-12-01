@@ -109,9 +109,10 @@ def test_read_group_accepts_three_groups_and_rejects_others(nb):
 
 def test_groups_cover_five_main_runs_once():
     runs = [run for group in CONSTANTS["GROUPS"].values() for run in group["runs"]]
-    kaggle_runs = set(CONSTANTS["KAGGLE_RUNS"])
-    assert set(runs) | kaggle_runs == set(CONSTANTS["LOCKED"])
-    assert kaggle_runs.isdisjoint(runs)
+    optional_runs = CONSTANTS["GROUPS"]["yolov8"]["optional_runs"]
+    assert set(runs + optional_runs) == set(CONSTANTS["LOCKED"])
+    assert set(optional_runs) == set(CONSTANTS["KAGGLE_RUNS"])
+    assert len(runs + optional_runs) == len(set(runs + optional_runs))
     assert len(runs) == len(set(runs)) == 5
     detr = CONSTANTS["GROUPS"]["detr"]["packages"]
     assert f"transformers=={CONSTANTS['TRANSFORMERS_VERSION']}" in detr
@@ -142,7 +143,7 @@ def test_locked_config_matches_selection_doc_and_val_metrics():
         assert metrics["operating_point"]["threshold"] == spec["threshold"]
         card = json.loads((AI_ROOT / f"experiments/{run}/model_card.json").read_text())
         assert card["weightsSha256"] == spec["weights_sha256"]
-        standalone_weights = run.startswith("detr") or run in CONSTANTS["KAGGLE_RUNS"]
+        standalone_weights = run.startswith("detr")
         assert spec["weights"] == ("best.pt" if standalone_weights else "weights/best.pt")
         assert spec["imgsz"] == card["inputSize"]
 
@@ -171,8 +172,20 @@ def test_test_gt_sha_matches_published_runs():
     for run in CONSTANTS["LOCKED"]:
         config = AI_ROOT / "experiments" / run / "evaluation/test-config.json"
         if run in CONSTANTS["KAGGLE_RUNS"] and not config.exists():
-            continue  # Lượt chấm Kaggle chưa trả output.
+            continue  # Lượt 960 chưa công bố hồ sơ test.
         assert json.loads(config.read_text())["test_gt_sha256"] == CONSTANTS["TEST_GT_SHA256"]
+
+
+def test_check_archive_locks_the_zip(nb, tmp_path):
+    archive = tmp_path / "signa-v1.1.zip"
+    archive.write_bytes(b"archive")
+    nb["ZIP_SHA256"] = hashlib.sha256(archive.read_bytes()).hexdigest()
+    nb["check_archive"](archive)
+    archive.write_bytes(b"modified")
+    with pytest.raises(ValueError, match="SHA-256.*signa-v1.1.zip"):
+        nb["check_archive"](archive)
+    with pytest.raises(FileNotFoundError, match="signa-v1.1.zip"):
+        nb["check_archive"](tmp_path / "missing" / archive.name)
 
 
 def test_check_gt_locks_both_splits(nb, tmp_path):
@@ -202,6 +215,15 @@ def test_repo_commit_has_detr_inference_and_evaluate_threshold():
     detr = git_show(commit, "ai/src/signa_ai/detr.py")
     assert "def load_detr_checkpoint" in detr and "def predict_detr" in detr
     assert '"--threshold"' in git_show(commit, "ai/src/signa_ai/evaluate.py")
+
+
+def test_960_repo_commit_has_both_locked_val_references():
+    commit = CONSTANTS["REPO_COMMIT_960"]
+    for run in CONSTANTS["GROUPS"]["yolov8"]["optional_runs"]:
+        metrics = json.loads(git_show(commit, f"ai/experiments/{run}/metrics.json"))
+        assert metrics["operating_point"]["threshold"] == CONSTANTS["LOCKED"][run]["threshold"]
+    path = "ai/src/signa_ai/evaluate.py"
+    assert git_show(commit, path) == git_show(CONSTANTS["REPO_COMMIT"], path)
 
 
 @pytest.mark.parametrize(
@@ -292,14 +314,16 @@ def test_yolov5_requirements_lower_bound_is_the_fallback():
 RUN = "yolov8s-640-v1.1-main-s0"
 
 
-def gate_namespace(nb, tmp_path, delta, run=RUN):
+def gate_namespace(nb, tmp_path, delta, run=RUN, *, in_kaggle=False):
     """process() với mô hình, CLI chấm và đo thời gian giả; ghi lại thứ tự gọi."""
     reference = json.loads((AI_ROOT / f"experiments/{run}/metrics.json").read_text())
     calls = []
-    weights_root = tmp_path / "kaggle-input" if run in nb["KAGGLE_RUNS"] else (
-        tmp_path / "experiments" / run
+    weights_root = tmp_path / "kaggle-input"
+    weights = (
+        weights_root / "best.pt"
+        if in_kaggle
+        else tmp_path / "experiments" / run / nb["LOCKED"][run]["weights"]
     )
-    weights = weights_root / nb["LOCKED"][run]["weights"]
     weights.parent.mkdir(parents=True)
     weights.write_bytes(b"fake")
     locked = deepcopy(nb["LOCKED"])
@@ -333,6 +357,7 @@ def gate_namespace(nb, tmp_path, delta, run=RUN):
 
     nb.update(
         GROUP="yolov8",
+        IN_KAGGLE=in_kaggle,
         LOCKED=locked,
         EXPERIMENTS=tmp_path / "experiments",
         WEIGHTS_ROOT=weights_root,
@@ -341,7 +366,7 @@ def gate_namespace(nb, tmp_path, delta, run=RUN):
         GT_SHA256={"val": "val-sha", "test": "test-sha"},
         GROUND_TRUTH={"val": {"images": [{"id": i} for i in range(200)]}},
         MANIFEST=AI_ROOT / "data/manifests/v1.1.csv",
-        GPU="fake",
+        GPU="Tesla T4" if in_kaggle else "NVIDIA A100-SXM4-40GB",
         CPU_COUNT=2,
         cpu_model=lambda: "CPU giả",
         cv2=SimpleNamespace(getNumThreads=lambda: 1),
@@ -405,12 +430,15 @@ def test_process_resumes_latency_after_verified_test(nb, tmp_path):
     assert nb["latency_done"](evaluation, nb["test_identity"](RUN))
 
 
+@pytest.mark.parametrize("in_kaggle", [False, True], ids=["colab", "kaggle"])
 @pytest.mark.parametrize(("run", "threshold"), [
     ("yolov8s-960-v1.1-main-s0", 0.37945878505706787),
     ("yolov8s-960-v1.1-syn-main-s0", 0.31058818101882935),
 ])
-def test_kaggle_960_scores_once_at_locked_threshold_without_latency(nb, tmp_path, run, threshold):
-    calls, evaluation = gate_namespace(nb, tmp_path, delta=0, run=run)
+def test_960_scores_once_at_locked_threshold_without_latency(
+    nb, tmp_path, run, threshold, in_kaggle,
+):
+    calls, evaluation = gate_namespace(nb, tmp_path, delta=0, run=run, in_kaggle=in_kaggle)
     nb["process"](run)
     assert calls == [
         ("predict", "val"),
@@ -420,11 +448,32 @@ def test_kaggle_960_scores_once_at_locked_threshold_without_latency(nb, tmp_path
     ]
     config = json.loads((evaluation / "test-config.json").read_text())
     assert config["export"] == {"conf": 0.001, "imgsz": 960, "iou": 0.7, "max_det": 300}
+    assert config["gpu"] == nb["GPU"]
     assert config["reproduction"]["passed"]
 
     calls.clear()
     nb["process"](run)
     assert calls == []
+
+
+@pytest.mark.parametrize("group", ["yolov8", "yolov5", "detr"])
+def test_colab_run_defaults_to_group_and_can_select_one(nb, group):
+    read_runs = nb["read_colab_runs"]
+    spec = nb["GROUPS"][group]
+    assert read_runs({}, group) == spec["runs"]
+    assert read_runs({"SIGNA_TEST_RUN": " "}, group) == spec["runs"]
+    for run in spec["runs"] + spec.get("optional_runs", []):
+        assert read_runs({"SIGNA_TEST_RUN": f" {run} "}, group) == [run]
+
+
+@pytest.mark.parametrize(("group", "run"), [
+    ("yolov8", "unknown"),
+    ("yolov8", "yolov5s-640-v1.1-main-s0"),
+    ("detr", "yolov8s-960-v1.1-syn-main-s0"),
+])
+def test_colab_run_rejects_unknown_or_other_groups(nb, group, run):
+    with pytest.raises(ValueError, match="SIGNA_TEST_RUN"):
+        nb["read_colab_runs"]({"SIGNA_TEST_RUN": run}, group)
 
 
 def test_kaggle_run_selects_the_matching_private_weights(nb):
@@ -621,9 +670,10 @@ def test_package_versions_reports_missing_as_none(nb):
     assert versions["signa-ai-không-có"] is None
 
 
-def test_notebook_has_no_outputs_and_t4_metadata():
+def test_notebook_has_no_outputs_and_accepts_any_gpu_type():
     notebook = json.loads((AI_ROOT / "notebooks" / NOTEBOOK).read_text(encoding="utf-8"))
-    assert notebook["metadata"]["colab"]["gpuType"] == "T4"
+    assert notebook["metadata"]["accelerator"] == "GPU"
+    assert "gpuType" not in notebook["metadata"]["colab"]
     for cell in notebook["cells"]:
         if cell["cell_type"] == "code":
             assert cell["outputs"] == [] and cell["execution_count"] is None
