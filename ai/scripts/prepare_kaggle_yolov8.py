@@ -11,6 +11,7 @@ NOTEBOOK = Path("ai/notebooks/train_yolov8_main_v1.1.ipynb")
 RUNS = {
     "syn": ("n", 640, "v1.1-syn"),
     "960": ("s", 960, "v1.1"),
+    "960-syn": ("s", 960, "v1.1-syn"),
 }
 
 
@@ -33,10 +34,11 @@ def main():
     parser.add_argument("--allow-batch-change", action="store_true", help="Đổi batch khi resume")
     parser.add_argument("--timeout", type=int, default=43200, help="Số giây phiên Kaggle")
     args = parser.parse_args()
+    size, imgsz, dataset_version = RUNS[args.run]
     if not 3600 <= args.timeout <= 43200:
         parser.error("--timeout phải từ 3600 đến 43200 giây.")
-    if args.run == "syn" and args.batch != 16:
-        parser.error("Lượt syn dùng batch 16.")
+    if dataset_version == "v1.1-syn" and args.batch != 16:
+        parser.error("Lượt dùng v1.1-syn giữ batch 16.")
     if not 1 <= args.batch <= 16:
         parser.error("--batch phải từ 1 đến 16.")
     if args.allow_batch_change and (args.run != "960" or not args.resume_dataset):
@@ -48,7 +50,6 @@ def main():
         text=True,
     ).strip()
     notebook = json.loads(subprocess.check_output([*git, "show", f"{commit}:{NOTEBOOK}"]))
-    size, imgsz, dataset_version = RUNS[args.run]
     settings = {
         "SIGNA_NOTEBOOK_COMMIT": commit,
         "SIGNA_KAGGLE_DATASET": args.dataset,

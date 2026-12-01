@@ -1,0 +1,77 @@
+{
+  "repo_commit": "143185559a2f33a2cf6680158da2bdb7db85838e",
+  "notebook_commit": "143185559a2f33a2cf6680158da2bdb7db85838e",
+  "dataset_version": "v1.1-syn",
+  "label_map_version": 1,
+  "imgsz": 960,
+  "augmentation": "signa_ai.augment (configs/augment.md)",
+  "sessions": [
+    {
+      "started_at": "2026-11-30T04:54:17.343160+00:00",
+      "gpu": "Tesla T4",
+      "torch": "2.11.0+cu130",
+      "python": "3.13.16",
+      "gpu_hours": 11.169935745993056,
+      "notebook_commit": "143185559a2f33a2cf6680158da2bdb7db85838e",
+      "ultralytics": "8.3.203",
+      "batch": 16,
+      "requirements_file": "requirements-b81b30267657030a3037c25137cc70ac8a0f07556281556da23590330d8056fc.txt",
+      "runtime": "Kaggle",
+      "albumentations": "2.0.8",
+      "minutes_per_epoch": 6.173527202588876,
+      "peak_reserved_vram_gib": 7.69140625,
+      "epoch": 110,
+      "paused_for_time_limit": true
+    },
+    {
+      "started_at": "2026-11-30T18:15:16.250998+00:00",
+      "gpu": "Tesla T4",
+      "torch": "2.11.0+cu130",
+      "python": "3.13.16",
+      "gpu_hours": 1.8330972763608333,
+      "notebook_commit": "143185559a2f33a2cf6680158da2bdb7db85838e",
+      "ultralytics": "8.3.203",
+      "checkpoint_batch": 16,
+      "batch": 16,
+      "requirements_file": "requirements-b81b30267657030a3037c25137cc70ac8a0f07556281556da23590330d8056fc.txt",
+      "runtime": "Kaggle",
+      "albumentations": "2.0.8",
+      "minutes_per_epoch": 5.851392943538889,
+      "peak_reserved_vram_gib": 7.72265625,
+      "epoch": 127,
+      "paused_for_time_limit": true
+    },
+    {
+      "started_at": "2026-12-01T07:36:42.358396+00:00",
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "torch": "2.14.1+cu130",
+      "python": "3.13.16",
+      "gpu_hours": 1.1626309686499998,
+      "notebook_commit": "2ad0ea146775e3000d2fce4833adca3e83f526fc",
+      "ultralytics": "8.3.203",
+      "checkpoint_batch": 16,
+      "path_remap": {
+        "data": {
+          "from": "/kaggle/temp/signa-data.yaml",
+          "to": "/content/signa-data.yaml"
+        },
+        "project": {
+          "from": "/kaggle/working",
+          "to": "/content/drive/MyDrive/Signa/experiments"
+        },
+        "save_dir": {
+          "from": "/kaggle/working/yolov8s-960-v1.1-syn-main-s0",
+          "to": "/content/drive/MyDrive/Signa/experiments/yolov8s-960-v1.1-syn-main-s0"
+        }
+      },
+      "batch": 16,
+      "requirements_file": "requirements-55578bdb7b60d99d7e383c4dbc724f687a13902521731d795a1799853ad32bcf.txt",
+      "runtime": "Colab",
+      "albumentations": "2.0.8",
+      "epoch": 144
+    }
+  ],
+  "coco_weights_sha256": "1f47a78bf100391c2a140b7ac73a1caae18c32779be7d310658112f7ac9aa78a",
+  "manifest_sha256": "24d86e904f38fd6860c85c7fe69b9414355105b157e0b5d22e9c0d467398f1cb",
+  "val_gt_sha256": "e3ccd276014eadd148030941675efeaf06db1c1ad8deddcd80747d40ec8b08e2"
+}

@@ -326,6 +326,11 @@ với 11,82 giờ GPU T4. Phiên bản 1 bị hủy trước khi có GPU. Phiên
 124, rồi phiên bản 3 tiếp tục từ dataset checkpoint. Trên val, AP box nhỏ đạt 56,15%,
 tăng 5,00 điểm phần trăm so với lượt 640. [Bảng đối chiếu và hồ sơ AI-07](experiments/yolov8s-960-v1.1-main-s0/README.md)
 
+Lượt `yolov8s-960-v1.1-syn-main-s0` chạy hai phiên Kaggle T4 và một phiên Colab A100,
+dừng ở epoch 144 và chọn epoch 114. Lượt này là ứng viên server theo val với mAP@0.5
+87,37% và recall biển cấm 87,75%. [Đối chiếu 960/960-syn](experiments/yolov8s-960-v1.1-syn-main-s0/README.md),
+[Cấu hình test](experiments/model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
+
 1. Tạo dataset Kaggle **Private** từ `signa-v1.1.zip` của v1.1. SHA-256 của ZIP đã đối chiếu
    là `60f4564aed84aa128953307901109a8898f44c37e96916939c50e4a52dfb53a3`. Trước khi tải, đối chiếu
    ảnh với [manifest v1.1](data/manifests/v1.1.csv) và GT val, test với
@@ -371,6 +376,10 @@ tăng 5,00 điểm phần trăm so với lượt 640. [Bảng đối chiếu và
    từ checkpoint có batch khác, thêm `--allow-batch-change` cho phiên đổi batch. Giữ batch
    mới cho các phiên sau và đối chiếu `batch_note` trong `config.yaml` cùng batch theo phiên
    trong `meta.json`.
+
+Với lượt `yolov8s-960-v1.1-syn-main-s0`, dùng `--run 960-syn` và dataset private
+`<owner>/signa-v1-1-syn` trong cả hai lệnh đóng gói. Notebook giữ batch 16. Khi cần chạy tiếp,
+dùng `--resume-dataset <owner>/signa-yolov8s-960-syn-checkpoint`.
 
 ## Thí nghiệm có và không có dữ liệu tổng hợp · v1.1-syn
 
@@ -509,6 +518,31 @@ thực thi và 0 epoch. Nhóm tiếp tục lượt v1.1-syn đang chạy trên C
    Python của phiên gốc nếu biết trước khi đóng gói.
 
 [kaggle-p100]: https://www.kaggle.com/product-announcements/735239
+
+### Chạy tiếp lượt Kaggle trên Colab
+
+1. Tải ZIP checkpoint của nhóm lên thư mục gốc My Drive với tên
+   `yolov8s-960-v1.1-syn-main-s0.zip`. Giữ thư mục `yolov8s-960-v1.1-syn-main-s0/`
+   ở gốc ZIP. Đặt bộ dữ liệu `signa-v1.1-syn.zip` ở cùng vị trí trên My Drive.
+2. Mở [notebook YOLOv8](notebooks/train_yolov8_main_v1.1.ipynb) trên Colab, chọn **L4 GPU**
+   hoặc **A100 GPU**, rồi thêm một ô mã trước ô cài đặt. Thay `<SHA>` bằng SHA trên liên kết
+   cố định của notebook và chạy ô sau.
+
+   ```text
+   %env SIGNA_NOTEBOOK_COMMIT=<SHA>
+   %env SIGNA_IMGSZ=960
+   %env SIGNA_SIZES=s
+   %env SIGNA_DATASET_VERSION=v1.1-syn
+   ```
+
+3. Giữ batch 16 và chọn **Runtime → Run all**. Nếu ZIP checkpoint có tên hoặc vị trí khác,
+   thêm `%env SIGNA_COLAB_RESUME_ZIP=/content/drive/MyDrive/<tên-hoặc-đường-dẫn>.zip`
+   vào ô mã trên. Notebook ưu tiên `last.pt` đã có trong
+   `My Drive/Signa/experiments/yolov8s-960-v1.1-syn-main-s0/`. Khi mất phiên, dùng lại ô
+   mã này để tiếp tục từ checkpoint gần nhất.
+
+Nếu thư mục lượt đã có tệp nhưng thiếu `last.pt`, notebook giữ các tệp đó trong thư mục
+cùng cấp có hậu tố `-before-restore-…` trước khi đặt bộ checkpoint vào vị trí của lượt.
 
 ## Chấm test và đo thời gian · v1.1
 
