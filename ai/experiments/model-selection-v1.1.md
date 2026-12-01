@@ -14,7 +14,7 @@ Trạng thái từng bộ lọc:
 
 - NFR-07: cả tám cấu hình đều dưới 15 MB.
 - NFR-01: chưa đo FPS trên Android tham chiếu.
-- Recall biển cấm ở ngưỡng điện thoại đã được chấm trên val cho YOLOv5n 640 FP16 và hai bản YOLOv8n 640 FP16. Kết quả test hiện có cho YOLOv8n 640 FP16 v1.1. Sáu cấu hình còn lại chưa có ngưỡng ưu tiên recall trên val. [Ngưỡng trên val](#ngưỡng-ưu-tiên-recall-biển-cấm), [Báo cáo test TFLite v1.1](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md)
+- Recall biển cấm ở ngưỡng điện thoại đã được chấm trên val cho YOLOv5n 640 FP16 và hai bản YOLOv8n 640 FP16. Kết quả test có cho cả hai bản YOLOv8n 640 FP16. Sáu cấu hình còn lại chưa có ngưỡng ưu tiên recall trên val. [Ngưỡng trên val](#ngưỡng-ưu-tiên-recall-biển-cấm), [Bảng so sánh test TFLite](test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại)
 
 Số ms/ảnh dưới đây đo trên CPU Colab, với hai luồng trên Intel Xeon 2,20 GHz. Nguồn là [CSV YOLOv5n](yolov5n-640-v1.1-main-s0/tflite-summary.csv) và [CSV YOLOv8n](yolov8n-640-v1.1-main-s0/tflite-summary.csv), giống `My Drive/Signa/exports/<lượt>/summary.csv`.
 
@@ -52,7 +52,7 @@ Với YOLOv8n 640 FP16, precision toàn bộ mã giảm từ 86,67% xuống 71,9
 
 YOLOv8s 960-syn chưa có kết quả test để đối chiếu NFR-05. Checkpoint 960 gốc có test mAP@0.5 **84,86%** và recall biển cấm **86,79%** tại ngưỡng của lượt đó. [Hồ sơ test 960 gốc](test-v1.1.md#chấm-yolov8s-960-trên-kaggle)
 
-YOLOv8n TFLite 640 FP16 v1.1-syn chờ kết quả test tại ngưỡng đã khóa. Bản v1.1 đạt test mAP@0.5 **78,91%**, thiếu **1,09 điểm phần trăm** so với NFR-05, và recall biển cấm **85,80%** trên ảnh test trước tracker. [Kết quả TFLite v1.1](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
+YOLOv8n TFLite 640 FP16 v1.1-syn đạt test mAP@0.5 **81,98%**, vượt NFR-05 **1,98 điểm phần trăm**. Recall biển cấm ở ngưỡng đã khóa là **84,82%** trên ảnh test trước tracker, thiếu **0,18 điểm phần trăm** so với mốc NFR-06. Bản v1.1 đạt mAP@0.5 **78,91%** và recall biển cấm **85,80%**. Giữ cấu hình đã khóa và ghi nhận phép kiểm tra recall chưa đạt. Nghiệm thu NFR-06 còn cần video thực địa có tracker. [Đối chiếu test TFLite](test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 ## Chốt cấu hình trước khi đo test
 

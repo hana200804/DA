@@ -21,6 +21,16 @@ Chấm lại dự đoán COCO của cả hai cấu hình bằng bộ đánh giá
 
 Chọn **v1.1-syn** làm ứng viên tạm trên val. mAP@0.5 tăng 2,18 điểm phần trăm, recall biển cấm đạt mốc 85% và tệp dưới 15 MB. Precision ở ngưỡng điện thoại giảm 2,44 điểm phần trăm. Job test riêng dùng ngưỡng đã khóa để kiểm tra NFR-05 (mAP@0.5 ≥ 80%).
 
+## Số liệu test
+
+Chấm 1.700 ảnh test v1.1 với tệp TFLite và ngưỡng 0,05004703998565674 đã khóa ở commit `bbdecf5`. SHA-256 của mô hình, runner, manifest, GT, danh mục nhãn, dự đoán và tệp số liệu đều khớp. Chấm lại 7.037 dự đoán bằng bộ đánh giá chung cho sai khác tuyệt đối tối đa 1,11 × 10⁻¹⁶. [Output test private v1](https://www.kaggle.com/code/nguynvnhna/signa-yolov8n-640-syn-tflite-test/versions/1), [Hồ sơ test](tflite-test/)
+
+| mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | Recall biển cấm | ms/ảnh CPU |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| **81,98%** | 65,25% | 71,62% | 85,74% | **84,82%** | 77,57 |
+
+NFR-05 đạt, cao hơn mốc 80% **1,98 điểm phần trăm**. Recall biển cấm trên ảnh test trước tracker thiếu **0,18 điểm phần trăm** so với mốc 85% của NFR-06. Giữ cấu hình đã khóa trên val. Số 77,57 ms/ảnh là trung bình `invoke()` trên Intel Xeon 2,20 GHz của Kaggle với hai luồng. NFR-01 cần đo trên Android tham chiếu và NFR-06 còn cần đo trên video thực địa có tracker. [Đặc tả NFR](../../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
+
 ## Bàn giao cho thành viên 3
 
 Dùng tệp `640-fp16/model.tflite` từ output val private v1 ở trên. Đối chiếu SHA-256 trước khi đo. Ngưỡng vận hành đã khóa là `0.05004703998565674`. Cần đo chuỗi nhận diện trên Android tham chiếu để xác nhận NFR-01 (≥ 15 FPS) trước khi chốt triển khai. NFR-06 còn chờ video thực địa có tracker.

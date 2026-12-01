@@ -1,4 +1,4 @@
-# Đánh giá test v1.1 của các checkpoint PyTorch
+# Đánh giá test v1.1 của các mô hình nhận diện
 
 Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Bảng đối chiếu năm checkpoint lượt chính 640 với YOLOv8s 960 gốc. Cả sáu lượt dùng seed 0. COCO AP dùng dự đoán xuất từ confidence 0,001. Precision, recall và recall nhóm biển cấm dùng IoU ghép box ≥ 0,5 và ngưỡng vận hành đã chốt trên val. Recall biển cấm gồm biển tốc độ theo danh mục v1. [Cấu hình khóa trước khi chấm](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
 
@@ -47,6 +47,17 @@ uv run --no-sync python -m signa_ai.evaluate \
 ```
 
 SHA-256 của dự đoán test và số liệu Kaggle khớp `test-config.json`. Bản chấm CPU khớp toàn bộ JSON test và val trong sai số tuyệt đối `1e-12`. Trên test, `ap_by_size.medium` là 0,7557785302994632 trên Kaggle và 0,7557785302994634 trên máy cục bộ. Hai bản `ap_by_size.large` lần lượt là 0,7436362706226943 và 0,7436362706226944. Sai khác lớn nhất của cả hai split là `2,22 × 10⁻¹⁶`. Hồ sơ giữ số liệu gốc Kaggle và ghi các sai khác trong provenance. [Số liệu test](yolov8s-960-v1.1-main-s0/evaluation/metrics-test.json), [Nguồn và SHA-256](yolov8s-960-v1.1-main-s0/evaluation/provenance.json)
+
+## Chấm YOLOv8n TFLite 640 FP16 cho điện thoại
+
+Cả hai bản dùng cùng 1.700 ảnh test và ngưỡng riêng đã khóa trên val. Recall biển cấm đo trên ảnh trước tracker. [Cấu hình khóa](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
+
+| TFLite 640 FP16 | mAP@0.5 | mAP@0.5:0.95 | Recall biển cấm | NFR-05 (≥ 80%) | Recall trước tracker (≥ 85%) |
+| --- | ---: | ---: | ---: | --- | --- |
+| [v1.1](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md) | 78,91% | 63,88% | 85,80% | Chưa đạt | Đạt |
+| [v1.1-syn](yolov8n-640-v1.1-syn-main-s0/tflite-kaggle.md#số-liệu-test) | **81,98%** | 65,25% | **84,82%** | Đạt | Chưa đạt |
+
+Bản syn vượt mốc NFR-05 **1,98 điểm phần trăm** và thiếu **0,18 điểm phần trăm** ở phép kiểm recall trước tracker. NFR-01 cần đo FPS trên Android tham chiếu. NFR-06 còn cần đo recall trên video thực địa có tracker. [Đặc tả NFR](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 ## Thời gian pipeline trên các máy sẵn có
 
