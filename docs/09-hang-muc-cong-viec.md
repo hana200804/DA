@@ -93,13 +93,13 @@ Cuối tuần 12 **đóng băng tính năng**.
 - [x] Đo số tham số, GFLOPs và kích thước của năm checkpoint. [Chi phí checkpoint](../ai/experiments/main-v1.1.md#chi-phí-checkpoint)
 - [ ] Đo độ trễ HTTP qua backend trên server tham chiếu theo NFR-02 sau khi chốt Q7. [Hồ sơ HTTP tham khảo](../ai/experiments/service-v1.1/README.md)
 - [x] Xuất [bản TFLite INT8/FP16 của các ứng viên điện thoại](../ai/README.md#so-sánh-ứng-viên-điện-thoại-ai-04) (AI-05)
-- [x] [Chấm test YOLOv8n TFLite 640 FP16](../ai/experiments/yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md). Còn thiếu 1,09 điểm phần trăm so với NFR-05. Recall biển cấm trước tracker đạt 85,80%.
+- [x] [Chấm test hai bản YOLOv8n TFLite 640 FP16](../ai/experiments/test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại). Bản syn đạt mAP@0.5 **81,98%** so với **78,91%** của bản đang đóng gói. Bản syn đạt NFR-05 cho điện thoại (≥ 80%) và còn thiếu 3,02 điểm phần trăm so với mốc mAP@0.5 85% của server. Recall biển cấm trước tracker là **84,82%** so với **85,80%** của bản đang đóng gói, thiếu 0,18 điểm phần trăm so với mốc NFR-06.
 - [ ] Đo TFLite trên thiết bị Android tham chiếu (AI-05). Thành viên 3 phụ trách sau khi chốt Q7. Nghiệm thu NFR-06 trên video thực địa có tracker.
 - [x] [So sánh suy luận 640/960 px trên val và thử huấn luyện với 2% tập train](../ai/experiments/yolov8s-960-v1.1-main-s0/README.md) (AI-07).
 - [x] Huấn luyện YOLOv8s 960 px trên Kaggle T4 và chấm val v1.1 (AI-07). mAP@0.5 đạt 86,43%, mAP@0.5:0.95 đạt 71,17%. Hai lượt 640/960 dùng GPU và runtime khác nhau, mỗi cấu hình có một seed. [PR #65](https://github.com/hana200804/DA/pull/65)
 - [x] [Đối chứng YOLOv8s 960 có và không có dữ liệu tổng hợp](../ai/experiments/yolov8s-960-v1.1-syn-main-s0/README.md) trên cùng val. Chọn 960-syn làm ứng viên server.
 - [ ] Chọn mô hình triển khai kèm lý do (AI-04). Đã khóa cấu hình chấm test và đề xuất ứng viên theo val. Chờ FPS và NFR-02. [Đề xuất v1.1](../ai/experiments/model-selection-v1.1.md)
-- [ ] Thẻ mô hình (AI-06). Đã có điểm test của bảy checkpoint PyTorch và chi phí cho năm checkpoint 640. Còn thiếu số liệu thực địa và tốc độ trên thiết bị tham chiếu. [Hồ sơ thí nghiệm](../ai/experiments/README.md#sinh-thẻ-mô-hình)
+- [ ] Thẻ mô hình (AI-06). Đã có điểm test của bảy checkpoint PyTorch và hai bản YOLOv8n TFLite 640 FP16, cùng chi phí của năm checkpoint 640. Còn thiếu số liệu thực địa và tốc độ trên thiết bị tham chiếu. [Thẻ 960-syn](../ai/experiments/yolov8s-960-v1.1-syn-main-s0/model_card.json), [Thẻ TFLite syn](../ai/experiments/yolov8n-640-v1.1-syn-main-s0/model_card.json), [Hồ sơ thí nghiệm](../ai/experiments/README.md#sinh-thẻ-mô-hình)
 
 **Hoàn thành khi:** đạt NFR-05, NFR-06; bảng kết quả đủ cả ba mô hình.
 

@@ -1,4 +1,4 @@
-# Đánh giá test v1.1 của các checkpoint PyTorch
+# Đánh giá test v1.1 của các mô hình nhận diện
 
 Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Bảng đối chiếu năm checkpoint lượt chính 640 với hai lượt YOLOv8s 960, gồm 960 gốc và ứng viên server 960-syn. Cả bảy lượt dùng seed 0. COCO AP dùng dự đoán xuất từ confidence 0,001. Precision, recall và recall nhóm biển cấm dùng IoU ghép box ≥ 0,5 và ngưỡng vận hành đã chốt trên val. Recall biển cấm gồm biển tốc độ theo danh mục v1. [Cấu hình khóa trước khi chấm](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
 
@@ -56,6 +56,19 @@ Notebook ở commit `ec5171e` chạy trên Colab Tesla T4 với `SIGNA_GROUP=yol
 Tái tạo val qua cổng sai số 0,2 điểm phần trăm. Δ mAP@0.5:0.95 là −0,0045 điểm, Δ mAP@0.5 là +0,0037 điểm, với 4.922 dự đoán so với 4.924 của lượt gốc. Notebook sau đó ghi 4.927 dự đoán test. Phiên chấm không đo thời gian xử lý, nên **NFR-02 chưa đo** cho checkpoint này. [Cổng val](yolov8s-960-v1.1-syn-main-s0/evaluation/reproduce-val.json)
 
 SHA-256 của dự đoán test, số liệu test và GT khớp `test-config.json`. Chấm lại trên CPU bằng `signa_ai.evaluate` ở commit `ec5171e`, Python 3.11.18, pycocotools 2.0.11 và NumPy 2.4.6. Kết quả trùng từng giá trị với `metrics-test.json` và `metrics-val-repro.json` của Colab. Val dùng ngưỡng F1 tối đa, test dùng `--threshold 0.31058818101882935`. [Nguồn và SHA-256](yolov8s-960-v1.1-syn-main-s0/evaluation/provenance.json), [Số liệu test](yolov8s-960-v1.1-syn-main-s0/evaluation/metrics-test.json)
+
+## Chấm YOLOv8n TFLite 640 FP16 cho điện thoại
+
+Cả hai bản dùng cùng 1.700 ảnh test và ngưỡng riêng đã khóa trên val. Recall biển cấm đo trên ảnh trước tracker. [Cấu hình khóa](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
+
+| TFLite 640 FP16 | mAP@0.5 | mAP@0.5:0.95 | Recall biển cấm | NFR-05 (≥ 80%) | Recall trước tracker (≥ 85%) |
+| --- | ---: | ---: | ---: | --- | --- |
+| [v1.1](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md) | 78,91% | 63,88% | 85,80% | Chưa đạt | Đạt |
+| [v1.1-syn](yolov8n-640-v1.1-syn-main-s0/tflite-kaggle.md#số-liệu-test) | **81,98%** | 65,25% | **84,82%** | Đạt | Chưa đạt |
+
+Bản syn tăng **3,07 điểm phần trăm** mAP@0.5 và giảm **0,98 điểm phần trăm** recall biển cấm so với bản đang đóng gói. Bản syn vượt mốc NFR-05 của điện thoại **1,98 điểm phần trăm** và còn thiếu **3,02 điểm phần trăm** so với mốc mAP@0.5 85% của server. Recall trước tracker còn thiếu **0,18 điểm phần trăm** để đạt 85%. NFR-01 cần đo FPS trên Android tham chiếu. NFR-06 còn cần đo recall trên video thực địa có tracker. [Đặc tả NFR](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
+
+CSV lưu đủ các chỉ số test và SHA-256 của JSON dự đoán sau giải nén cho cả hai bản TFLite. Thời gian `invoke()` ghi trong hồ sơ TFLite. Các cột thời gian pipeline trong CSV để trống cho hai bản này. [Bảng số liệu CSV](test-v1.1.csv)
 
 ## Thời gian pipeline trên các máy sẵn có
 

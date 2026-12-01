@@ -328,7 +328,9 @@ tăng 5,00 điểm phần trăm so với lượt 640. [Bảng đối chiếu và
 
 Lượt `yolov8s-960-v1.1-syn-main-s0` chạy hai phiên Kaggle T4 và một phiên Colab A100,
 dừng ở epoch 144 và chọn epoch 114. Lượt này là ứng viên server theo val với mAP@0.5
-87,37% và recall biển cấm 87,75%. [Đối chiếu 960/960-syn](experiments/yolov8s-960-v1.1-syn-main-s0/README.md),
+87,37% và recall biển cấm 87,75%. Trên test Colab, mAP@0.5 đạt 84,90% và recall biển cấm
+đạt 87,07%. mAP@0.5 còn thiếu 0,10 điểm phần trăm so với NFR-05 cho server.
+[Đối chiếu 960/960-syn](experiments/yolov8s-960-v1.1-syn-main-s0/README.md),
 [Cấu hình test](experiments/model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
 
 1. Tạo dataset Kaggle **Private** từ `signa-v1.1.zip` của v1.1. SHA-256 của ZIP đã đối chiếu
@@ -616,7 +618,7 @@ Kiểm thử CPU ở [`tests/test_predict_test_notebook.py`](tests/test_predict_
 Hàm xuất được so với mọi bản notebook train tới `REPO_COMMIT` qua `git`, nên CI checkout
 toàn bộ lịch sử (`fetch-depth: 0`).
 
-Đã chấm test và đo thời gian cho cả năm lượt. YOLOv8n, YOLOv8s và DETR-R50 chạy trên
+Đã chấm test và đo thời gian cho cả năm lượt 640. YOLOv8n, YOLOv8s và DETR-R50 chạy trên
 Colab T4. Hai lượt YOLOv5 chạy trên GPU RTX 3050 của laptop.
 NFR-02 vẫn chờ phép đo qua backend trên server tham chiếu sau khi chốt Q7.
 [Báo cáo test PyTorch](experiments/test-v1.1.md), [Hồ sơ HTTP](experiments/service-v1.1/README.md)
@@ -815,9 +817,11 @@ Trên val, chỉ YOLOv8n 640 FP16 vượt 80% mAP@0.5. `docs/04` §4 chọn ngư
 còn lại chưa đo ở ngưỡng điện thoại. Ngưỡng đầy đủ và cách tính nằm trong
 [đề xuất triển khai v1.1](experiments/model-selection-v1.1.md#ngưỡng-ưu-tiên-recall-biển-cấm).
 
-Trên ảnh test, YOLOv8n TFLite 640 FP16 đạt mAP@0.5 78,91%, thiếu 1,09 điểm phần trăm so với
-NFR-05. Recall biển cấm trước tracker đạt 85,80% ở ngưỡng đã khóa. Nghiệm thu NFR-06
-còn chờ phép đo với tracker trên video thực địa. [Báo cáo test TFLite](experiments/yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md)
+Trên ảnh test, bản YOLOv8n TFLite 640 FP16 đang đóng gói đạt mAP@0.5 78,91%, thiếu 1,09 điểm
+phần trăm so với NFR-05, và recall biển cấm trước tracker đạt 85,80%. Bản v1.1-syn đạt mAP@0.5
+81,98%, vượt mốc điện thoại 1,98 điểm phần trăm. Recall biển cấm trước tracker của bản syn
+đạt 84,82% ở ngưỡng đã khóa, thiếu 0,18 điểm phần trăm. Nghiệm thu NFR-06 còn chờ phép đo
+với tracker trên video thực địa. [So sánh test hai bản TFLite](experiments/test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại)
 
 Ở 640 px, khi chuyển từ FP16 sang INT8, mAP@0.5 val giảm 6,88 điểm phần trăm
 với YOLOv8n và 19,87 điểm phần trăm với YOLOv5n. Ở 480 px, mức giảm lần lượt
@@ -825,10 +829,14 @@ là 8,07 và 22,51 điểm phần trăm. Hai luồng xuất khác số ảnh hi�
 (300 / 101), công cụ (TF 2.19 + onnx2tf / TF 2.15) và kiểu đầu ra
 (`int8` / `uint8`). Vì vậy chưa quy được chênh lệch này cho kiến trúc.
 
-Cả tám cấu hình đều dưới 15 MB. FPS toàn chuỗi trên Android **chưa đo**.
-Thành viên 3 phụ trách đo trên thiết bị tham chiếu sau khi chốt Q7.
-Đề xuất tạm YOLOv8n 640 FP16 vì có mAP@0.5 val cao nhất. Chọn mAP@0.5 val cao nhất
-trong số các cấu hình đạt NFR-01 (≥ 15 FPS), NFR-07 (< 15 MB) và mốc recall
+Cả tám cấu hình Colab và ứng viên syn trên Kaggle đều dưới 15 MB. FPS toàn chuỗi trên Android
+**chưa đo**. Thành viên 3 phụ trách đo trên thiết bị tham chiếu sau khi chốt Q7.
+Đề xuất tạm YOLOv8n TFLite 640 FP16 v1.1-syn với mAP@0.5 val 83,68%, recall biển cấm
+85,04% ở ngưỡng ưu tiên recall và kích thước 6,20 MB.
+[Hồ sơ val và test trên Kaggle](experiments/yolov8n-640-v1.1-syn-main-s0/tflite-kaggle.md)
+
+Chọn mAP@0.5 val cao nhất trong số các cấu hình đạt NFR-01 (≥ 15 FPS),
+NFR-07 (< 15 MB) và mốc recall
 NFR-06 trên val ở ngưỡng ưu tiên recall. Ảnh test chỉ dùng để kiểm tra lại mốc này.
 [Đề xuất triển khai v1.1](experiments/model-selection-v1.1.md#điện-thoại-fr-03),
 [Quy tắc AI-04](../docs/04-thiet-ke-ai.md#chọn-mô-hình-triển-khai--ai-04),
