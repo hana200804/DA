@@ -50,6 +50,17 @@ python -m signa_ai.evaluate --gt "$gt/coco/val.json" --manifest "$gt/manifest.cs
 
 Bản chấm CPU dùng Python 3.12.15, pycocotools 2.0.11 và NumPy 2.5.5. Tất cả giá trị do bộ chấm sinh ra khớp chính xác với `metrics.json` của Colab, gồm 4.924 dự đoán. Notebook thêm trường `dataset_version: "v1.1-syn"` sau khi chấm.
 
-## Cấu hình chấm test đã khóa
+## Kết quả trên test
 
-Notebook chấm dùng `SIGNA_KAGGLE_TEST_RUN=yolov8s-960-v1.1-syn-main-s0`, trọng số từ dataset Kaggle private và dữ liệu val/test v1.1. Ngưỡng vận hành `0.31058818101882935` lấy từ F1 tối đa trên val. Notebook kiểm SHA-256, tái tạo cả hai chỉ số mAP trên val trong sai số tối đa 0,2 điểm phần trăm, rồi chấm test tại ngưỡng đã khóa. Còn chờ kết quả test cho NFR-05 và phép đo HTTP trên server tham chiếu cho NFR-02. [Notebook chấm test](../../notebooks/predict_test_v1.1.ipynb), [Dataset checkpoint private](https://www.kaggle.com/datasets/nguynvnhna/signa-yolov8s-960-syn-test-weights)
+Notebook ở commit `ec5171e` chấm trên Colab Tesla T4 với `SIGNA_GROUP=yolov8` và `SIGNA_TEST_RUN=yolov8s-960-v1.1-syn-main-s0`. Notebook kiểm SHA-256 trọng số, tái tạo val trong sai số 0,2 điểm phần trăm rồi chấm test v1.1 (1.700 ảnh, 2.664 box) tại ngưỡng `0.31058818101882935` đã khóa trên val. [Notebook chấm test](../../notebooks/predict_test_v1.1.ipynb), [Cấu hình test](evaluation/test-config.json), [Cổng val](evaluation/reproduce-val.json)
+
+| Chỉ số | 960 · test | 960-syn · test | Δ (điểm phần trăm) |
+| --- | ---: | ---: | ---: |
+| mAP@0.5 | 84,86% | 84,90% | +0,04 |
+| mAP@0.5:0.95 | 69,93% | 70,50% | +0,57 |
+| AP box nhỏ (< 32² px) | 56,63% | 56,55% | −0,08 |
+| Precision | 90,08% | 87,78% | −2,30 |
+| Recall | 86,56% | 87,61% | +1,05 |
+| Recall biển cấm | 86,79% | 87,07% | +0,28 |
+
+**960-syn chưa đạt NFR-05.** Test mAP@0.5 thiếu 0,10 điểm phần trăm so với mốc 85%. Ứng viên giữ nguyên theo val, không chọn lại theo test. Phiên chấm không đo thời gian nên **NFR-02 chưa đo**. Chấm lại trên CPU cho kết quả trùng từng giá trị với số liệu Colab trên test và val tái tạo. [Hồ sơ test v1.1](../test-v1.1.md#chấm-yolov8s-960-syn-trên-colab), [Số liệu test](evaluation/metrics-test.json), [Nguồn và SHA-256](evaluation/provenance.json)

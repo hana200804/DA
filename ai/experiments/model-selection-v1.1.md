@@ -2,7 +2,7 @@
 
 ## Server (FR-02)
 
-Chọn **YOLOv8s 960-syn** làm ứng viên server dựa trên val v1.1. Quy tắc thay checkpoint 960 gốc yêu cầu mAP@0.5 cao hơn và recall biển cấm giảm tối đa 1 điểm phần trăm. 960-syn đạt mAP@0.5 **87,37%** (+0,94 điểm), mAP@0.5:0.95 **72,02%** (+0,84 điểm) và recall biển cấm **87,75%** (+0,97 điểm), với AP box nhỏ **53,72%** (−2,42 điểm). Mỗi lượt dùng một seed và môi trường huấn luyện khác nhau. [Hồ sơ đối chiếu 960/960-syn](yolov8s-960-v1.1-syn-main-s0/README.md), [Thẻ ứng viên](yolov8s-960-v1.1-syn-main-s0/model_card.json)
+Chọn **YOLOv8s 960-syn** làm ứng viên server dựa trên val v1.1. Quy tắc thay checkpoint 960 gốc yêu cầu mAP@0.5 cao hơn và recall biển cấm giảm tối đa 1 điểm phần trăm. 960-syn đạt mAP@0.5 **87,37%** (+0,94 điểm), mAP@0.5:0.95 **72,02%** (+0,84 điểm) và recall biển cấm **87,75%** (+0,97 điểm), với AP box nhỏ **53,72%** (−2,42 điểm). Mỗi lượt dùng một seed và môi trường huấn luyện khác nhau. Trên test, 960-syn đạt mAP@0.5 **84,90%** và recall biển cấm **87,07%**, nên **chưa đạt NFR-05**. Ứng viên giữ nguyên theo val, không chọn lại theo test. [Hồ sơ đối chiếu 960/960-syn](yolov8s-960-v1.1-syn-main-s0/README.md), [Thẻ ứng viên](yolov8s-960-v1.1-syn-main-s0/model_card.json)
 
 Trên RTX 3050, phép đo val giữ nguyên checkpoint 640 ghi 46,64 giây ở ảnh 960 và 26,08 giây ở ảnh 640 cho vòng suy luận và gom dự đoán, chậm khoảng **1,8 lần**. Đây là số tham khảo cho chi phí đổi kích thước ảnh. Cần đo **NFR-02** qua backend với checkpoint 960-syn ở tải thiết kế trên server tham chiếu (p95 ≤ 1 giây cho YOLO). [Phép đo cùng checkpoint](yolov8s-960-v1.1-main-s0/README.md#kết-quả-suy-luận-trên-val-với-cùng-checkpoint-640), [NFR-02 và Q7](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
@@ -12,7 +12,7 @@ Chọn mAP@0.5 val cao nhất trong số cấu hình đạt NFR-01 (≥ 15 FPS),
 
 Trạng thái từng bộ lọc:
 
-- NFR-07: cả tám cấu hình đều dưới 15 MB.
+- NFR-07: cả tám cấu hình Colab và ứng viên syn trên Kaggle đều dưới 15 MB.
 - NFR-01: chưa đo FPS trên Android tham chiếu.
 - Recall biển cấm ở ngưỡng điện thoại đã được chấm trên val cho YOLOv5n 640 FP16 và hai bản YOLOv8n 640 FP16. Kết quả test có cho cả hai bản YOLOv8n 640 FP16. Sáu cấu hình còn lại chưa có ngưỡng ưu tiên recall trên val. [Ngưỡng trên val](#ngưỡng-ưu-tiên-recall-biển-cấm), [Bảng so sánh test TFLite](test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại)
 
@@ -45,12 +45,13 @@ Với YOLOv8n 640 FP16, precision toàn bộ mã giảm từ 86,67% xuống 71,9
 
 ## Đối chiếu NFR-05
 
-| Vai trò | mAP@0.5 val | Mục tiêu trên test | Chênh lệch val so với mốc |
-| --- | --- | --- | --- |
-| Server · YOLOv8s 960-syn | 87,37% | ≥ 85,00% | +2,37 điểm phần trăm |
-| Điện thoại · YOLOv8n 640 FP16 v1.1-syn | 83,68% | ≥ 80,00% | +3,68 điểm phần trăm |
+| Vai trò | mAP@0.5 val | mAP@0.5 test | Mục tiêu trên test | Chênh lệch val so với mốc | Chênh lệch test so với mốc |
+| --- | --- | --- | --- | --- | --- |
+| Server · YOLOv8s 960-syn | 87,37% | 84,90% | ≥ 85,00% | +2,37 điểm phần trăm | −0,10 điểm phần trăm |
+| Điện thoại · YOLOv8n 640 FP16 v1.1 | 81,50% | 78,91% | ≥ 80,00% | +1,50 điểm phần trăm | −1,09 điểm phần trăm |
+| Điện thoại · YOLOv8n 640 FP16 v1.1-syn | 83,68% | 81,98% | ≥ 80,00% | +3,68 điểm phần trăm | +1,98 điểm phần trăm |
 
-YOLOv8s 960-syn chưa có kết quả test để đối chiếu NFR-05. Checkpoint 960 gốc có test mAP@0.5 **84,86%** và recall biển cấm **86,79%** tại ngưỡng của lượt đó. [Hồ sơ test 960 gốc](test-v1.1.md#chấm-yolov8s-960-trên-kaggle)
+**YOLOv8s 960-syn chưa đạt NFR-05.** Test mAP@0.5 đạt **84,90%**, thiếu **0,10 điểm phần trăm** so với mốc 85%. Recall biển cấm trên test là **87,07%** tại ngưỡng 0,31058818101882935 đã khóa trên val. Checkpoint 960 gốc có test mAP@0.5 **84,86%** và recall biển cấm **86,79%** tại ngưỡng của lượt đó. Trên test, 960-syn cao hơn 960 gốc 0,04 điểm mAP@0.5 và 0,28 điểm recall biển cấm. Mỗi lượt có một seed. Quyết định chọn ứng viên vẫn dựa trên val. [Hồ sơ test 960-syn](test-v1.1.md#chấm-yolov8s-960-syn-trên-colab), [Hồ sơ test 960 gốc](test-v1.1.md#chấm-yolov8s-960-trên-kaggle)
 
 YOLOv8n TFLite 640 FP16 v1.1-syn đạt test mAP@0.5 **81,98%**, vượt mốc NFR-05 cho điện thoại **1,98 điểm phần trăm** và còn thiếu **3,02 điểm phần trăm** so với mốc 85% của server. Recall biển cấm ở ngưỡng đã khóa là **84,82%** trên ảnh test trước tracker, thiếu **0,18 điểm phần trăm** so với mốc NFR-06. Bản v1.1 đạt mAP@0.5 **78,91%** và recall biển cấm **85,80%**. Giữ cấu hình đã khóa và ghi nhận phép kiểm tra recall chưa đạt. Nghiệm thu NFR-06 còn cần video thực địa có tracker. [Đối chiếu test TFLite](test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
@@ -70,11 +71,11 @@ Các cấu hình dưới đây lưu quyết định trước khi đo test. Các 
 | YOLOv8n TFLite FP16 v1.1 | 640 | 0,04258768633008003 | `5cb3927b7e740ac944b09a569c4dc5547553cec8a5cdae635d8148a456f82a03` |
 | YOLOv8n TFLite FP16 v1.1-syn | 640 | 0,05004703998565674 | `622098385ecaff6b3e0018dcf68704abe9a543b573be7ec97a917cbc2d78d123` |
 
-SHA-256 trọng số nguồn lấy từ `evaluation/export-config.json` của từng lượt. TFLite v1.1 có SHA-256 `0af0fcaef4eefd4899c2ec85bd833bec8aa3f586b04f18acb63728dc074df159`. Tệp TFLite v1.1-syn dùng cho test là `640-fp16/model.tflite` từ [output Kaggle private val v1](https://www.kaggle.com/code/nguynvnhna/signa-yolov8n-640-syn-tflite-val/versions/1), SHA-256 `63738ac0f4e006c1e0ec3aab341a624c64cf5eaf9790cded56cc3d329ff31ad0`. Dùng ngưỡng 0,001 khi xuất COCO để tính AP. Dùng ngưỡng vận hành trong bảng khi tính precision, recall và lỗi tại điểm vận hành.
+SHA-256 trọng số nguồn lấy từ `evaluation/export-config.json` của từng lượt. TFLite v1.1 có SHA-256 `0af0fcaef4eefd4899c2ec85bd833bec8aa3f586b04f18acb63728dc074df159` theo [metadata xuất](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/export-meta.json). Tệp TFLite v1.1-syn dùng cho test là `640-fp16/model.tflite` từ [output Kaggle private val v1](https://www.kaggle.com/code/nguynvnhna/signa-yolov8n-640-syn-tflite-val/versions/1), SHA-256 `63738ac0f4e006c1e0ec3aab341a624c64cf5eaf9790cded56cc3d329ff31ad0`. Dùng ngưỡng 0,001 khi xuất COCO để tính AP. Dùng ngưỡng vận hành trong bảng khi tính precision, recall và lỗi tại điểm vận hành.
 
 ## Việc còn mở
 
 - Chốt thiết bị và server tham chiếu (Q7), đo FPS thiết bị (NFR-01) và p95 đầu cuối trên server demo (NFR-02).
-- Chấm test v1.1 cho YOLOv8s 960-syn tại ngưỡng đã khóa và đối chiếu NFR-05.
+- Ứng viên server YOLOv8s 960-syn thiếu 0,10 điểm phần trăm so với NFR-05 trên test. Cần quyết định hướng xử lý với GVHD và nhóm, không chọn lại theo test.
 - Tập thực địa cho AI-03 còn thiếu video, GPS đồng bộ và nhãn chuẩn.
 - Mỗi lượt chính chỉ dùng một seed. Chưa có độ lệch giữa các seed. [Hồ sơ huấn luyện](main-v1.1.md)

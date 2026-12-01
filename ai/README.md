@@ -33,7 +33,7 @@ uv run --no-sync ruff check .
 | `src/signa_ai/augment.py` | Tham số và pipeline Albumentations dùng chung cho ba mô hình | Huấn luyện YOLO, DETR |
 | `src/signa_ai/detr.py` | Dataset COCO, nạp checkpoint và suy luận DETR-R50 | Huấn luyện và suy luận DETR |
 | [`notebooks/train_detr_main_v1.1.ipynb`](notebooks/train_detr_main_v1.1.ipynb) | Huấn luyện và chấm DETR-R50 trên val v1.1 | Huấn luyện DETR |
-| [`notebooks/predict_test_v1.1.ipynb`](notebooks/predict_test_v1.1.ipynb) | Kiểm tái tạo val, chấm test và đo thời gian 5 lượt chính | Bộ đánh giá |
+| [`notebooks/predict_test_v1.1.ipynb`](notebooks/predict_test_v1.1.ipynb) | Kiểm tái tạo val và chấm test các lượt đã khóa. Đo thời gian cho 5 lượt 640 | Bộ đánh giá |
 | `experiments/` | Cấu hình, log, chỉ số của từng thí nghiệm | Huấn luyện YOLO, DETR |
 | `service/` | Dịch vụ nhận diện FastAPI | Dịch vụ nhận diện |
 
@@ -328,7 +328,9 @@ tăng 5,00 điểm phần trăm so với lượt 640. [Bảng đối chiếu và
 
 Lượt `yolov8s-960-v1.1-syn-main-s0` chạy hai phiên Kaggle T4 và một phiên Colab A100,
 dừng ở epoch 144 và chọn epoch 114. Lượt này là ứng viên server theo val với mAP@0.5
-87,37% và recall biển cấm 87,75%. [Đối chiếu 960/960-syn](experiments/yolov8s-960-v1.1-syn-main-s0/README.md),
+87,37% và recall biển cấm 87,75%. Trên test Colab, mAP@0.5 đạt 84,90% và recall biển cấm
+đạt 87,07%. mAP@0.5 còn thiếu 0,10 điểm phần trăm so với NFR-05 cho server.
+[Đối chiếu 960/960-syn](experiments/yolov8s-960-v1.1-syn-main-s0/README.md),
 [Cấu hình test](experiments/model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
 
 1. Tạo dataset Kaggle **Private** từ `signa-v1.1.zip` của v1.1. SHA-256 của ZIP đã đối chiếu
@@ -546,10 +548,10 @@ cùng cấp có hậu tố `-before-restore-…` trước khi đặt bộ checkp
 
 ## Chấm test và đo thời gian · v1.1
 
-[`predict_test_v1.1.ipynb`](notebooks/predict_test_v1.1.ipynb) chấm test 5 lượt chính theo
+[`predict_test_v1.1.ipynb`](notebooks/predict_test_v1.1.ipynb) mặc định chấm test 5 lượt 640 theo
 [cấu hình đã chốt](experiments/model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test).
-Notebook chạy gọn trên GPU **T4** miễn phí. Mỗi nhóm chạy trong một runtime riêng, vì môi trường
-giống notebook train của nhóm đó và các nhóm xung đột phụ thuộc:
+Mỗi nhóm chạy trong một runtime riêng, vì môi trường giống notebook train của nhóm đó và các
+nhóm xung đột phụ thuộc.
 
 | `SIGNA_GROUP` | Lượt | Môi trường |
 | --- | --- | --- |
@@ -557,9 +559,14 @@ giống notebook train của nhóm đó và các nhóm xung đột phụ thuộc
 | `yolov5` | `yolov5{n,s}-640-v1.1-main-s0` | repo YOLOv5 gốc `1e7cf74…`, `requirements.txt` của repo và `ultralytics` ghim (xem dưới) |
 | `detr` | `detr-r50-640-v1.1-main-s0` | `signa_ai.detr`, `transformers==4.57.6` như extra `detr` |
 
-1. Mở notebook trên Colab, chọn **T4 GPU**. `signa-v1.1.zip` ở gốc My Drive.
+1. Mở notebook trên Colab, chọn **GPU** (ví dụ A100 hoặc T4). `signa-v1.1.zip` ở gốc My Drive.
 2. Sửa ô mã đầu: `%env SIGNA_GROUP=<nhóm>`. Đặt `SIGNA_NOTEBOOK_COMMIT` theo SHA trên permalink.
 3. **Run all**. Đổi nhóm thì chọn **Disconnect and delete runtime** rồi mở lại.
+
+Để chấm riêng một lượt đã khóa trong nhóm, đặt `%env SIGNA_TEST_RUN=<lượt>` trong ô mã đầu.
+Với 960-syn, dùng nhóm `yolov8` và đặt `SIGNA_TEST_RUN=yolov8s-960-v1.1-syn-main-s0`.
+Hai lượt YOLOv8s 960 dùng trọng số `My Drive/Signa/experiments/<lượt>/weights/best.pt` và bỏ qua
+bước đo thời gian.
 
 `requirements.txt` của YOLOv5 `1e7cf74` chỉ ghi `ultralytics>=8.4.201`, mà `AutoShape` gọi
 `ultralytics.utils.ops` khi NMS và chiếu box. `meta.json` của lượt train YOLOv5 không ghi bản
@@ -567,15 +574,16 @@ giống notebook train của nhóm đó và các nhóm xung đột phụ thuộc
 train ghi rồi ghim đúng bản đó. Thiếu tệp thì ghim `8.4.201`, cận dưới trên và cũng là bản
 notebook xuất TFLite YOLOv5 dùng. Bản đã ghim và nguồn ghi trong `test-config.json`.
 
-Notebook lấy mã tại `REPO_COMMIT` cố định. GT là `coco/val.json` và `coco/test.json` trong ZIP,
-và được khóa bằng SHA-256. GT val có SHA `e3ccd276…08e2`, GT test có SHA
+Notebook ghim commit mã nguồn và số liệu val. ZIP được đối chiếu SHA-256 trước khi giải nén.
+GT là `coco/val.json` và `coco/test.json` trong ZIP, được khóa bằng SHA-256.
+GT val có SHA `e3ccd276…08e2`, GT test có SHA
 `38cad06f…a9950`. Notebook dừng nếu một SHA lệch. [SHA đầy đủ](experiments/test-v1.1.md#nguồn-và-tái-tạo)
 
 Với mỗi lượt:
 
 1. Kiểm SHA-256 `best.pt` với bảng chốt. Lệch thì dừng.
 2. Xuất lại dự đoán val bằng chính hàm xuất của notebook train (conf 0,001, IoU NMS 0,7,
-   `max_det` 300, ảnh 640; DETR batch 16, FP16). Chấm bằng `signa_ai.evaluate` và so với
+   `max_det` 300, ảnh 640 hoặc 960 theo lượt; DETR batch 16, FP16). Chấm bằng `signa_ai.evaluate` và so với
    `experiments/<lượt>/metrics.json`. Nếu |Δ mAP@0.5:0.95| hoặc |Δ mAP@0.5| vượt 0,2 điểm
    phần trăm thì dừng, không chạy test. Số lệch ghi trong `reproduce-val.json`.
 3. Xuất dự đoán test và chấm với `--manifest` và `--threshold` là ngưỡng vận hành đã chốt.
@@ -610,7 +618,7 @@ Kiểm thử CPU ở [`tests/test_predict_test_notebook.py`](tests/test_predict_
 Hàm xuất được so với mọi bản notebook train tới `REPO_COMMIT` qua `git`, nên CI checkout
 toàn bộ lịch sử (`fetch-depth: 0`).
 
-Đã chấm test và đo thời gian cho cả năm lượt. YOLOv8n, YOLOv8s và DETR-R50 chạy trên
+Đã chấm test và đo thời gian cho cả năm lượt 640. YOLOv8n, YOLOv8s và DETR-R50 chạy trên
 Colab T4. Hai lượt YOLOv5 chạy trên GPU RTX 3050 của laptop.
 NFR-02 vẫn chờ phép đo qua backend trên server tham chiếu sau khi chốt Q7.
 [Báo cáo test PyTorch](experiments/test-v1.1.md), [Hồ sơ HTTP](experiments/service-v1.1/README.md)
@@ -809,9 +817,11 @@ Trên val, chỉ YOLOv8n 640 FP16 vượt 80% mAP@0.5. `docs/04` §4 chọn ngư
 còn lại chưa đo ở ngưỡng điện thoại. Ngưỡng đầy đủ và cách tính nằm trong
 [đề xuất triển khai v1.1](experiments/model-selection-v1.1.md#ngưỡng-ưu-tiên-recall-biển-cấm).
 
-Trên ảnh test, YOLOv8n TFLite 640 FP16 đạt mAP@0.5 78,91%, thiếu 1,09 điểm phần trăm so với
-NFR-05. Recall biển cấm trước tracker đạt 85,80% ở ngưỡng đã khóa. Nghiệm thu NFR-06
-còn chờ phép đo với tracker trên video thực địa. [Báo cáo test TFLite](experiments/yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md)
+Trên ảnh test, bản YOLOv8n TFLite 640 FP16 đang đóng gói đạt mAP@0.5 78,91%, thiếu 1,09 điểm
+phần trăm so với NFR-05, và recall biển cấm trước tracker đạt 85,80%. Bản v1.1-syn đạt mAP@0.5
+81,98%, vượt mốc điện thoại 1,98 điểm phần trăm. Recall biển cấm trước tracker của bản syn
+đạt 84,82% ở ngưỡng đã khóa, thiếu 0,18 điểm phần trăm. Nghiệm thu NFR-06 còn chờ phép đo
+với tracker trên video thực địa. [So sánh test hai bản TFLite](experiments/test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại)
 
 Ở 640 px, khi chuyển từ FP16 sang INT8, mAP@0.5 val giảm 6,88 điểm phần trăm
 với YOLOv8n và 19,87 điểm phần trăm với YOLOv5n. Ở 480 px, mức giảm lần lượt
@@ -819,10 +829,14 @@ là 8,07 và 22,51 điểm phần trăm. Hai luồng xuất khác số ảnh hi�
 (300 / 101), công cụ (TF 2.19 + onnx2tf / TF 2.15) và kiểu đầu ra
 (`int8` / `uint8`). Vì vậy chưa quy được chênh lệch này cho kiến trúc.
 
-Cả tám cấu hình đều dưới 15 MB. FPS toàn chuỗi trên Android **chưa đo**.
-Thành viên 3 phụ trách đo trên thiết bị tham chiếu sau khi chốt Q7.
-Đề xuất tạm YOLOv8n 640 FP16 vì có mAP@0.5 val cao nhất. Chọn mAP@0.5 val cao nhất
-trong số các cấu hình đạt NFR-01 (≥ 15 FPS), NFR-07 (< 15 MB) và mốc recall
+Cả tám cấu hình Colab và ứng viên syn trên Kaggle đều dưới 15 MB. FPS toàn chuỗi trên Android
+**chưa đo**. Thành viên 3 phụ trách đo trên thiết bị tham chiếu sau khi chốt Q7.
+Đề xuất tạm YOLOv8n TFLite 640 FP16 v1.1-syn với mAP@0.5 val 83,68%, recall biển cấm
+85,04% ở ngưỡng ưu tiên recall và kích thước 6,20 MB.
+[Hồ sơ val và test trên Kaggle](experiments/yolov8n-640-v1.1-syn-main-s0/tflite-kaggle.md)
+
+Chọn mAP@0.5 val cao nhất trong số các cấu hình đạt NFR-01 (≥ 15 FPS),
+NFR-07 (< 15 MB) và mốc recall
 NFR-06 trên val ở ngưỡng ưu tiên recall. Ảnh test chỉ dùng để kiểm tra lại mốc này.
 [Đề xuất triển khai v1.1](experiments/model-selection-v1.1.md#điện-thoại-fr-03),
 [Quy tắc AI-04](../docs/04-thiet-ke-ai.md#chọn-mô-hình-triển-khai--ai-04),

@@ -84,11 +84,11 @@ Cuối tuần 12 **đóng băng tính năng**.
 **Mục tiêu:** YOLOv5, YOLOv8, DETR được huấn luyện và so sánh theo cùng giao thức; chọn được mô hình triển khai. Thiết kế: [Thiết kế AI §2–4, §8](04-thiet-ke-ai.md#2-ba-mô-hình).
 
 - [x] [Huấn luyện năm lượt chính 640 px](../ai/experiments/main-v1.1.md) gồm YOLOv5 n/s, YOLOv8 n/s và DETR-R50 (AI-02).
-- [ ] Huấn luyện RT-DETR-L bổ sung. [Đặc tả · Q2](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ)
+- [ ] Huấn luyện RT-DETR-L bổ sung. **Đã bỏ ngày 01/12/2026** để dành compute unit Colab. [Đặc tả · Q2](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ), [PR #74 đã đóng](https://github.com/hana200804/DA/pull/74)
 - [x] Bộ đánh giá chung bằng `pycocotools` (AI-03)
 - [x] Bảng so sánh và phân tích lỗi trên val ([Kết quả v1.1](../ai/experiments/error-analysis-v1.1-val.md), [Kiểm thử §3](08-kiem-thu.md#3-đánh-giá-và-so-sánh-mô-hình)). Tập VN82 thiếu thẻ ngày/đêm/mưa nên chưa có AP theo điều kiện.
 - [x] [Chấm test năm checkpoint 640 và YOLOv8s 960 gốc](../ai/experiments/test-v1.1.md). Lượt 960 gốc còn thiếu 0,14 điểm phần trăm so với NFR-05. Đã có [thời gian pipeline của năm checkpoint 640](../ai/experiments/test-v1.1.md#thời-gian-pipeline-trên-các-máy-sẵn-có).
-- [ ] Chấm test ứng viên server YOLOv8s 960-syn tại ngưỡng khóa trên val để đối chiếu NFR-05. [Cấu hình test](../ai/experiments/model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
+- [x] [Chấm test ứng viên server YOLOv8s 960-syn](../ai/experiments/test-v1.1.md#chấm-yolov8s-960-syn-trên-colab) tại ngưỡng khóa trên val. Test mAP@0.5 đạt 84,90%, thiếu 0,10 điểm phần trăm so với NFR-05. Recall biển cấm đạt 87,07%.
 - [ ] Chấm ba họ mô hình trên tập thực địa (AI-03). Chờ tập có video, GPS và nhãn chuẩn ở M2. [Giao thức thực địa](08-kiem-thu.md#5-thử-nghiệm-thực-địa)
 - [x] Đo số tham số, GFLOPs và kích thước của năm checkpoint. [Chi phí checkpoint](../ai/experiments/main-v1.1.md#chi-phí-checkpoint)
 - [ ] Đo độ trễ HTTP qua backend trên server tham chiếu theo NFR-02 sau khi chốt Q7. [Hồ sơ HTTP tham khảo](../ai/experiments/service-v1.1/README.md)
@@ -99,7 +99,7 @@ Cuối tuần 12 **đóng băng tính năng**.
 - [x] Huấn luyện YOLOv8s 960 px trên Kaggle T4 và chấm val v1.1 (AI-07). mAP@0.5 đạt 86,43%, mAP@0.5:0.95 đạt 71,17%. Hai lượt 640/960 dùng GPU và runtime khác nhau, mỗi cấu hình có một seed. [PR #65](https://github.com/hana200804/DA/pull/65)
 - [x] [Đối chứng YOLOv8s 960 có và không có dữ liệu tổng hợp](../ai/experiments/yolov8s-960-v1.1-syn-main-s0/README.md) trên cùng val. Chọn 960-syn làm ứng viên server.
 - [ ] Chọn mô hình triển khai kèm lý do (AI-04). Đã khóa cấu hình chấm test và đề xuất ứng viên theo val. Chờ FPS và NFR-02. [Đề xuất v1.1](../ai/experiments/model-selection-v1.1.md)
-- [ ] Thẻ mô hình (AI-06). Đã có điểm test của sáu checkpoint PyTorch, chi phí cho năm checkpoint 640 và [thẻ ứng viên YOLOv8n TFLite syn](../ai/experiments/yolov8n-640-v1.1-syn-main-s0/model_card.json). Còn thiếu số liệu thực địa và tốc độ trên thiết bị tham chiếu. [Hồ sơ thí nghiệm](../ai/experiments/README.md#sinh-thẻ-mô-hình)
+- [ ] Thẻ mô hình (AI-06). Đã có điểm test của bảy checkpoint PyTorch và hai bản YOLOv8n TFLite 640 FP16, cùng chi phí của năm checkpoint 640. Còn thiếu số liệu thực địa và tốc độ trên thiết bị tham chiếu. [Thẻ 960-syn](../ai/experiments/yolov8s-960-v1.1-syn-main-s0/model_card.json), [Thẻ TFLite syn](../ai/experiments/yolov8n-640-v1.1-syn-main-s0/model_card.json), [Hồ sơ thí nghiệm](../ai/experiments/README.md#sinh-thẻ-mô-hình)
 
 **Hoàn thành khi:** đạt NFR-05, NFR-06; bảng kết quả đủ cả ba mô hình.
 

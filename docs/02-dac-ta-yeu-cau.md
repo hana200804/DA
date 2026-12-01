@@ -422,7 +422,7 @@ Thiết bị và server tham chiếu, cách đo từng chỉ tiêu: [08 · Kiể
 | # | Câu hỏi | Ảnh hưởng | Người trả lời | Chặn công việc |
 | --- | --- | --- | --- | --- |
 | Q1 | Danh mục v1 gồm những mã nào. **Đã chốt** 42 mã QCVN đủ 100 box train trong VN82 và 4 lớp `other_<nhóm>` ([labels.yaml](../ai/data/labels.yaml)) | AI-01, gán nhãn | Thành viên 1, duyệt với GVHD | Không còn chặn |
-| Q2 | "DETR" trong đề tài có chấp nhận RT-DETR (họ DETR, thời gian thực) hay bắt buộc DETR gốc. **Đã chốt:** dùng DETR-R50 gốc làm mô hình bắt buộc để khớp đề tài; RT-DETR-L là thử nghiệm bổ sung | AI-02 | Thành viên 1 | Không còn chặn |
+| Q2 | "DETR" trong đề tài có chấp nhận RT-DETR (họ DETR, thời gian thực) hay bắt buộc DETR gốc. **Đã chốt** dùng DETR-R50 gốc làm mô hình bắt buộc để khớp đề tài. Ngày 01/12/2026, nhóm quyết định không chạy RT-DETR-L và ghi nhận mô hình này là hướng mở rộng. | AI-02 | Thành viên 1 | Không còn chặn |
 | Q3 | Bộ dữ liệu công khai nào được phép dùng theo giấy phép | Nguồn dữ liệu | Thành viên 1 | Có — tuần 2 |
 | Q4 | GPU và ngân sách huấn luyện. **Đã chốt** Colab với 200 compute unit. Khi hết ngân sách từ 28/11/2026, nhóm bổ sung Kaggle T4 (30 giờ GPU/tuần, dataset private). Lượt 960 gốc đã hoàn tất trên Kaggle. Lượt 960-syn chạy tiếp từ Kaggle và hoàn tất trên Colab. [PR #65](https://github.com/hana200804/DA/pull/65), [Hồ sơ 960-syn](../ai/experiments/yolov8s-960-v1.1-syn-main-s0/README.md), [ADR-0008](adr/0008-huan-luyen-tren-colab-va-kaggle.md) | Lịch huấn luyện, nhất là DETR | Cả nhóm | Không còn chặn |
 | Q5 | Nhóm dữ liệu "đánh giá" trong đề cương có đúng nghĩa là người dùng xác nhận đúng/sai biển | FR-09, CSDL | GVHD | Không |
