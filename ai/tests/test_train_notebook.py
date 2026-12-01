@@ -434,9 +434,9 @@ def test_yolov8_smaller_batch_is_noted():
     assert "16" in config["batch_note"] and "8" in config["batch_note"]
 
 
-def test_rtdetr_defaults_to_v11_and_batch_four():
+def test_rtdetr_defaults_to_v11_and_batch_eight():
     assert yolov8_settings({"SIGNA_MODEL_FAMILY": "rtdetr"}) == {
-        "IMGSZ": 640, "SIZES": ["l"], "MAIN_BATCH": 16, "BATCH": 4,
+        "IMGSZ": 640, "SIZES": ["l"], "MAIN_BATCH": 16, "BATCH": 8,
         "DATASET_VERSION": "v1.1",
     }
 
@@ -451,7 +451,7 @@ def test_rtdetr_train_and_resume_keep_shared_augment_and_patience(tmp_path):
     model = SimpleNamespace(ckpt_path=weights, train=train)
     functions = main_training_namespace("v8", run_dir)
     functions.update(
-        BATCH=4, IMGSZ=640, EPOCHS=150, SignaRTDETR=Mock(return_value=model),
+        BATCH=8, IMGSZ=640, EPOCHS=150, SignaRTDETR=Mock(return_value=model),
         track=sessions,
     )
 
@@ -460,7 +460,7 @@ def test_rtdetr_train_and_resume_keep_shared_augment_and_patience(tmp_path):
     functions["SignaRTDETR"].assert_called_once_with("rtdetr-l.pt")
     args = train.call_args.kwargs
     assert {key: args[key] for key in ULTRALYTICS_ARGS} == ULTRALYTICS_ARGS
-    assert (args["batch"], args["epochs"], args["patience"], args["seed"]) == (4, 150, 30, 0)
+    assert (args["batch"], args["epochs"], args["patience"], args["seed"]) == (8, 150, 30, 0)
     assert (args["amp"], args["deterministic"], args["rect"]) == (False, False, False)
     config = yaml.safe_load((run_dir / "config.yaml").read_text())
     assert config["preprocessing"] == "letterbox"
@@ -477,7 +477,7 @@ def test_rtdetr_train_and_resume_keep_shared_augment_and_patience(tmp_path):
     functions["train_run"](run_dir, "l", "resume")
 
     assert functions["SignaRTDETR"].call_args.args == (str(run_dir / "weights/last.pt"),)
-    train.assert_called_with(resume=True, batch=4)
+    train.assert_called_with(resume=True, batch=8)
     assert sessions.call_args.args[3] == {
         "best_epoch": 10, "best_fitness": 0.8, "epochs_without_improvement": 20,
     }
@@ -1035,6 +1035,34 @@ def test_yolov8_train_end_preserves_best_selection(tmp_path):
     meta = json.loads((tmp_path / "meta.json").read_text())
     assert meta["notebook_commit"] == "notebook-sha"
     assert meta["sessions"][0]["gpu_hours"] == 2
+
+
+def test_rtdetr_colab_records_epoch_time_and_peak_vram(tmp_path):
+    run_dir = tmp_path / "rtdetr-l-640-v1.1-main-s0"
+    run_dir.mkdir()
+    functions = load_main_notebook("v8")
+    functions.update(
+        IN_COLAB=True,
+        time=SimpleNamespace(monotonic=Mock(side_effect=[0, 480, 480, 900, 900])),
+        ultralytics=SimpleNamespace(__version__="8.3.203"),
+    )
+    functions["torch"].cuda = SimpleNamespace(max_memory_reserved=Mock(return_value=11 * 1024**3))
+    callbacks = {}
+    functions["track"](
+        SimpleNamespace(add_callback=callbacks.__setitem__), run_dir, {"runtime": "Colab"},
+    )
+    trainer = SimpleNamespace(
+        epoch=0, stop=False, fitness=0.6, best_fitness=0.6, metrics={}, plot_metrics=Mock(),
+    )
+    callbacks["on_model_save"](trainer)
+    trainer.epoch = 1
+    callbacks["on_model_save"](trainer)
+
+    (session,) = json.loads((run_dir / "meta.json").read_text())["sessions"]
+    assert session["epoch"] == 2 and session["minutes_per_epoch"] == 7
+    assert session["peak_reserved_vram_gib"] == 11
+    assert session["gpu_hours"] == 0.25
+    assert trainer.stop is False
 
 
 def test_qc_wrong_class_missing_low_conf_and_one_to_one(notebook_functions):
