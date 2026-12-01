@@ -76,3 +76,7 @@ Bản cache của `best.pt` nằm ở `~/signa-cache/yolov8n-640-v1.1-syn-main-s
 ```text
 622098385ecaff6b3e0018dcf68704abe9a543b573be7ec97a917cbc2d78d123
 ```
+
+## Ứng viên điện thoại
+
+[Xuất TFLite 640 FP16 và đối chiếu val trên Kaggle CPU](tflite-kaggle.md).
