@@ -137,12 +137,17 @@ def load_yolov8_main(imgsz, **extra):
 
 
 SETTINGS = {"IMGSZ", "SIZES", "MAIN_BATCH", "BATCH", "DATASET_VERSION"}
+MODEL_SETTINGS = {
+    "MODEL_FAMILY", "IS_RTDETR", "RTDETR_BATCH", "RTDETR_MAX_EPOCHS", "EPOCHS",
+    "ALLOW_BATCH_CHANGE",
+}
 
 
 def yolov8_settings(environ):
     """Chạy các dòng cấu hình đọc biến môi trường, kèm assert kiểm tra chúng."""
     notebook = json.loads((AI_ROOT / "notebooks" / "train_yolov8_main_v1.1.ipynb").read_text())
     nodes = []
+    setting_names = SETTINGS | MODEL_SETTINGS
     for cell in notebook["cells"]:
         if cell["cell_type"] != "code":
             continue
@@ -150,11 +155,16 @@ def yolov8_settings(environ):
             names = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
             assigned = isinstance(node, ast.Assign) and {
                 target.id for target in node.targets if isinstance(target, ast.Name)
-            } & SETTINGS
-            checked = isinstance(node, ast.Assert) and names & SETTINGS
+            } & setting_names
+            checked = isinstance(node, ast.Assert) and names & setting_names
+            checked = checked or (
+                isinstance(node, ast.If) and isinstance(node.test, ast.Name)
+                and node.test.id == "IS_RTDETR"
+                and any(isinstance(child, ast.Assert) for child in ast.walk(node))
+            )
             if assigned or checked:
                 nodes.append(node)
-    namespace = {"os": SimpleNamespace(environ=environ)}
+    namespace = {"os": SimpleNamespace(environ=environ), "SMOKE": False}
     exec(compile(ast.Module(body=nodes, type_ignores=[]), "settings", "exec"), namespace)
     return {name: namespace[name] for name in SETTINGS}
 
@@ -187,6 +197,9 @@ def test_yolov8_settings_from_environment():
         {"SIGNA_SIZES": "m"},
         {"SIGNA_DATASET_VERSION": "v1.2"},
         {"SIGNA_DATASET_VERSION": "v1.1-syn/"},
+        {"SIGNA_MODEL_FAMILY": "rtdetr", "SIGNA_IMGSZ": "960"},
+        {"SIGNA_MODEL_FAMILY": "rtdetr", "SIGNA_DATASET_VERSION": "v1.1-syn"},
+        {"SIGNA_MODEL_FAMILY": "rtdetr", "SIGNA_RTDETR_EPOCHS": "151"},
     ],
 )
 def test_yolov8_settings_reject_invalid(environ):
@@ -421,14 +434,69 @@ def test_yolov8_smaller_batch_is_noted():
     assert "16" in config["batch_note"] and "8" in config["batch_note"]
 
 
-@pytest.mark.parametrize("dataset_version", ["v1.1", "v1.1-syn"])
-def test_yolov8_meta_and_export_config_record_imgsz(tmp_path, dataset_version):
+def test_rtdetr_defaults_to_v11_and_batch_four():
+    assert yolov8_settings({"SIGNA_MODEL_FAMILY": "rtdetr"}) == {
+        "IMGSZ": 640, "SIZES": ["l"], "MAIN_BATCH": 16, "BATCH": 4,
+        "DATASET_VERSION": "v1.1",
+    }
+
+
+def test_rtdetr_train_and_resume_keep_shared_augment_and_patience(tmp_path):
+    run_dir = tmp_path / "rtdetr-l-640-v1.1-main-s0"
+    run_dir.mkdir()
+    weights = tmp_path / "rtdetr-l.pt"
+    weights.write_bytes(b"mock COCO weights")
+    sessions = Mock(return_value={})
+    train = Mock()
+    model = SimpleNamespace(ckpt_path=weights, train=train)
+    functions = main_training_namespace("v8", run_dir)
+    functions.update(
+        BATCH=4, IMGSZ=640, EPOCHS=150, SignaRTDETR=Mock(return_value=model),
+        track=sessions,
+    )
+
+    functions["train_run"](run_dir, "l", "new")
+
+    functions["SignaRTDETR"].assert_called_once_with("rtdetr-l.pt")
+    args = train.call_args.kwargs
+    assert {key: args[key] for key in ULTRALYTICS_ARGS} == ULTRALYTICS_ARGS
+    assert (args["batch"], args["epochs"], args["patience"], args["seed"]) == (4, 150, 30, 0)
+    assert (args["amp"], args["deterministic"], args["rect"]) == (False, False, False)
+    config = yaml.safe_load((run_dir / "config.yaml").read_text())
+    assert config["preprocessing"] == "letterbox"
+    assert "16" in config["batch_note"]
+    assert sessions.call_args.args[4] == file_sha256(weights)
+
+    saved_stopper = StopperProbe(30)
+    saved_stopper(10, 0.8)
+    save_stop_state(run_dir, saved_stopper, 29, epoch_offset=1)
+    model.ckpt = {
+        "epoch": 29,
+        "train_args": {**args, "fraction": 1.0},
+    }
+    functions["train_run"](run_dir, "l", "resume")
+
+    assert functions["SignaRTDETR"].call_args.args == (str(run_dir / "weights/last.pt"),)
+    train.assert_called_with(resume=True, batch=4)
+    assert sessions.call_args.args[3] == {
+        "best_epoch": 10, "best_fitness": 0.8, "epochs_without_improvement": 20,
+    }
+    model.ckpt["train_args"]["epochs"] = 80
+    with pytest.raises(ValueError, match="epochs"):
+        functions["train_run"](run_dir, "l", "resume")
+
+
+@pytest.mark.parametrize(
+    ("dataset_version", "imgsz", "size"),
+    [("v1.1", 960, "s"), ("v1.1-syn", 960, "s"), ("v1.1", 640, "l")],
+)
+def test_ultralytics_meta_and_export_config_record_imgsz(tmp_path, dataset_version, imgsz, size):
     def fake_evaluate(*args):
         out = Path(args[args.index("--out") + 1])
         out.write_text(json.dumps({"label_map_version": 1, "map_50": 0.5}))
 
     functions = load_yolov8_main(
-        960,
+        imgsz,
         DATASET_VERSION=dataset_version,
         hashlib=hashlib,
         sh=Mock(side_effect=fake_evaluate),
@@ -443,12 +511,20 @@ def test_yolov8_meta_and_export_config_record_imgsz(tmp_path, dataset_version):
     best = tmp_path / "best.pt"
     best.write_bytes(b"weights")
 
-    functions["write_predictions_and_evaluate"](tmp_path, best, lambda truth: [])
+    functions["write_predictions_and_evaluate"](tmp_path, best, lambda truth: [], size=size)
 
     meta = json.loads((tmp_path / "meta.json").read_text())
-    assert meta["imgsz"] == 960 and meta["dataset_version"] == dataset_version
+    assert meta["imgsz"] == imgsz and meta["dataset_version"] == dataset_version
     export = json.loads((tmp_path / "evaluation" / "export-config.json").read_text())
-    assert export["imgsz"] == 960 and export["datasetVersion"] == dataset_version
+    assert export["imgsz"] == imgsz and export["datasetVersion"] == dataset_version
+    assert export["conf"] == 0.001 and export["max_det"] == 300
+    if size == "l":
+        assert export["preprocessing"] == "letterbox" and export["nms"] is False
+        assert "iou" not in export
+    else:
+        assert export["iou"] == 0.7
+    assert "--pred" in functions["sh"].call_args.args
+    assert "signa_ai.evaluate" in functions["sh"].call_args.args
     assert export["weights_sha256"] == hashlib.sha256(b"weights").hexdigest()
     metrics = json.loads((tmp_path / "metrics.json").read_text())
     assert metrics == {"dataset_version": dataset_version, "label_map_version": 1, "map_50": 0.5}

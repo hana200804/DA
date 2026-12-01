@@ -12,6 +12,7 @@ RUNS = {
     "syn": ("n", 640, "v1.1-syn"),
     "960": ("s", 960, "v1.1"),
     "960-syn": ("s", 960, "v1.1-syn"),
+    "rtdetr-l": ("l", 640, "v1.1"),
 }
 
 
@@ -25,8 +26,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="Thư mục gửi bằng kaggle kernels push")
     parser.add_argument("dataset", type=dataset_ref, help="Slug dataset huấn luyện private")
-    parser.add_argument("--run", choices=RUNS, default="syn", help="Cấu hình AI-07")
-    parser.add_argument("--batch", type=int, default=16, help="Batch khi giảm VRAM cho lượt 960")
+    parser.add_argument("--run", choices=RUNS, default="syn", help="Cấu hình AI-07 hoặc RT-DETR-L")
+    parser.add_argument("--batch", type=int, help="Batch (mặc định RT-DETR-L 4, YOLOv8 16)")
+    parser.add_argument("--epochs", type=int, help="Trần epoch RT-DETR-L (mặc định 150)")
     parser.add_argument(
         "--resume-dataset", type=dataset_ref, help="Slug dataset checkpoint private"
     )
@@ -35,12 +37,17 @@ def main():
     parser.add_argument("--timeout", type=int, default=43200, help="Số giây phiên Kaggle")
     args = parser.parse_args()
     size, imgsz, dataset_version = RUNS[args.run]
+    is_rtdetr = args.run == "rtdetr-l"
+    max_batch = 4 if is_rtdetr else 16
+    batch = args.batch if args.batch is not None else max_batch
+    if args.epochs is not None and (not is_rtdetr or not 1 <= args.epochs <= 150):
+        parser.error("--epochs chỉ dùng với rtdetr-l và phải từ 1 đến 150.")
     if not 3600 <= args.timeout <= 43200:
         parser.error("--timeout phải từ 3600 đến 43200 giây.")
-    if dataset_version == "v1.1-syn" and args.batch != 16:
+    if dataset_version == "v1.1-syn" and batch != 16:
         parser.error("Lượt dùng v1.1-syn giữ batch 16.")
-    if not 1 <= args.batch <= 16:
-        parser.error("--batch phải từ 1 đến 16.")
+    if not 1 <= batch <= max_batch:
+        parser.error(f"--batch phải từ 1 đến {max_batch}.")
     if args.allow_batch_change and (args.run != "960" or not args.resume_dataset):
         parser.error("--allow-batch-change chỉ dùng khi gắn checkpoint cho lượt 960.")
 
@@ -56,10 +63,12 @@ def main():
         "SIGNA_DATASET_VERSION": dataset_version,
         "SIGNA_SIZES": size,
         "SIGNA_IMGSZ": str(imgsz),
-        "SIGNA_BATCH": str(args.batch),
+        "SIGNA_BATCH": str(batch),
         "SIGNA_ALLOW_BATCH_CHANGE": str(int(args.allow_batch_change)),
         "SIGNA_KAGGLE_TIMEOUT": str(args.timeout),
     }
+    if is_rtdetr:
+        settings.update(SIGNA_MODEL_FAMILY="rtdetr", SIGNA_RTDETR_EPOCHS=str(args.epochs or 150))
     if args.resume_dataset:
         settings["SIGNA_KAGGLE_RESUME_DATASET"] = args.resume_dataset
     source = ["import os\n"]
@@ -73,10 +82,12 @@ def main():
     })
     owner = args.dataset.split("/")[0]
     dataset_label = dataset_version.replace(".", "-")
-    kernel = f"yolov8{size}-{imgsz}-{dataset_label}-main-s0"
+    model = "rtdetr-l" if is_rtdetr else f"yolov8{size}"
+    title = "RT-DETR-L" if is_rtdetr else f"YOLOv8{size}"
+    kernel = f"{model}-{imgsz}-{dataset_label}-main-s0"
     metadata = {
         "id": f"{owner}/{kernel}",
-        "title": f"YOLOv8{size} {imgsz} {dataset_label.replace('-syn', ' syn')} main s0",
+        "title": f"{title} {imgsz} {dataset_label.replace('-syn', ' syn')} main s0",
         "code_file": NOTEBOOK.name,
         "language": "python",
         "kernel_type": "notebook",
