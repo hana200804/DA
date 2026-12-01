@@ -109,8 +109,9 @@ def test_read_group_accepts_three_groups_and_rejects_others(nb):
 
 def test_groups_cover_five_main_runs_once():
     runs = [run for group in CONSTANTS["GROUPS"].values() for run in group["runs"]]
-    assert set(runs) | {CONSTANTS["RUN_960"]} == set(CONSTANTS["LOCKED"])
-    assert CONSTANTS["RUN_960"] not in runs
+    kaggle_runs = set(CONSTANTS["KAGGLE_RUNS"])
+    assert set(runs) | kaggle_runs == set(CONSTANTS["LOCKED"])
+    assert kaggle_runs.isdisjoint(runs)
     assert len(runs) == len(set(runs)) == 5
     detr = CONSTANTS["GROUPS"]["detr"]["packages"]
     assert f"transformers=={CONSTANTS['TRANSFORMERS_VERSION']}" in detr
@@ -141,7 +142,7 @@ def test_locked_config_matches_selection_doc_and_val_metrics():
         assert metrics["operating_point"]["threshold"] == spec["threshold"]
         card = json.loads((AI_ROOT / f"experiments/{run}/model_card.json").read_text())
         assert card["weightsSha256"] == spec["weights_sha256"]
-        standalone_weights = run.startswith("detr") or run == CONSTANTS["RUN_960"]
+        standalone_weights = run.startswith("detr") or run in CONSTANTS["KAGGLE_RUNS"]
         assert spec["weights"] == ("best.pt" if standalone_weights else "weights/best.pt")
         assert spec["imgsz"] == card["inputSize"]
 
@@ -169,7 +170,7 @@ def test_val_gt_sha_matches_tflite_model_cards():
 def test_test_gt_sha_matches_published_runs():
     for run in CONSTANTS["LOCKED"]:
         config = AI_ROOT / "experiments" / run / "evaluation/test-config.json"
-        if run == CONSTANTS["RUN_960"] and not config.exists():
+        if run in CONSTANTS["KAGGLE_RUNS"] and not config.exists():
             continue  # Lượt chấm Kaggle chưa trả output.
         assert json.loads(config.read_text())["test_gt_sha256"] == CONSTANTS["TEST_GT_SHA256"]
 
@@ -295,7 +296,7 @@ def gate_namespace(nb, tmp_path, delta, run=RUN):
     """process() với mô hình, CLI chấm và đo thời gian giả; ghi lại thứ tự gọi."""
     reference = json.loads((AI_ROOT / f"experiments/{run}/metrics.json").read_text())
     calls = []
-    weights_root = tmp_path / "kaggle-input" if run == nb["RUN_960"] else (
+    weights_root = tmp_path / "kaggle-input" if run in nb["KAGGLE_RUNS"] else (
         tmp_path / "experiments" / run
     )
     weights = weights_root / nb["LOCKED"][run]["weights"]
@@ -404,15 +405,18 @@ def test_process_resumes_latency_after_verified_test(nb, tmp_path):
     assert nb["latency_done"](evaluation, nb["test_identity"](RUN))
 
 
-def test_kaggle_960_scores_once_at_locked_threshold_without_latency(nb, tmp_path):
-    run = nb["RUN_960"]
+@pytest.mark.parametrize(("run", "threshold"), [
+    ("yolov8s-960-v1.1-main-s0", 0.37945878505706787),
+    ("yolov8s-960-v1.1-syn-main-s0", 0.31058818101882935),
+])
+def test_kaggle_960_scores_once_at_locked_threshold_without_latency(nb, tmp_path, run, threshold):
     calls, evaluation = gate_namespace(nb, tmp_path, delta=0, run=run)
     nb["process"](run)
     assert calls == [
         ("predict", "val"),
         ("evaluate", "metrics-val-repro.json", None),
         ("predict", "test"),
-        ("evaluate", "metrics-test.json", 0.37945878505706787),
+        ("evaluate", "metrics-test.json", threshold),
     ]
     config = json.loads((evaluation / "test-config.json").read_text())
     assert config["export"] == {"conf": 0.001, "imgsz": 960, "iou": 0.7, "max_det": 300}
@@ -421,6 +425,16 @@ def test_kaggle_960_scores_once_at_locked_threshold_without_latency(nb, tmp_path
     calls.clear()
     nb["process"](run)
     assert calls == []
+
+
+def test_kaggle_run_selects_the_matching_private_weights(nb):
+    read_kaggle_run = nb["read_kaggle_run"]
+    assert read_kaggle_run({}) == nb["RUN_960"]
+    syn = "yolov8s-960-v1.1-syn-main-s0"
+    assert read_kaggle_run({"SIGNA_KAGGLE_TEST_RUN": syn}) == syn
+    assert nb["KAGGLE_RUNS"][syn] == "nguynvnhna/signa-yolov8s-960-syn-test-weights"
+    with pytest.raises(ValueError, match="SIGNA_KAGGLE_TEST_RUN"):
+        read_kaggle_run({"SIGNA_KAGGLE_TEST_RUN": RUN})
 
 
 @pytest.mark.parametrize("with_latency", [False, True])

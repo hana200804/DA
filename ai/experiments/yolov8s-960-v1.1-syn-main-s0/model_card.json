@@ -1,0 +1,79 @@
+{
+  "modelName": "yolov8",
+  "modelVersion": "yolov8s-v1.2",
+  "status": "candidate",
+  "description": "Mô hình nhận diện biển báo giao thông theo mã của Signa.",
+  "datasetVersion": "v1.1-syn",
+  "labelMapVersion": 1,
+  "repoCommit": "143185559a2f33a2cf6680158da2bdb7db85838e",
+  "trainingConfig": {
+    "dataset_version": "v1.1-syn",
+    "label_map_version": 1,
+    "data": "/content/signa-data.yaml",
+    "epochs": 200,
+    "imgsz": 960,
+    "batch": 16,
+    "device": 0,
+    "patience": 30,
+    "seed": 0,
+    "deterministic": true,
+    "workers": 2,
+    "cache": false,
+    "project": "/content/drive/MyDrive/Signa/experiments",
+    "name": "yolov8s-960-v1.1-syn-main-s0",
+    "exist_ok": true,
+    "val": true,
+    "plots": true,
+    "amp": true,
+    "fliplr": 0.0,
+    "flipud": 0.0,
+    "hsv_h": 0.0,
+    "hsv_s": 0.0,
+    "hsv_v": 0.0,
+    "degrees": 10.0,
+    "translate": 0.1,
+    "scale": 0.5,
+    "shear": 0.0,
+    "perspective": 0.0,
+    "mosaic": 0.0,
+    "mixup": 0.0,
+    "cutmix": 0.0,
+    "copy_paste": 0.0
+  },
+  "augmentation": "signa_ai.augment (configs/augment.md)",
+  "selection": {
+    "split": "val",
+    "metric": "mAP@0.5:0.95",
+    "epoch": 114
+  },
+  "val": {
+    "map_50": 0.87372288606603,
+    "map_50_95": 0.7201821661727802,
+    "ap_by_size": {
+      "small": 0.5372205966982224,
+      "medium": 0.7375746198197881,
+      "large": 0.7935246803071845
+    },
+    "prohibitory_recall": 0.8775226165622826
+  },
+  "test": null,
+  "field": null,
+  "inputSize": 960,
+  "weightsSha256": "0c112880f3ee2f90d645d129b9c80e53af93479f61f2ea57f77a1b8459b41f89",
+  "sizeMb": null,
+  "cpuMsPerImage": null,
+  "gpuMsPerImage": null,
+  "serverLatencyP95Ms": null,
+  "deviceFps": null,
+  "operating_point": {
+    "threshold": 0.31058818101882935,
+    "precision": 0.8835538752362949,
+    "recall": 0.870391061452514,
+    "f1": 0.8769230769230769
+  },
+  "limitations": [
+    "Lượt so sánh chính dùng một seed.",
+    "Chưa đo trên tập test và tập thực địa.",
+    "Chưa đo thời gian xử lý đầu cuối trên server tham chiếu."
+  ]
+}

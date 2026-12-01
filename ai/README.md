@@ -326,6 +326,11 @@ với 11,82 giờ GPU T4. Phiên bản 1 bị hủy trước khi có GPU. Phiên
 124, rồi phiên bản 3 tiếp tục từ dataset checkpoint. Trên val, AP box nhỏ đạt 56,15%,
 tăng 5,00 điểm phần trăm so với lượt 640. [Bảng đối chiếu và hồ sơ AI-07](experiments/yolov8s-960-v1.1-main-s0/README.md)
 
+Lượt `yolov8s-960-v1.1-syn-main-s0` chạy hai phiên Kaggle T4 và một phiên Colab A100,
+dừng ở epoch 144 và chọn epoch 114. Lượt này là ứng viên server theo val với mAP@0.5
+87,37% và recall biển cấm 87,75%. [Đối chiếu 960/960-syn](experiments/yolov8s-960-v1.1-syn-main-s0/README.md),
+[Cấu hình test](experiments/model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
+
 1. Tạo dataset Kaggle **Private** từ `signa-v1.1.zip` của v1.1. SHA-256 của ZIP đã đối chiếu
    là `60f4564aed84aa128953307901109a8898f44c37e96916939c50e4a52dfb53a3`. Trước khi tải, đối chiếu
    ảnh với [manifest v1.1](data/manifests/v1.1.csv) và GT val, test với

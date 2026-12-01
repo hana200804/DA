@@ -1,6 +1,6 @@
 # Đánh giá test v1.1 của các checkpoint PyTorch
 
-Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Bảng đối chiếu năm checkpoint lượt chính 640 với ứng viên server YOLOv8s 960. Cả sáu lượt dùng seed 0. COCO AP dùng dự đoán xuất từ confidence 0,001. Precision, recall và recall nhóm biển cấm dùng IoU ghép box ≥ 0,5 và ngưỡng vận hành đã chốt trên val. Recall biển cấm gồm biển tốc độ theo danh mục v1. [Cấu hình khóa trước khi chấm](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
+Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Bảng đối chiếu năm checkpoint lượt chính 640 với YOLOv8s 960 gốc. Cả sáu lượt dùng seed 0. COCO AP dùng dự đoán xuất từ confidence 0,001. Precision, recall và recall nhóm biển cấm dùng IoU ghép box ≥ 0,5 và ngưỡng vận hành đã chốt trên val. Recall biển cấm gồm biển tốc độ theo danh mục v1. [Cấu hình khóa trước khi chấm](model-selection-v1.1.md#chốt-cấu-hình-trước-khi-đo-test)
 
 | Mô hình | mAP@0.5 | mAP@0.5:0.95 | AP nhỏ | Precision | Recall | Recall biển cấm |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -11,7 +11,7 @@ Tập test VN82 v1.1 có **1.700 ảnh và 2.664 box**. Bảng đối chiếu n�
 | [DETR-R50 640](detr-r50-640-v1.1-main-s0/evaluation/) | 73,65% | 55,81% | 39,63% | 83,97% | 72,97% | 73,86% |
 | [YOLOv8s 960](yolov8s-960-v1.1-main-s0/evaluation/) | **84,86%** | **69,93%** | **56,63%** | 90,08% | 86,56% | **86,79%** |
 
-**YOLOv8s 960 chưa đạt NFR-05 cho server.** Test mAP@0.5 đạt 84,86%, thiếu 0,14 điểm phần trăm so với mốc 85%. Recall biển cấm trên test đạt 86,79% ở ngưỡng đã khóa. [Bảng số liệu CSV](test-v1.1.csv), [NFR-05](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
+**YOLOv8s 960 gốc chưa đạt NFR-05 cho server.** Test mAP@0.5 đạt 84,86%, thiếu 0,14 điểm phần trăm so với mốc 85%. Recall biển cấm trên test đạt 86,79% ở ngưỡng đã khóa. Ứng viên 960-syn được chọn sau đó dựa trên val và đang chờ kết quả test riêng. [Bảng số liệu CSV](test-v1.1.csv), [NFR-05](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng), [Quyết định chọn 960-syn](model-selection-v1.1.md#server-fr-02)
 
 `metrics-test.json` của mỗi lượt có AP theo kích thước, theo lớp và ma trận nhầm lẫn. Manifest VN82 v1.1 thiếu thẻ ngày, đêm và mưa nên các trường AP theo điều kiện là `null`. Bộ thực địa còn thiếu video, GPS đồng bộ và nhãn chuẩn theo tuyến. TFLite và chuỗi camera trên điện thoại có phép đo riêng.
 

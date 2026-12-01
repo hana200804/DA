@@ -2,9 +2,9 @@
 
 ## Server (FR-02)
 
-Nhóm chọn **YOLOv8s 960** làm ứng viên server dựa trên val v1.1. So với lượt 640, AP box nhỏ tăng **5,00 điểm phần trăm** lên 56,15%, mAP@0.5 đạt **86,43%** và mAP@0.5:0.95 đạt **71,17%**. Recall biển cấm đạt **86,78%** ở ngưỡng F1 tối đa. Hai lượt dùng một seed và khác môi trường huấn luyện. Có thể cập nhật quyết định khi có hồ sơ mới. [Hồ sơ đối chiếu 640/960](yolov8s-960-v1.1-main-s0/README.md), [Thẻ ứng viên](yolov8s-960-v1.1-main-s0/model_card.json)
+Chọn **YOLOv8s 960-syn** làm ứng viên server dựa trên val v1.1. Quy tắc thay checkpoint 960 gốc yêu cầu mAP@0.5 cao hơn và recall biển cấm giảm tối đa 1 điểm phần trăm. 960-syn đạt mAP@0.5 **87,37%** (+0,94 điểm), mAP@0.5:0.95 **72,02%** (+0,84 điểm) và recall biển cấm **87,75%** (+0,97 điểm), với AP box nhỏ **53,72%** (−2,42 điểm). Mỗi lượt dùng một seed và môi trường huấn luyện khác nhau. [Hồ sơ đối chiếu 960/960-syn](yolov8s-960-v1.1-syn-main-s0/README.md), [Thẻ ứng viên](yolov8s-960-v1.1-syn-main-s0/model_card.json)
 
-Trên RTX 3050, phép đo val giữ nguyên checkpoint 640 ghi 46,64 giây ở ảnh 960 và 26,08 giây ở ảnh 640 cho vòng suy luận và gom dự đoán, chậm khoảng **1,8 lần**. Đây là số tham khảo cho chi phí đổi kích thước ảnh. Cần đo lại **NFR-02** qua backend với checkpoint 960 ở tải thiết kế trên server tham chiếu (p95 ≤ 1 giây cho YOLO). [Phép đo cùng checkpoint](yolov8s-960-v1.1-main-s0/README.md#kết-quả-suy-luận-trên-val-với-cùng-checkpoint-640), [NFR-02 và Q7](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
+Trên RTX 3050, phép đo val giữ nguyên checkpoint 640 ghi 46,64 giây ở ảnh 960 và 26,08 giây ở ảnh 640 cho vòng suy luận và gom dự đoán, chậm khoảng **1,8 lần**. Đây là số tham khảo cho chi phí đổi kích thước ảnh. Cần đo **NFR-02** qua backend với checkpoint 960-syn ở tải thiết kế trên server tham chiếu (p95 ≤ 1 giây cho YOLO). [Phép đo cùng checkpoint](yolov8s-960-v1.1-main-s0/README.md#kết-quả-suy-luận-trên-val-với-cùng-checkpoint-640), [NFR-02 và Q7](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 ## Điện thoại (FR-03)
 
@@ -46,10 +46,10 @@ Với YOLOv8n 640 FP16, precision toàn bộ mã giảm từ 86,67% xuống 71,9
 
 | Vai trò | mAP@0.5 val | Mục tiêu trên test | Chênh lệch val so với mốc |
 | --- | --- | --- | --- |
-| Server · YOLOv8s 960 | 86,43% | ≥ 85,00% | +1,43 điểm phần trăm |
+| Server · YOLOv8s 960-syn | 87,37% | ≥ 85,00% | +2,37 điểm phần trăm |
 | Điện thoại · YOLOv8n 640 FP16 | 81,50% | ≥ 80,00% | +1,50 điểm phần trăm |
 
-YOLOv8s 960 có test mAP@0.5 **84,86%**, thiếu **0,14 điểm phần trăm** so với NFR-05 cho server. Recall biển cấm đạt **86,79%** tại ngưỡng đã khóa. [Hồ sơ test](test-v1.1.md)
+YOLOv8s 960-syn chưa có kết quả test để đối chiếu NFR-05. Checkpoint 960 gốc có test mAP@0.5 **84,86%** và recall biển cấm **86,79%** tại ngưỡng của lượt đó. [Hồ sơ test 960 gốc](test-v1.1.md#chấm-yolov8s-960-trên-kaggle)
 
 YOLOv8n TFLite 640 FP16 có test mAP@0.5 **78,91%**, thiếu **1,09 điểm phần trăm** so với NFR-05. Recall biển cấm là **85,80%** trên ảnh test trước tracker, đạt mốc NFR-06 khi kiểm tra trên ảnh test tại ngưỡng đã khóa. Còn chờ đo FPS để chốt cấu hình và đo với tracker trên video thực địa để nghiệm thu NFR-06. [Kết quả TFLite](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md), [Đặc tả NFR-05 và NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
@@ -64,13 +64,15 @@ Các cấu hình dưới đây lưu quyết định trước khi đo test. Các 
 | [YOLOv8n](yolov8n-640-v1.1-main-s0/model_card.json) | 640 | 0,43184080719947815 | `5cb3927b7e740ac944b09a569c4dc5547553cec8a5cdae635d8148a456f82a03` |
 | [YOLOv8s](yolov8s-640-v1.1-main-s0/model_card.json) | 640 | 0,5279324054718018 | `49012dc0aa68865114f3a09545cab371978e5a52567cced52ebb050f49bf219d` |
 | [YOLOv8s 960](yolov8s-960-v1.1-main-s0/model_card.json) | 960 | 0,37945878505706787 | `3cc5685495ac17a7c093771cf43726a277d5d2e04868e02f7478c88f87fc8f3d` |
+| [YOLOv8s 960-syn](yolov8s-960-v1.1-syn-main-s0/model_card.json) | 960 | 0,31058818101882935 | `0c112880f3ee2f90d645d129b9c80e53af93479f61f2ea57f77a1b8459b41f89` |
 | [DETR-R50](detr-r50-640-v1.1-main-s0/model_card.json) | 640 | 0,706530917812261 | `d0f90fc5d92fa406ea2e4d96003c4714e075ca30b41f48febd3f68e57a50a179` |
 | YOLOv8n TFLite FP16 | 640 | 0,04258768633008003 | `5cb3927b7e740ac944b09a569c4dc5547553cec8a5cdae635d8148a456f82a03` |
 
-SHA-256 trọng số nguồn lấy từ `My Drive/Signa/experiments/<lượt>/evaluation/export-config.json`. File điện thoại là `model.tflite` có SHA-256 `0af0fcaef4eefd4899c2ec85bd833bec8aa3f586b04f18acb63728dc074df159`, theo `My Drive/Signa/exports/yolov8n-640-v1.1-main-s0/640-fp16/export-meta.json`. Dùng ngưỡng 0,001 khi xuất COCO để tính AP. Dùng ngưỡng vận hành trong bảng khi tính precision, recall và lỗi tại điểm vận hành.
+SHA-256 trọng số nguồn lấy từ `evaluation/export-config.json` của từng lượt. File điện thoại là `model.tflite` có SHA-256 `0af0fcaef4eefd4899c2ec85bd833bec8aa3f586b04f18acb63728dc074df159`, theo `My Drive/Signa/exports/yolov8n-640-v1.1-main-s0/640-fp16/export-meta.json`. Dùng ngưỡng 0,001 khi xuất COCO để tính AP. Dùng ngưỡng vận hành trong bảng khi tính precision, recall và lỗi tại điểm vận hành.
 
 ## Việc còn mở
 
 - Chốt thiết bị và server tham chiếu (Q7), đo FPS thiết bị (NFR-01) và p95 đầu cuối trên server demo (NFR-02).
+- Chấm test v1.1 cho YOLOv8s 960-syn tại ngưỡng đã khóa và đối chiếu NFR-05.
 - Tập thực địa cho AI-03 còn thiếu video, GPS đồng bộ và nhãn chuẩn.
 - Mỗi lượt chính chỉ dùng một seed. Chưa có độ lệch giữa các seed. [Hồ sơ huấn luyện](main-v1.1.md)

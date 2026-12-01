@@ -1,0 +1,12 @@
+{
+  "142": {
+    "best_fitness": 0.76036,
+    "best_epoch": 114,
+    "epochs_without_improvement": 29
+  },
+  "143": {
+    "best_fitness": 0.76036,
+    "best_epoch": 114,
+    "epochs_without_improvement": 30
+  }
+}

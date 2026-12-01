@@ -1,0 +1,16 @@
+{
+  "origin": "MyDrive/Signa/experiments/yolov8s-960-v1.1-syn-main-s0/",
+  "local_archive": "out960syn.zip",
+  "local_archive_sha256": "c4bc22b2a91f87aec8a7a87c9473f0f26a3c2328ec045c89e7538d55f4fbcd69",
+  "weights": "weights/best.pt",
+  "weights_sha256": "0c112880f3ee2f90d645d129b9c80e53af93479f61f2ea57f77a1b8459b41f89",
+  "ground_truth_val_sha256": "e3ccd276014eadd148030941675efeaf06db1c1ad8deddcd80747d40ec8b08e2",
+  "manifest_sha256": "2b68f6468617048d9f7e94dc9e9e9cc4ae8d5c6c41050f91918ff75ac8e66eba",
+  "label_map_sha256": "4e1f2693711693566ea6374e1eff9078fefa7521cde0ef3a10db837d30dd1586",
+  "archives_sha256": {
+    "predictions-val.json.gz": {
+      "original_sha256": "d47f3b9f630567e3a657eb482d7571704da2443a2598d6087b2a8776d3833853",
+      "gzip_sha256": "14c29a04f402576127228925873437048f195d5dc369c3ef134bb5463aeba031"
+    }
+  }
+}
