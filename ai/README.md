@@ -510,6 +510,31 @@ thực thi và 0 epoch. Nhóm tiếp tục lượt v1.1-syn đang chạy trên C
 
 [kaggle-p100]: https://www.kaggle.com/product-announcements/735239
 
+### Chạy tiếp lượt Kaggle trên Colab
+
+1. Tải ZIP checkpoint của nhóm lên thư mục gốc My Drive với tên
+   `yolov8s-960-v1.1-syn-main-s0.zip`. Giữ thư mục `yolov8s-960-v1.1-syn-main-s0/`
+   ở gốc ZIP. Đặt bộ dữ liệu `signa-v1.1-syn.zip` ở cùng vị trí trên My Drive.
+2. Mở [notebook YOLOv8](notebooks/train_yolov8_main_v1.1.ipynb) trên Colab, chọn **L4 GPU**
+   hoặc **A100 GPU**, rồi thêm một ô mã trước ô cài đặt. Thay `<SHA>` bằng SHA trên liên kết
+   cố định của notebook và chạy ô sau.
+
+   ```text
+   %env SIGNA_NOTEBOOK_COMMIT=<SHA>
+   %env SIGNA_IMGSZ=960
+   %env SIGNA_SIZES=s
+   %env SIGNA_DATASET_VERSION=v1.1-syn
+   ```
+
+3. Giữ batch 16 và chọn **Runtime → Run all**. Nếu ZIP checkpoint có tên hoặc vị trí khác,
+   thêm `%env SIGNA_COLAB_RESUME_ZIP=/content/drive/MyDrive/<tên-hoặc-đường-dẫn>.zip`
+   vào ô mã trên. Notebook ưu tiên `last.pt` đã có trong
+   `My Drive/Signa/experiments/yolov8s-960-v1.1-syn-main-s0/`. Khi mất phiên, dùng lại ô
+   mã này để tiếp tục từ checkpoint gần nhất.
+
+Nếu thư mục lượt đã có tệp nhưng thiếu `last.pt`, notebook giữ các tệp đó trong thư mục
+cùng cấp có hậu tố `-before-restore-…` trước khi đặt bộ checkpoint vào vị trí của lượt.
+
 ## Chấm test và đo thời gian · v1.1
 
 [`predict_test_v1.1.ipynb`](notebooks/predict_test_v1.1.ipynb) chấm test 5 lượt chính theo

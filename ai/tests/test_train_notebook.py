@@ -9,7 +9,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 from platform import python_version
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from zipfile import ZipFile
@@ -256,15 +256,33 @@ def test_kaggle_dataset_mounts(tmp_path, layout, version):
     assert (root / "manifest.csv").read_text() == "manifest"
 
 
-@pytest.mark.parametrize("layout", ["extracted", "zip", "missing-stopper"])
-def test_kaggle_copies_resume_bundle_atomically(tmp_path, layout):
+@pytest.mark.parametrize(
+    ("runtime", "layout"),
+    [
+        ("Kaggle", "extracted"),
+        ("Kaggle", "zip"),
+        ("Kaggle", "missing-stopper"),
+        ("Colab", "zip"),
+        ("Colab", "custom-zip"),
+        ("Colab", "partial-run"),
+        ("Colab", "missing-stopper"),
+        ("Colab", "wrong-root"),
+        ("Colab", "wrong-name"),
+        ("Colab", "wrong-version"),
+    ],
+)
+def test_runtime_copies_resume_bundle_atomically(tmp_path, runtime, layout):
     run_name = "yolov8n-640-v1.1-syn-main-s0"
     input_root, working = tmp_path / "input", tmp_path / "working"
-    mount = input_root / "datasets/owner/checkpoint"
+    mount = input_root / "datasets/owner/checkpoint" if runtime == "Kaggle" else input_root
     source = mount / run_name
     mount.mkdir(parents=True)
-    working.mkdir()
+    if runtime == "Kaggle":
+        working.mkdir()
     run_dir = working / run_name
+    if layout == "partial-run":
+        run_dir.mkdir(parents=True)
+        (run_dir / "results.csv").write_text("lượt lỗi trước đó")
     files = {
         "config.yaml": f"name: {run_name}\ndataset_version: v1.1-syn\n",
         "meta.json": "{}",
@@ -274,10 +292,16 @@ def test_kaggle_copies_resume_bundle_atomically(tmp_path, layout):
     }
     if layout != "missing-stopper":
         files["early-stopping.json"] = "{}"
-    if layout == "zip":
-        with ZipFile(mount / f"{run_name}.zip", "w") as archive:
+    if layout == "wrong-name":
+        files["config.yaml"] = files["config.yaml"].replace(run_name, "other-run")
+    if layout == "wrong-version":
+        files["config.yaml"] = files["config.yaml"].replace("v1.1-syn\n", "v1.1\n")
+    custom_zip = mount / "custom.zip" if layout == "custom-zip" else None
+    if runtime == "Colab" or layout == "zip":
+        zip_root = "other-run" if layout == "wrong-root" else run_name
+        with ZipFile(custom_zip or mount / f"{run_name}.zip", "w") as archive:
             for name, content in files.items():
-                archive.writestr(f"{run_name}/{name}", content)
+                archive.writestr(f"{zip_root}/{name}", content)
     else:
         for name, content in files.items():
             path = source / name
@@ -286,20 +310,33 @@ def test_kaggle_copies_resume_bundle_atomically(tmp_path, layout):
     functions = load_main_notebook("v8")
     functions.update(
         DATASET_VERSION="v1.1-syn", TemporaryDirectory=TemporaryDirectory,
-        shutil=shutil, ZipFile=ZipFile, relative_path=relative_path,
+        mkdtemp=mkdtemp, shutil=shutil, ZipFile=ZipFile, relative_path=relative_path,
     )
-    restore = functions["restore_kaggle_run"]
+    if runtime == "Kaggle":
+        restore = functions["restore_kaggle_run"]
+        restore_args = (input_root, run_dir, "owner/checkpoint")
+    else:
+        restore = functions["restore_colab_run"]
+        restore_args = (input_root, run_dir, str(custom_zip) if custom_zip else None)
     if layout == "missing-stopper":
         with pytest.raises(FileNotFoundError, match="early-stopping.json"):
-            restore(input_root, run_dir)
+            restore(*restore_args)
+        assert not list(working.iterdir())
+        return
+    if layout.startswith("wrong-"):
+        with pytest.raises(ValueError, match="sai thư mục gốc|không thuộc lượt"):
+            restore(*restore_args)
         assert not list(working.iterdir())
         return
 
-    restore(input_root, run_dir, "owner/checkpoint")
+    restore(*restore_args)
     for name, content in files.items():
         assert (run_dir / name).read_text() == content
+    if layout == "partial-run":
+        backup, = working.glob(f"{run_name}-before-restore-*")
+        assert (backup / run_name / "results.csv").read_text() == "lượt lỗi trước đó"
     (run_dir / "results.csv").write_text("progress")
-    restore(input_root, run_dir)
+    restore(*restore_args)
     assert (run_dir / "results.csv").read_text() == "progress"
 
 
@@ -313,6 +350,16 @@ def test_kaggle_explicit_resume_fails_when_requested_bundle_is_missing(tmp_path)
     restore = load_main_notebook("v8")["restore_kaggle_run"]
     with pytest.raises(FileNotFoundError, match="owner/checkpoint"):
         restore(input_root, run_dir, "owner/checkpoint")
+    assert not run_dir.exists()
+
+
+def test_colab_missing_zip_requires_explicit_path_to_exist(tmp_path):
+    drive = tmp_path / "MyDrive"
+    run_dir = drive / "Signa/experiments/run"
+    restore = load_main_notebook("v8")["restore_colab_run"]
+    restore(drive, run_dir)
+    with pytest.raises(FileNotFoundError, match="custom.zip"):
+        restore(drive, run_dir, drive / "custom.zip")
     assert not run_dir.exists()
 
 
@@ -611,21 +658,34 @@ def main_training_namespace(version, run_dir):
 
 
 @pytest.mark.parametrize(
-    ("source", "mismatch"),
+    ("target", "source", "mismatch"),
     [
-        ("Colab", None),
-        ("legacy Colab", None),
-        ("Colab", "batch"),
-        ("Colab", "imgsz"),
-        ("Colab", "dataset_version"),
-        ("Colab", "name"),
-        ("Colab", "manifest_sha256"),
-        ("Colab", "val_gt_sha256"),
-        ("Kaggle", None),
-        ("Kaggle", "data"),
+        ("Kaggle", "Colab", None),
+        ("Kaggle", "legacy Colab", None),
+        ("Kaggle", "Colab", "batch"),
+        ("Kaggle", "Colab", "imgsz"),
+        ("Kaggle", "Colab", "dataset_version"),
+        ("Kaggle", "Colab", "name"),
+        ("Kaggle", "Colab", "manifest_sha256"),
+        ("Kaggle", "Colab", "val_gt_sha256"),
+        ("Kaggle", "Kaggle", None),
+        ("Kaggle", "Kaggle", "data"),
+        ("Colab", "Kaggle", None),
+        ("Colab", "Kaggle", "batch"),
+        ("Colab", "Kaggle", "seed"),
+        ("Colab", "Kaggle", "meta_dataset_version"),
+        ("Colab", "Kaggle", "dataset_version"),
+        ("Colab", "Kaggle", "manifest_sha256"),
+        ("Colab", "Kaggle", "val_gt_sha256"),
+        ("Colab", "Kaggle", "missing_manifest_sha256"),
+        ("Colab", "Kaggle", "save_dir"),
+        ("Colab", "Kaggle", "missing_save_dir"),
+        ("Colab", "Kaggle", "data"),
+        ("Colab", "Kaggle", "project"),
+        ("Colab", "Colab", None),
     ],
 )
-def test_yolov8_kaggle_resume_remaps_only_colab_paths(tmp_path, source, mismatch):
+def test_yolov8_resume_remaps_only_paths_between_runtimes(tmp_path, target, source, mismatch):
     name = "yolov8n-640-v1.1-syn-main-s0"
     run_dir = tmp_path / name
     last = run_dir / "weights/last.pt"
@@ -634,23 +694,39 @@ def test_yolov8_kaggle_resume_remaps_only_colab_paths(tmp_path, source, mismatch
     hashes = {"manifest_sha256": "manifest", "val_gt_sha256": "val"}
     functions = main_training_namespace("v8", run_dir)
     functions.update(
-        IN_KAGGLE=True, IMGSZ=640, DATASET_VERSION="v1.1-syn", DATASET_HASHES=hashes,
-        KAGGLE_SCRATCH=tmp_path, TemporaryDirectory=TemporaryDirectory,
+        IN_KAGGLE=target == "Kaggle", IN_COLAB=target == "Colab",
+        IMGSZ=640, DATASET_VERSION="v1.1-syn", DATASET_HASHES=hashes,
+        KAGGLE_SCRATCH=tmp_path / "kaggle-scratch", TemporaryDirectory=TemporaryDirectory,
         version=lambda _: "2.0.8", ALLOW_BATCH_CHANGE=True,
     )
+    if target == "Kaggle":
+        functions["KAGGLE_SCRATCH"] = tmp_path
     args = functions["train_args"]("n")
-    colab_project = "/content/drive/MyDrive/Signa/experiments"
     new_paths = {"data": args["data"], "project": args["project"], "save_dir": str(run_dir)}
+    from_runtime = source.removeprefix("legacy ")
+    remap = from_runtime != target
+    source_paths = {
+        "Colab": ("/content/signa-data.yaml", "/content/drive/MyDrive/Signa/experiments"),
+        "Kaggle": ("/kaggle/temp/signa-data.yaml", "/kaggle/working"),
+    }
+    from_data, from_project = source_paths[from_runtime]
     old_paths = (
-        dict(data="/content/signa-data.yaml", project=colab_project,
-             save_dir=f"{colab_project}/{name}")
-        if source.endswith("Colab") else new_paths.copy()
+        dict(data=from_data, project=from_project, save_dir=f"{from_project}/{name}")
+        if remap else new_paths.copy()
     )
     saved = dict(functions["run_config"](args), **old_paths, device="0", fraction=1.0)
     previous = {} if source.startswith("legacy") else {"runtime": source, "python": "3.13"}
     meta = {"sessions": [previous], **({} if source.startswith("legacy") else hashes)}
+    if from_runtime == "Kaggle":
+        meta["dataset_version"] = "v1.1-syn"
     if mismatch in hashes:
         meta[mismatch] = "different hash"
+    elif mismatch == "meta_dataset_version":
+        meta["dataset_version"] = "v1.1"
+    elif mismatch == "missing_manifest_sha256":
+        del meta["manifest_sha256"]
+    elif mismatch == "missing_save_dir":
+        del saved["save_dir"]
     elif mismatch:
         saved[mismatch] = {"batch": 8, "imgsz": 960}.get(mismatch, "different value")
     (run_dir / "meta.json").write_text(json.dumps(meta))
@@ -666,7 +742,7 @@ def test_yolov8_kaggle_resume_remaps_only_colab_paths(tmp_path, source, mismatch
 
     def inspect_resume(**kwargs):
         assert kwargs == {"resume": True, "batch": 16}
-        if source.endswith("Colab"):
+        if remap:
             assert Path(model.ckpt_path) != last
             written = json.loads(Path(model.ckpt_path).read_text())
             assert written == {
@@ -680,7 +756,8 @@ def test_yolov8_kaggle_resume_remaps_only_colab_paths(tmp_path, source, mismatch
     functions["torch"].load.return_value = raw_checkpoint
     functions["torch"].save = Mock(side_effect=save)
     if mismatch:
-        with pytest.raises(ValueError, match=mismatch):
+        expected_field = mismatch.removeprefix("missing_").removeprefix("meta_")
+        with pytest.raises(ValueError, match=expected_field):
             functions["train_run"](run_dir, "n", "resume")
         model.train.assert_not_called()
         functions["torch"].save.assert_not_called()
@@ -695,9 +772,11 @@ def test_yolov8_kaggle_resume_remaps_only_colab_paths(tmp_path, source, mismatch
     recorded = json.loads((run_dir / "meta.json").read_text())
     old_session, session = recorded["sessions"]
     assert old_session == (previous or {"runtime": "Colab"})
-    assert session["runtime"] == "Kaggle"
+    assert session["runtime"] == target
+    assert session["gpu"] == "fake"
+    assert session["batch"] == session["checkpoint_batch"] == 16
     assert all(recorded[key] == value for key, value in hashes.items())
-    if source.endswith("Colab"):
+    if remap:
         assert session["path_remap"] == {
             key: {"from": old_paths[key], "to": new_paths[key]} for key in new_paths
         }
