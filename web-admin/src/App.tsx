@@ -31,19 +31,17 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
-import { api, isDemo, isLegacy, isSigna, signaSessionApi } from './api';
+import { isDemo, sessionApi, signaSessionApi } from './api';
 import { Empty, Loading, Modal } from './components';
 import { errorMessage, SessionExpiredError } from './domain';
 import { DEMO_KEY } from './demo';
 import { Accounts } from './pages/Accounts';
 import { AuditHistory } from './pages/AuditHistory';
-import { Catalog, Types } from './pages/Catalog';
 import { Contributors } from './pages/Contributors';
 import { StatisticsPage } from './pages/Statistics';
 import { ModelComparison } from './pages/ModelComparison';
 import { MapSigns } from './pages/MapSigns';
 import { Overview } from './pages/Overview';
-import { Reviews } from './pages/Reviews';
 import { SignReviews } from './pages/SignReviews';
 import { SignaCatalog, SignaCategories } from './pages/SignaCatalog';
 import { SignReports } from './pages/SignReports';
@@ -59,7 +57,7 @@ const menu = [
   { id: 'signs', title: 'Danh mục biển báo', icon: Signpost },
   {
     id: 'types',
-    title: isLegacy ? 'Loại biển báo' : 'Nhóm biển báo',
+    title: 'Nhóm biển báo',
     icon: Tags,
   },
   { id: 'map', title: 'Bản đồ biển báo', icon: MapPinned },
@@ -71,17 +69,7 @@ const menu = [
   { id: 'compare', title: 'So sánh mô hình', icon: ScanLine },
   { id: 'stats', title: 'Thống kê', icon: ChartNoAxesColumnIncreasing },
 ] as const;
-const pagesUnavailableInLegacy: PageKey[] = [
-  'map',
-  'audit',
-  'accounts',
-  'compare',
-  'stats',
-];
-const visibleMenu = isLegacy
-  ? menu.filter(({ id }) => !pagesUnavailableInLegacy.includes(id))
-  : menu;
-const sessionKey = `visionmap.session.${isDemo ? 'demo' : isSigna ? 'signa' : 'api'}`;
+const sessionKey = `visionmap.session.${isDemo ? 'demo' : 'signa'}`;
 const expiredMessage = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
 
 function readStoredSession(): unknown {
@@ -92,7 +80,7 @@ function readStoredSession(): unknown {
   }
 }
 function readSession(): Admin | null {
-  if (isSigna) return null;
+  if (!isDemo) return null;
   const user = readStoredSession() as Admin | null;
   return typeof user?.sessionId === 'string' &&
     user.sessionId &&
@@ -102,7 +90,7 @@ function readSession(): Admin | null {
 }
 function readPage(): PageKey {
   const [id] = location.hash.slice(1).split('?');
-  return visibleMenu.some((m) => m.id === id) ? (id as PageKey) : 'overview';
+  return menu.some((m) => m.id === id) ? (id as PageKey) : 'overview';
 }
 function Brand() {
   return (
@@ -129,7 +117,7 @@ export default function App() {
 }
 function Workspace() {
   const [admin, setAdmin] = useState<Admin | null>(readSession);
-  const [restoring, setRestoring] = useState(isSigna);
+  const [restoring, setRestoring] = useState(!isDemo);
   const [page, setPage] = useState<PageKey>(readPage);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState('');
@@ -137,7 +125,6 @@ function Workspace() {
   const [help, setHelp] = useState(false);
   const [logout, setLogout] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [logoutError, setLogoutError] = useState('');
   const [reset, setReset] = useState(false);
   const [version, setVersion] = useState(0);
   function navigate(key: PageKey) {
@@ -169,7 +156,7 @@ function Workspace() {
     return () => window.removeEventListener('visionmap:expired', expired);
   }, [endSession]);
   useEffect(() => {
-    if (!isSigna) return;
+    if (isDemo) return;
     const stored = readStoredSession();
     if (!isCurrentSignaSession(stored)) {
       if (stored != null) endSession(expiredMessage);
@@ -193,7 +180,7 @@ function Workspace() {
     };
   }, [endSession]);
   useEffect(() => {
-    if (!isSigna || !admin?.expiresAt) return;
+    if (isDemo || !admin?.expiresAt) return;
     const expires = Date.parse(admin.expiresAt);
     const expireIfNeeded = () => {
       if (Date.now() >= expires) endSession(expiredMessage);
@@ -219,25 +206,23 @@ function Workspace() {
   async function doLogout() {
     if (!admin) return;
     setBusy(true);
-    setLogoutError('');
     try {
-      await api.logout(admin.sessionId);
+      await sessionApi.logout(admin.sessionId);
       endSession();
     } catch (e) {
       if (e instanceof SessionExpiredError)
         window.dispatchEvent(new Event('visionmap:expired'));
-      else if (isSigna)
+      else
         endSession(
           'Đã đăng xuất khỏi trình duyệt. Chưa xác nhận được việc thu hồi phiên trên máy chủ.',
         );
-      else setLogoutError(errorMessage(e));
     } finally {
       setBusy(false);
     }
   }
   function handleLogin(user: Admin) {
     const { sessionId, expiresAt, email } = user;
-    const session = isSigna ? { sessionId, expiresAt, email } : user;
+    const session = isDemo ? user : { sessionId, expiresAt, email };
     sessionStorage.setItem(sessionKey, JSON.stringify(session));
     setAdmin(user);
     setLoginMessage('');
@@ -256,7 +241,7 @@ function Workspace() {
 
   const can = (permission: string) =>
     isDemo || hasSignaPermission(admin, permission);
-  const canOpen = (key: PageKey) => !isSigna || canOpenSignaPage(admin, key);
+  const canOpen = (key: PageKey) => isDemo || canOpenSignaPage(admin, key);
 
   function renderPage(user: Admin) {
     const { sessionId } = user;
@@ -274,14 +259,12 @@ function Workspace() {
           <Overview
             sessionId={sessionId}
             fullName={user.fullName || user.username}
-            canResolveReports={!isSigna || can('report:resolve')}
+            canResolveReports={can('report:resolve')}
             navigate={navigate}
           />
         );
       case 'signs':
-        return isLegacy ? (
-          <Catalog sessionId={sessionId} notify={setToast} />
-        ) : (
+        return (
           <SignaCatalog
             token={sessionId}
             canManage={can('catalog:manage')}
@@ -290,9 +273,7 @@ function Workspace() {
         );
       case 'types': {
         const browseSigns = () => navigate('signs');
-        return isLegacy ? (
-          <Types sessionId={sessionId} onBrowse={browseSigns} />
-        ) : (
+        return (
           <SignaCategories
             token={sessionId}
             canManage={can('catalog:manage')}
@@ -302,21 +283,9 @@ function Workspace() {
         );
       }
       case 'pending':
+        return <SignReviews token={sessionId} notify={setToast} />;
       case 'reports':
-        if (isLegacy)
-          return (
-            <Reviews
-              key={page}
-              sessionId={sessionId}
-              kind={page}
-              notify={setToast}
-            />
-          );
-        return page === 'pending' ? (
-          <SignReviews token={sessionId} notify={setToast} />
-        ) : (
-          <SignReports token={sessionId} notify={setToast} />
-        );
+        return <SignReports token={sessionId} notify={setToast} />;
       case 'map':
         return (
           <MapSigns
@@ -335,13 +304,13 @@ function Workspace() {
       case 'accounts':
         return <Accounts admin={user} notify={setToast} />;
       case 'users':
-        return isSigna ? (
+        return !isDemo ? (
           <Empty
             title="Chức năng chưa kết nối với Signa"
             text="Bạn có thể mở mục Biển báo chờ duyệt để sử dụng luồng kiểm duyệt."
           />
         ) : (
-          <Contributors sessionId={sessionId} notify={setToast} />
+          <Contributors notify={setToast} />
         );
     }
   }
@@ -374,7 +343,7 @@ function Workspace() {
         </div>
         <div className="nav-section-label">KHÔNG GIAN LÀM VIỆC</div>
         <nav aria-label="Điều hướng chính">
-          {visibleMenu
+          {menu
             .filter(({ id }) => canOpen(id))
             .map((item, i) => (
               <div key={item.id}>
@@ -462,7 +431,6 @@ function Workspace() {
               aria-label="Đăng xuất"
               onClick={() => {
                 setLogout(true);
-                setLogoutError('');
               }}
             >
               <LogOut size={18} />
@@ -516,11 +484,6 @@ function Workspace() {
           busy={busy}
         >
           <p>Bạn có thể đăng nhập lại để tiếp tục quản lý dữ liệu biển báo.</p>
-          {logoutError && (
-            <div className="inline-error" role="alert">
-              {logoutError}
-            </div>
-          )}
           <div className="modal-actions">
             <button
               className="button"
@@ -636,7 +599,7 @@ function Login({
     setError('');
     setBusy(true);
     try {
-      onLogin(await api.login(username.trim(), password));
+      onLogin(await sessionApi.login(username.trim(), password));
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -729,15 +692,13 @@ function Login({
           ) : (
             <>
               <label className="field">
-                {isSigna ? 'Email' : 'Tên đăng nhập'}
+                Email
                 <input
-                  type={isSigna ? 'email' : 'text'}
+                  type="email"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
-                  placeholder={
-                    isSigna ? 'Nhập địa chỉ email' : 'Nhập tên đăng nhập'
-                  }
+                  placeholder="Nhập địa chỉ email"
                   required
                   disabled={busy}
                 />

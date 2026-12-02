@@ -10,7 +10,7 @@ import {
   Signpost,
   UsersRound,
 } from 'lucide-react';
-import { api, catalogApi, isDemo, isSigna, reviewApi } from '../api';
+import { catalogApi, demoContributors, isDemo, reviewApi } from '../api';
 import {
   Empty,
   ErrorPanel,
@@ -35,7 +35,7 @@ export function Overview({
   navigate: (p: PageKey) => void;
 }) {
   const groupedReports = useLoad(async () => {
-    if (!canResolveReports || (!isDemo && !isSigna)) return null;
+    if (!canResolveReports) return null;
     const result = await reviewApi.reportQueue(sessionId, {
       page: 1,
       size: 2,
@@ -59,35 +59,27 @@ export function Overview({
     };
   }, [sessionId, canResolveReports]);
   const result = useLoad(async () => {
-    const f = { query: '', typeId: '', page: 1, size: 4, sort: 'newest' };
-    const [signs, pending, reports, users] = await Promise.all([
-      isDemo || isSigna
-        ? catalogApi.catalogTypes().then((rows) => ({
-            total: rows.filter((row) => row.active).length,
-          }))
-        : api.signs(sessionId, f),
-      isDemo || isSigna
-        ? reviewApi.queue(sessionId, { page: 1, size: 4 }).then((queue) => ({
-            ...queue,
-            rows: queue.rows.map((row) => ({
-              id: row.id,
-              trafficSignId: row.signTypeCode,
-              trafficSignName: row.signName,
-              fullAddress:
-                row.location.lat.toFixed(5) +
-                ', ' +
-                row.location.lng.toFixed(5),
-              accuracyAI: row.confidence,
-            })),
-          }))
-        : api.pending(sessionId, f),
-      isDemo || isSigna ? null : api.reports(sessionId, f),
-      isSigna ? null : api.users(sessionId, f),
+    const [types, pending, users] = await Promise.all([
+      catalogApi.catalogTypes(),
+      reviewApi.queue(sessionId, { page: 1, size: 4 }),
+      isDemo
+        ? demoContributors.users({
+            query: '',
+            typeId: '',
+            page: 1,
+            size: 4,
+            sort: 'newest',
+          })
+        : null,
     ]);
-    return { signs, pending, reports, users };
+    return {
+      signTypeCount: types.filter((row) => row.active).length,
+      pending,
+      users,
+    };
   }, [sessionId]);
   const data = result.data;
-  const reports = isDemo || isSigna ? groupedReports.data : data?.reports;
+  const reports = groupedReports.data;
   return (
     <>
       <div className="page-heading">
@@ -118,7 +110,7 @@ export function Overview({
               {[
                 {
                   label: 'Danh mục biển báo',
-                  value: data.signs?.total,
+                  value: data.signTypeCount,
                   Icon: Signpost,
                   to: 'signs',
                   color: 'green',
@@ -133,10 +125,7 @@ export function Overview({
                   note: 'Cần kiểm tra và xác nhận',
                 },
                 {
-                  label:
-                    isDemo || isSigna
-                      ? 'Biển có báo cáo chờ xử lý'
-                      : 'Báo cáo cần xử lý',
+                  label: 'Biển có báo cáo chờ xử lý',
                   value: reports?.total,
                   Icon: Flag,
                   to: 'reports',
@@ -201,24 +190,19 @@ export function Overview({
                         onClick={() => navigate('pending')}
                       >
                         <span className="sign-tile">
-                          <SignGraphic code={row.trafficSignId} />
+                          <SignGraphic code={row.signTypeCode} />
                         </span>
                         <span className="queue-info">
-                          <strong>
-                            {row.trafficSignName || row.trafficSignId}
-                          </strong>
+                          <strong>{row.signName || row.signTypeCode}</strong>
                           <small>
                             <MapPin size={12} />
-                            {row.fullAddress || 'Chưa có địa chỉ'}
+                            {row.location.lat.toFixed(5)},{' '}
+                            {row.location.lng.toFixed(5)}
                           </small>
                         </span>
                         <span className="queue-confidence">
-                          <b>{percentage(row.accuracyAI).toFixed(0)}%</b>
-                          <small>
-                            {isDemo || isSigna
-                              ? 'điểm tin cậy biển'
-                              : 'độ tin cậy AI'}
-                          </small>
+                          <b>{percentage(row.confidence).toFixed(0)}%</b>
+                          <small>điểm tin cậy biển</small>
                         </span>
                         <ArrowUpRight size={16} />
                       </button>
