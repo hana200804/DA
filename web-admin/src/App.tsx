@@ -304,14 +304,7 @@ function Workspace() {
       case 'accounts':
         return <Accounts admin={user} notify={setToast} />;
       case 'users':
-        return !isDemo ? (
-          <Empty
-            title="Chức năng chưa kết nối với Signa"
-            text="Bạn có thể mở mục Biển báo chờ duyệt để sử dụng luồng kiểm duyệt."
-          />
-        ) : (
-          <Contributors notify={setToast} />
-        );
+        return <Contributors notify={setToast} />;
     }
   }
 

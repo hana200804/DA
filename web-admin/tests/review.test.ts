@@ -1698,6 +1698,7 @@ test('FR-30 ma trận quyền kiểm tra menu, đường dẫn trực tiếp và
     assert.ok(!canOpenSignaPage(user, route));
   }
   assert.ok(canOpenSignaPage(admin, 'accounts'));
+  assert.ok(!canOpenSignaPage(admin, 'users'));
   assert.ok(!canOpenSignaPage(moderator, 'accounts'));
   assert.ok(!canOpenSignaPage(user, 'accounts'));
   assert.ok(hasSignaPermission(admin, 'catalog:manage'));
