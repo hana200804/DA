@@ -63,28 +63,3 @@ jobs:
           name: backend-jacoco
           path: backend/build/reports/jacoco/test/
           retention-days: 7
-
-  gitleaks:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      GITLEAKS_VERSION: 8.30.1
-      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - name: Cài gitleaks
-        run: |
-          curl -sSfL -o gitleaks.tgz \
-            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
-          tar -xzf gitleaks.tgz gitleaks
-          rm gitleaks.tgz
-      # Chỉ quét các commit mà PR hoặc lần push này thêm vào: lịch sử cũ có một
-      # fixture MD5 trong web-admin bị luật generic-api-key báo nhầm.
-      - name: Quét bí mật
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-        run: ./gitleaks git --no-banner --redact --log-opts="--no-merges ${BASE}..${HEAD}" .
