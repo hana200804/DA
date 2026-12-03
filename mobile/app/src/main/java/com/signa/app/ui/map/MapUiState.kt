@@ -11,6 +11,7 @@ import com.signa.app.domain.model.map.MapViewport
 import com.signa.app.domain.model.map.VisibleSigns
 import com.signa.app.domain.model.sign.SignCatalog
 import com.signa.app.domain.model.sign.SignCategory
+import com.signa.app.domain.model.sign.SignType
 import com.signa.app.domain.repository.MapFilterRepository
 import com.signa.app.domain.repository.SignCatalogRepository
 import com.signa.app.domain.repository.SignRepository
@@ -53,6 +54,12 @@ data class MapUiState(
     val categories: List<SignCategory> = emptyList(),
     val activeCategories: Set<String> = emptySet(),
     val activeSignType: String? = null,
+    /** Mọi loại biển trong danh mục, cho bảng lọc. */
+    val signTypes: List<SignType> = emptyList(),
+    /** Loại biển đang bị ẩn trong bảng lọc. */
+    val hiddenTypes: Set<String> = emptySet(),
+    /** Mở từ danh mục nhưng chưa có biển nào thuộc loại đó trên bản đồ. */
+    val typeNotFound: Boolean = false,
     val viewportControls: Boolean = false
 ) {
     val selectedSign: SignMarkerUiState? get() = signs.firstOrNull { it.id == selectedSignId } ?: signs.firstOrNull()
@@ -66,7 +73,8 @@ data class SignMarkerUiState(
     val meaning: String,
     val locationName: String,
     val speedLimitKmh: Int? = null,
-    val position: GeoPoint? = null
+    val position: GeoPoint? = null,
+    val iconUrl: String? = null
 )
 
 data class SignViewportUiState(

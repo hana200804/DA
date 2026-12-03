@@ -36,11 +36,15 @@ import com.signa.app.domain.model.sign.SignType
 import com.signa.app.ui.components.SignaPage
 import com.signa.app.ui.components.SignaWordmark
 import com.signa.app.ui.components.SpeedLimitBadge
+import com.signa.app.ui.components.SignTypeDetailDialog
+import com.signa.app.ui.components.SignTypeIcon
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.signa.app.ui.signdetail.components.SignRemoteImage
 
 @Composable
 internal fun SignCatalogScreen(
-    onOpenType: (String) -> Unit,
+    onShowOnMap: (String) -> Unit,
     header: @Composable () -> Unit = {},
     viewModel: SignCatalogViewModel = hiltViewModel()
 ) {
@@ -49,6 +53,8 @@ internal fun SignCatalogScreen(
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf<String?>(null) }
+    // Loại biển đang mở hộp thoại chi tiết (thay cho trang chi tiết riêng).
+    var openCode by rememberSaveable { mutableStateOf<String?>(null) }
 
     val categories = remember(snapshot) { snapshot?.categories.orEmpty().sortedBy { it.sortOrder } }
     val effectiveGroup = group?.takeIf { code -> categories.any { it.code == code } }
@@ -90,16 +96,27 @@ internal fun SignCatalogScreen(
         }
         if (!loading && matching.isEmpty()) item(key = "empty") { Text(stringResource(R.string.no_signs_found)) }
         items(matching, key = { "type:${it.code}" }, contentType = { "sign-type" }) { type ->
-            Surface(onClick = { onOpenType(CATALOG_TYPE_PREFIX + type.code) }, modifier = Modifier.fillMaxWidth(),
+            Surface(onClick = { openCode = type.code }, modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
                 Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    SpeedLimitBadge(type.speedKmh, Modifier.size(40.dp))
-                    Text("${type.code} · ${type.name}", style = MaterialTheme.typography.bodyMedium)
+                    SignTypeIcon(type.code, type.iconUrl, type.speedKmh, 44.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(type.code, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(type.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
     }
+    val opened = openCode?.let { code -> snapshot?.types?.firstOrNull { it.code == code } }
+    if (opened != null) SignTypeDetailDialog(
+        code = opened.code, name = opened.name, description = opened.description, iconUrl = opened.iconUrl,
+        speedKmh = opened.speedKmh, categoryName = categories.firstOrNull { it.code == opened.categoryCode }?.name,
+        onDismiss = { openCode = null },
+        actionLabel = stringResource(R.string.sign_catalog_open_map),
+        onAction = { openCode = null; onShowOnMap(opened.code) }
+    )
 }
 
 @Composable

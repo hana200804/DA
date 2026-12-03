@@ -9,3 +9,14 @@ data class GeoPoint(val latitude: Double, val longitude: Double) {
             if (latitude != null && longitude != null && isValid(latitude, longitude)) GeoPoint(latitude, longitude) else null
     }
 }
+
+/** Khoảng cách đường chim bay (mét) theo công thức haversine. */
+fun GeoPoint.distanceTo(other: GeoPoint): Double {
+    val earthRadius = 6_371_000.0
+    val dLat = Math.toRadians(other.latitude - latitude)
+    val dLng = Math.toRadians(other.longitude - longitude)
+    val a = kotlin.math.sin(dLat / 2).let { it * it } +
+        kotlin.math.cos(Math.toRadians(latitude)) * kotlin.math.cos(Math.toRadians(other.latitude)) *
+        kotlin.math.sin(dLng / 2).let { it * it }
+    return 2 * earthRadius * kotlin.math.asin(kotlin.math.sqrt(a.coerceIn(0.0, 1.0)))
+}

@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,9 +28,11 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun SignRemoteImage(url: String, description: String, modifier: Modifier, fallback: @Composable () -> Unit) {
-    val result by produceState<Result<Bitmap?>?>(null, url) {
+    val result by produceState(imageCache.get(url)?.let { Result.success<Bitmap?>(it) }, url) {
+        imageCache.get(url)?.let { value = Result.success(it); return@produceState }
         value = null
         value = signDataCall { withContext(Dispatchers.IO) { downloadImage(url) } }
+            .onSuccess { bitmap -> bitmap?.let { imageCache.put(url, it) } }
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         val bitmap = result?.getOrNull()
@@ -39,6 +42,11 @@ internal fun SignRemoteImage(url: String, description: String, modifier: Modifie
             else -> fallback()
         }
     }
+}
+
+/** Ảnh đã tải trong phiên (icon loại biển, ảnh biển), giới hạn ~16 MB. */
+private val imageCache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap) = value.byteCount
 }
 
 private fun downloadImage(url: String): Bitmap? {

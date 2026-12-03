@@ -75,7 +75,8 @@ internal fun MainNavHost(
             composable(VIDEO_REPLAY) { VideoReplayRoute(onBack = goBack) }
         }
         composable(AppRoutes.SIGN_LOOKUP) {
-            SignCatalogRoute(onAction = onSignInRequired, onOpenSign = openSign)
+            SignCatalogRoute(onAction = onSignInRequired,
+                onShowOnMap = { code -> controller.navigate("catalog-map/${Uri.encode(code)}") })
         }
         composable(AppRoutes.SETTINGS) {
             SettingsRoute()

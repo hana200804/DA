@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.view.Gravity
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import com.signa.app.domain.model.map.MapDestination
 import com.signa.app.domain.model.map.MapViewport
 import com.signa.app.domain.model.map.RoadRoute
 import com.signa.app.ui.directions.DirectionsUiState
+import com.signa.app.ui.directions.MapSearchMode
 import com.signa.app.ui.directions.MapViewportInsets
 import com.signa.app.ui.map.MapCameraTarget
 import com.signa.app.ui.map.MapLoadStatus
@@ -53,6 +55,11 @@ import vn.vietmap.vietmapsdk.style.layers.LineLayer
 import vn.vietmap.vietmapsdk.style.layers.PropertyFactory.iconAllowOverlap
 import vn.vietmap.vietmapsdk.style.layers.PropertyFactory.iconIgnorePlacement
 import vn.vietmap.vietmapsdk.style.layers.PropertyFactory.iconImage
+import vn.vietmap.vietmapsdk.style.layers.PropertyFactory.iconSize
+import vn.vietmap.vietmapsdk.style.expressions.Expression.interpolate
+import vn.vietmap.vietmapsdk.style.expressions.Expression.linear
+import vn.vietmap.vietmapsdk.style.expressions.Expression.stop
+import vn.vietmap.vietmapsdk.style.expressions.Expression.zoom
 import vn.vietmap.vietmapsdk.style.layers.PropertyFactory.lineCap
 import vn.vietmap.vietmapsdk.style.layers.PropertyFactory.lineColor
 import vn.vietmap.vietmapsdk.style.layers.PropertyFactory.lineJoin
@@ -69,7 +76,7 @@ internal fun VietMapView(
     modifier: Modifier = Modifier,
     directions: DirectionsUiState = DirectionsUiState(),
     viewportInsets: MapViewportInsets = MapViewportInsets(),
-    onChoosePoint: (GeoPoint) -> Unit = {},
+    onChoosePoint: (GeoPoint, String) -> Unit = { _, _ -> },
     onCameraIdle: (MapViewport) -> Unit = {},
     session: VietMapSession? = null
 ) {
@@ -83,7 +90,7 @@ internal fun VietMapView(
         val create = {
             try {
                 Result.success(VietMapController(context, configuration, { latestSelection.value(it) },
-                    { latestStatus.value(it) }, { latestPoint.value(it) }, { latestViewport.value(it) }))
+                    { latestStatus.value(it) }, { point, name -> latestPoint.value(point, name) }, { latestViewport.value(it) }))
             } catch (failure: RuntimeException) {
                 Result.failure(failure)
             } catch (failure: LinkageError) {
@@ -99,7 +106,7 @@ internal fun VietMapView(
         return
     }
     controller.bind({ latestSelection.value(it) }, { latestStatus.value(it) },
-        { latestPoint.value(it) }, { latestViewport.value(it) })
+        { point, name -> latestPoint.value(point, name) }, { latestViewport.value(it) })
     DisposableEffect(controller, lifecycle, session) {
         context.registerComponentCallbacks(controller)
         lifecycle.addObserver(controller)
@@ -150,14 +157,14 @@ internal class VietMapController(
     private val configuration: VietMapConfiguration,
     private var onSelectSign: (String) -> Unit,
     private var onStatus: (MapLoadStatus) -> Unit,
-    private var onChoosePoint: (GeoPoint) -> Unit,
+    private var onChoosePoint: (GeoPoint, String) -> Unit,
     private var onCameraIdle: (MapViewport) -> Unit
 ) : DefaultLifecycleObserver, ComponentCallbacks {
     val view: MapView
     val isClosed: Boolean get() = closed
 
     fun bind(select: (String) -> Unit, status: (MapLoadStatus) -> Unit,
-        point: (GeoPoint) -> Unit, viewport: (MapViewport) -> Unit) {
+        point: (GeoPoint, String) -> Unit, viewport: (MapViewport) -> Unit) {
         onSelectSign = select
         onStatus = status
         onChoosePoint = point
@@ -174,7 +181,7 @@ internal class VietMapController(
     fun detach() {
         stop()
         // Retained native views must not keep callbacks into a disposed destination.
-        bind({}, {}, {}, {})
+        bind({}, {}, { _, _ -> }, {})
     }
     private val density = context.resources.displayMetrics.density
     private val markers = SignMapMarkers(density)
@@ -236,11 +243,15 @@ internal class VietMapController(
                         true
                     } else {
                         val signId = feature?.getStringProperty("signId")
+                        val place = if (signId == null && (latestDirections.pickingOrigin ||
+                                latestDirections.searchMode == MapSearchMode.ADDRESSES)) placeAt(sdk, coordinate) else null
                         when {
                             signId != null -> { onSelectSign(signId); true }
-                            // Đang chọn điểm đầu: một lần chạm lên bản đồ là đủ.
+                            // Chạm vào địa danh: chọn làm điểm đến, hoặc điểm đầu khi đang chọn điểm đầu.
+                            place != null -> { onChoosePoint(place.first, place.second); true }
+                            // Đang chọn điểm đầu: chạm vào bất kỳ vị trí nào cũng được.
                             latestDirections.pickingOrigin -> {
-                                GeoPoint.fromOrNull(coordinate.latitude, coordinate.longitude)?.let(onChoosePoint)
+                                GeoPoint.fromOrNull(coordinate.latitude, coordinate.longitude)?.let { onChoosePoint(it, "") }
                                 true
                             }
                             else -> false
@@ -249,7 +260,7 @@ internal class VietMapController(
                 }
                 sdk.addOnCameraIdleListener { publishViewport(sdk) }
                 sdk.addOnMapLongClickListener { coordinate ->
-                    GeoPoint.fromOrNull(coordinate.latitude, coordinate.longitude)?.let(onChoosePoint)
+                    GeoPoint.fromOrNull(coordinate.latitude, coordinate.longitude)?.let { onChoosePoint(it, "") }
                     true
                 }
                 val style = if (configuration.isConfigured) Style.Builder().fromUri(configuration.styleUrl)
@@ -267,8 +278,10 @@ internal class VietMapController(
                             lineColor("#0756D6"), lineWidth(6f), lineCap("round"), lineJoin("round")))
                         signSource = GeoJsonSource(SIGN_SOURCE, empty).also { loadedStyle.addSource(it) }
                         locationSource = GeoJsonSource(LOCATION_SOURCE, empty).also { loadedStyle.addSource(it) }
+                        // Ảnh biển vẽ 48 dp; thu nhỏ theo mức zoom: ~17 dp khi nhìn xa, ~31 dp khi nhìn sát.
                         loadedStyle.addLayer(SymbolLayer(SIGN_LAYER, SIGN_SOURCE).withProperties(
-                            iconImage(featureProperty("icon")), iconAllowOverlap(true), iconIgnorePlacement(true)
+                            iconImage(featureProperty("icon")), iconAllowOverlap(true), iconIgnorePlacement(true),
+                            iconSize(interpolate(linear(), zoom(), stop(10, .35f), stop(13, .45f), stop(16, .55f), stop(18, .65f)))
                         ))
                         loadedStyle.addImage(LOCATION_ICON, locationIcon())
                         loadedStyle.addLayer(SymbolLayer("signa-location-layer", LOCATION_SOURCE).withProperties(
@@ -322,7 +335,7 @@ internal class VietMapController(
             destinationSource?.setGeoJson(FeatureCollection.fromFeatures(features))
             renderedDestination = directions.destination
         }
-        val origin = directions.origin.takeIf { directions.destination != null }
+        val origin = directions.origin?.point
         if (renderedOrigin != origin) {
             val features = origin?.let { listOf(Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude))) }.orEmpty()
             originSource?.setGeoJson(FeatureCollection.fromFeatures(features))
@@ -389,6 +402,21 @@ internal class VietMapController(
         if (west.isFinite() && east.isFinite() && west != east && south < north) {
             onCameraIdle(MapViewport(west, south, east, north, floor(sdk.cameraPosition.zoom).toInt().coerceIn(0, 22)))
         }
+    }
+
+    /** Địa danh (nhãn điểm có `name` trong style VietMap) gần vị trí chạm, kèm toạ độ của nó. */
+    private fun placeAt(sdk: VietMapGL, coordinate: LatLng): Pair<GeoPoint, String>? {
+        val screen = sdk.projection.toScreenLocation(coordinate)
+        val radius = px(14).toFloat()
+        val area = RectF(screen.x - radius, screen.y - radius, screen.x + radius, screen.y + radius)
+        val feature = sdk.queryRenderedFeatures(area).firstOrNull { feature ->
+            feature.geometry() is Point && feature.hasProperty("name") &&
+                runCatching { feature.getStringProperty("name") }.getOrNull()?.isNotBlank() == true
+        } ?: return null
+        val at = feature.geometry() as Point
+        val point = GeoPoint.fromOrNull(at.latitude(), at.longitude())
+            ?: GeoPoint.fromOrNull(coordinate.latitude, coordinate.longitude) ?: return null
+        return point to feature.getStringProperty("name").trim()
     }
 
     private fun wrapLongitude(value: Double): Double =

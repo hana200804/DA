@@ -10,4 +10,8 @@ class MapFilterRepositoryImpl @Inject constructor(private val local: MapFilterDa
     override suspend fun toggle(code: String) = local.toggle(code)
 
     override suspend fun clear() = local.clear()
+
+    override val hiddenTypes = local.hiddenTypes
+
+    override suspend fun setHiddenTypes(codes: Set<String>) = local.setHiddenTypes(codes)
 }

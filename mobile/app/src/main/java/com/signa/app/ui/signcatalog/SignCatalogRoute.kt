@@ -26,10 +26,10 @@ import com.signa.app.ui.recognition.RecognitionRoute
 @Composable
 fun SignCatalogRoute(
     onAction: () -> Unit,
-    onOpenSign: (String) -> Unit
+    onShowOnMap: (String) -> Unit
 ) {
     RecognitionRoute(onSignIn = onAction) { takePhoto, choosePhoto ->
-        SignCatalogScreen(onOpenType = onOpenSign,
+        SignCatalogScreen(onShowOnMap = onShowOnMap,
             header = { SignCatalogHeader(takePhoto, choosePhoto) })
     }
 }

@@ -34,7 +34,7 @@
 | Nhận diện biển qua camera trên thiết bị (TFLite), không cần mạng | Huấn luyện mô hình (thuộc [`ai/`](../ai/)) |
 | Nhận diện ảnh qua server, chọn YOLOv5, YOLOv8 hoặc DETR | iOS |
 | Theo dõi biển qua nhiều khung, bỏ phiếu nhãn | Dẫn đường từng chặng |
-| Bản đồ biển theo vùng, lọc theo nhóm, chi tiết, đánh giá, báo cáo | OCR biển phụ |
+| Bản đồ biển theo vùng, lọc theo nhóm và loại, chi tiết, đánh giá, báo cáo | OCR biển phụ |
 | Tra cứu danh mục loại biển ngoại tuyến | Cập nhật mô hình qua mạng (OTA) |
 | Gửi đề xuất (mã biển, ảnh cắt, GPS) qua hàng đợi khi có mạng | Gửi toàn bộ khung hình hoặc lộ trình |
 | Tìm địa chỉ và xem trước tuyến bằng VietMap | |
@@ -136,10 +136,10 @@ Mở app chưa có phiên sẽ vào khung xác thực, không có thanh tab. Sau
 | Màn hình | Thư mục | Chức năng chính | Yêu cầu |
 | --- | --- | --- | --- |
 | Đăng nhập, đăng ký, quên mật khẩu | `ui/auth` | Tài khoản, OTP qua email, đặt mật khẩu mới | FR-01, FR-13 |
-| Bản đồ | `ui/map`, `ui/directions` | Biển và cụm biển theo vùng nhìn, lọc theo nhóm, tìm biển hoặc địa chỉ, xem trước tuyến | FR-05, FR-06, FR-14 |
+| Bản đồ | `ui/map`, `ui/directions` | Tự định vị khi mở; biển và cụm biển theo vùng nhìn; bảng lọc theo nhóm và loại; hộp thoại chi tiết biển; tìm biển hoặc địa chỉ; chọn điểm đầu; xem trước tuyến (khoảng cách, thời gian) | FR-05, FR-06, FR-07, FR-14 |
 | Chi tiết biển | `ui/signdetail` | Thông tin, ảnh, điểm tin cậy, đánh giá, báo cáo biển sai | FR-07, FR-09, FR-10 |
 | Lái xe | `ui/drive` | Camera nhận diện trên máy, lớp phủ khung biển, FPS, gửi đề xuất khi bật đóng góp | FR-03, FR-04 |
-| Tra cứu | `ui/signcatalog`, `ui/recognition` | Danh mục loại biển ngoại tuyến; chụp hoặc chọn ảnh để nhận diện qua server | FR-08, FR-02 |
+| Tra cứu | `ui/signcatalog`, `ui/recognition` | Danh mục loại biển ngoại tuyến, chạm một loại mở hộp thoại chi tiết và xem loại đó trên bản đồ; chụp hoặc chọn ảnh để nhận diện qua server | FR-08, FR-02 |
 | Đề xuất của tôi | `ui/submission` | Hàng đợi và trạng thái đề xuất đã gửi | FR-11, FR-12 |
 | Báo cáo của tôi | `ui/report` | Danh sách báo cáo và kết quả xử lý | FR-10 |
 | Cài đặt | `ui/settings` | Loại xe, giọng nói, bật đóng góp theo tài khoản, chỉ gửi qua Wi-Fi | FR-04, FR-12 |
@@ -194,6 +194,8 @@ URL backend lấy theo thứ tự `-Psigna.apiBaseUrl`, biến môi trường `S
 | Thực địa | Video gắn trên xe, đo FPS và cảnh báo sai | Xem [kế hoạch kiểm thử](../docs/08-kiem-thu.md) |
 
 Ảnh màn hình nằm ở `app/src/test/snapshots/images/`, cỡ Pixel 5, gồm bản sáng, tối và chữ lớn. Thêm màn hình mới bằng cách viết preview trong [ScreenPreview.kt](app/src/debug/java/com/signa/app/preview/ScreenPreview.kt) rồi thêm một dòng vào [ScreenSnapshotTest.kt](app/src/testDebug/java/com/signa/app/preview/ScreenSnapshotTest.kt).
+
+Các trạng thái màn bản đồ (ban đầu, thông tin địa điểm, đường đi, bảng lọc, chi tiết biển) có test riêng [MapScreenSnapshotTest.kt](app/src/test/java/com/signa/app/ui/map/MapScreenSnapshotTest.kt), ghi bằng `.\gradlew.bat :app:recordPaparazziDebug --tests "com.signa.app.ui.map.MapScreenSnapshotTest"`. Bản sao ảnh để xem nhanh nằm ở `screenshots-preview/ban-do/`.
 
 `AuthRepositoryImplE2eTest` chạy luồng tài khoản với backend thật khi đặt `SIGNA_E2E_BASE_URL`; xem [ARCHITECTURE.md › Cấu hình API](ARCHITECTURE.md#cấu-hình-api).
 

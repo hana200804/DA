@@ -17,7 +17,7 @@ app/src/main/java/com/signa/app/
 │   ├── account/                          # AccountRoute/Screen/UiState/ViewModel
 │   │   └── components/                   # AccountHeader
 │   ├── map/                              # MapRoute/Screen/UiState/ViewModel, SignViewportViewModel
-│   │   └── components/                   # VietMapView, SignMarker, CategoryFilter
+│   │   └── components/                   # VietMapView, SignMarker, SignFilterSheet, SignDetailDialog
 │   ├── directions/                       # DirectionsUiState/ViewModel
 │   │   └── components/                   # DirectionsPanel
 │   ├── signcatalog/                      # SignCatalogRoute/Screen/ViewModel: tra cứu loại biển
@@ -29,7 +29,8 @@ app/src/main/java/com/signa/app/
 │   │   └── components/                   # CameraPreview, DetectionOverlay, CameraIllustration
 │   ├── submission/                       # SubmissionRoute/Screen/UiState/ViewModel
 │   ├── settings/                         # SettingsRoute/Screen/UiState/ViewModel
-│   ├── components/                       # Widget dùng chung (SignaPage, SignaPrimaryButton...)
+│   ├── components/                       # Widget dùng chung (SignaPage, SignaPrimaryButton,
+│   │                                     # SignTypeIcon, SignTypeDetailDialog...)
 │   └── theme/                            # Color, Type, Shape, Theme
 ├── domain/                               # ===== DOMAIN (Kotlin thuần) =====
 │   ├── model/                            # auth/ sign/ map/ report/ recognition/
@@ -104,9 +105,9 @@ Mỗi tính năng gồm `Route` (thu thập state theo lifecycle, xin quyền, �
 | `navigation/` | Khung ứng dụng: chọn khung xác thực hay khung chính theo phiên, khai báo route, bottom bar |
 | `auth/` | Đăng nhập, đăng ký, quên mật khẩu, nhập OTP, đặt mật khẩu mới |
 | `account/` | Hồ sơ, đổi mật khẩu, đăng xuất |
-| `map/` | Bản đồ VietMap, marker và cluster biển theo vùng nhìn, lọc theo nhóm biển, định vị |
-| `directions/` | Tìm địa chỉ, chọn điểm đến, vẽ tuyến |
-| `signcatalog/` | Tra cứu danh mục loại biển, dùng được khi không có mạng |
+| `map/` | Bản đồ VietMap, marker và cluster biển theo vùng nhìn, bảng lọc theo nhóm và loại biển, hộp thoại chi tiết biển, định vị |
+| `directions/` | Tìm địa chỉ, thông tin địa điểm, chọn điểm đầu và điểm đến, vẽ tuyến |
+| `signcatalog/` | Tra cứu danh mục loại biển, dùng được khi không có mạng; chạm một loại mở hộp thoại chi tiết có nút xem trên bản đồ |
 | `signdetail/` | Chi tiết một biển: thông tin, ảnh, đánh giá, gửi báo cáo |
 | `report/` | Danh sách báo cáo của người dùng |
 | `recognition/` | Chọn hoặc chụp ảnh, chọn mô hình, gửi server nhận diện, xem kết quả |
@@ -242,12 +243,16 @@ ui  ──►  domain  ◄──  data
 | SignCatalogRepository | SignCatalogRepositoryImpl | Nhóm/loại biển, ETag/304, cache `sign-catalog.db` |
 | SignRepository | SignRepositoryImpl | Biển/cluster theo vùng, chi tiết, đánh giá |
 | ReportRepository | ReportRepositoryImpl | Gửi báo cáo về một biển, danh sách báo cáo của tôi |
-| MapFilterRepository | MapFilterRepositoryImpl | Bộ lọc bản đồ qua MapFilterDataStore |
+| MapFilterRepository | MapFilterRepositoryImpl | Nhóm biển đang lọc và loại biển bị ẩn, lưu qua MapFilterDataStore |
 | RecognitionRepository | RecognitionRepositoryImpl | Danh sách mô hình và nhận diện ảnh qua server |
 | SubmissionRepository | SubmissionRepositoryImpl | Hàng đợi `submission.db`, lên lịch SubmissionSyncWorker, danh sách đề xuất đã gửi |
 | DirectionsRepository | DirectionsRepositoryImpl | Tìm địa chỉ và tuyến qua VietMap |
 | LocationRepository | LocationRepositoryImpl | Vị trí từ Fused Location Provider |
 | PhotoProcessor | PhotoProcessorImpl | Đọc, xoay EXIF, nén và cắt ảnh |
+
+Chi tiết loại biển là hộp thoại `SignTypeDetailDialog` dùng chung cho bản đồ và trang tra cứu, không mở trang riêng.
+Từ tra cứu, nút **Xem trên bản đồ** điều hướng tới `catalog-map/{mã}`; bản đồ chỉ hiện loại đó và bay tới vùng có biển.
+Trang chi tiết đầy đủ của một biển (ảnh, đánh giá, báo cáo) mở từ nút **Đánh giá, báo cáo** trong hộp thoại trên bản đồ.
 
 Tra cứu, chi tiết biển và đề xuất mỗi màn một luồng: `SignCatalogRoute` → `SignCatalogScreen`,
 `SignDetailRoute` → danh mục hoặc `SignDetailScreen`, `ReportRoute` → `ReportScreen`,
@@ -261,7 +266,7 @@ nên đề xuất còn chờ gửi trên máy đã cài bản cũ bị bỏ. `Su
 WorkManager cũ (`signa-photo-submissions`, `signa-photo-submissions-recovery`) trước khi lên lịch công việc mới.
 
 Camera dùng CameraX thật ở màn lái xe đang hoạt động; hình minh họa chỉ ở trang chuẩn bị. Bản đồ dùng VietMap SDK, GeoJSON, tìm địa chỉ/tuyến và định vị một lần qua LocationRepository; khi thiếu key chỉ có nền trống, chưa có đường phố.
-Biển trên bản đồ lấy từ backend theo vùng nhìn qua `SignViewportViewModel`, không lưu vào Room. Tìm kiếm lọc các biển đang tải theo tên, mã, vị trí;
+Biển trên bản đồ lấy từ backend theo vùng nhìn qua `SignViewportViewModel`, không lưu vào Room. Bộ lọc loại biển gửi `signTypeCodes` khi số loại đang hiện không quá 50 (giới hạn của backend), vượt thì lọc ở máy. Tìm kiếm lọc các biển đang tải theo tên, mã, vị trí;
 chi tiết nhận `signId` ổn định và có trạng thái không tìm thấy.
 
 ## Tài khoản và phiên
