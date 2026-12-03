@@ -124,6 +124,12 @@ thể cập nhật nhóm và tốc độ trên loại biển. Lệnh giữ mô t
 trạng thái dùng và tên quản trị viên đã sửa. Tệp bị lỗi, chẳng hạn trùng
 `id`, trùng `code` hoặc nhóm chưa khai báo, làm backend dừng và báo số dòng.
 
+**Cảnh báo khi lùi phiên bản:** Nếu ép nạp tệp cũ, các mã chung bị hạ phiên bản
+nhãn, còn mã chỉ có trong tệp mới vẫn ở phiên bản mới. Khi khởi động lại
+với tệp mới, phiên bản lớn nhất trong CSDL vẫn bằng phiên bản tệp nên
+backend chỉ thêm mục còn thiếu. Chạy lại `--import-labels` với tệp mới để
+đồng bộ đầy đủ.
+
 ```sh
 ./gradlew bootRun --args='--spring.profiles.active=local --import-labels'
 ```
