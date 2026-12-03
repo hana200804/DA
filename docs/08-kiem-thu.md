@@ -197,20 +197,21 @@ Khi triển khai, đặt script mô phỏng trong `backend/src/test` để chạ
 
 ## 7. Kiểm thử bảo mật
 
-- [ ] Mọi API cần đăng nhập trả `401` khi thiếu token, token sai hoặc đã thu hồi
-- [ ] Ma trận quyền UT-B11 đạt cho mọi endpoint quản trị
-- [ ] Người dùng không đọc được đề xuất, báo cáo của người khác qua đổi ID
-- [ ] Đầu vào sai kiểu, quá dài, toạ độ ngoài phạm vi bị từ chối với `400`; ảnh giả mạo đuôi bị `415`
-- [ ] Đăng nhập, OTP, nhận diện ảnh bị giới hạn tần suất
-- [ ] Quên mật khẩu trả cùng `202` cho email tồn tại và không tồn tại trong hạn mức. OTP hết hạn sau 10 phút, bị xoá sau lần sai thứ 5 hoặc sau khi dùng, và mọi phiên cũ bị thu hồi khi đặt lại mật khẩu (FR-13)
-- [ ] Mật khẩu lưu BCrypt; mật khẩu, token không xuất hiện trong log
-- [ ] Ảnh trong `sign-crops`, `report-photos` không đọc được khi thiếu chữ ký
-- [ ] Dịch vụ nhận diện, MySQL, Redis không truy cập được từ ngoài máy chủ
+- [x] Mọi API cần đăng nhập trả `401` khi thiếu token, token sai hoặc đã thu hồi (laptop)
+- [x] Ma trận quyền UT-B11 đạt cho mọi endpoint quản trị (laptop)
+- [x] Người dùng không đọc được đề xuất, báo cáo của người khác qua đổi ID (laptop)
+- [x] Đầu vào sai kiểu, quá dài, toạ độ ngoài phạm vi bị từ chối với `400`; ảnh giả mạo đuôi bị `415` (laptop)
+- [x] Đăng nhập, OTP, nhận diện ảnh bị giới hạn tần suất (laptop)
+- [x] Quên mật khẩu trả cùng `202` cho email tồn tại và không tồn tại trong hạn mức. OTP hết hạn sau 10 phút, bị xoá sau lần sai thứ 5 hoặc sau khi dùng, và mọi phiên cũ bị thu hồi khi đặt lại mật khẩu (FR-13) (laptop)
+- [x] Mật khẩu lưu BCrypt; mật khẩu, token không xuất hiện trong log (laptop)
+- [x] Ảnh trong `sign-crops`, `report-photos` không đọc được khi thiếu chữ ký (laptop)
+- [x] Dịch vụ nhận diện, MySQL, Redis không truy cập được từ ngoài máy chủ (laptop)
 - [ ] CI quét bí mật trong mã nguồn ở mỗi Pull Request
 
 ## 8. Kiểm thử hiệu năng server
 
-k6 trên môi trường Docker Compose giống bản demo.
+k6 trên môi trường Docker Compose giống bản demo. Nghiệm thu server tham chiếu
+vẫn **chờ Q7**. [Số đo tham khảo trên laptop](nghiem-thu/2026-12-03-toan-he-thong-laptop.md#số-đo-k6-trên-laptop).
 
 | Kịch bản | Tải | Chỉ tiêu |
 | --- | --- | --- |
