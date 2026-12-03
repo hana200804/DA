@@ -5,7 +5,7 @@ import {
   ChevronRight,
   UsersRound,
 } from 'lucide-react';
-import { api } from '../api';
+import { demoContributors } from '../api';
 import {
   Badge,
   Empty,
@@ -19,27 +19,20 @@ import {
 } from '../components';
 import { dateLabel } from '../domain';
 import type { Contributor, Upload } from '../types';
-import { UploadDetail } from './Reviews';
+import { ContributorUploadDetail } from './ContributorUploadDetail';
 
-export function Contributors({
-  sessionId,
-  notify,
-}: {
-  sessionId: string;
-  notify: (m: string) => void;
-}) {
+export function Contributors({ notify }: { notify: (m: string) => void }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState('total');
   const [username, setUsername] = useState('');
   const result = useLoad(
-    () => api.users(sessionId, { query, page, size: 8, sort, typeId: '' }),
-    [sessionId, query, page, sort, username],
+    () => demoContributors.users({ query, page, size: 8, sort, typeId: '' }),
+    [query, page, sort, username],
   );
   if (username)
     return (
       <ContributorDetail
-        sessionId={sessionId}
         username={username}
         onBack={() => setUsername('')}
         notify={notify}
@@ -186,12 +179,10 @@ export function Contributors({
   );
 }
 function ContributorDetail({
-  sessionId,
   username,
   onBack,
   notify,
 }: {
-  sessionId: string;
   username: string;
   onBack: () => void;
   notify: (m: string) => void;
@@ -200,12 +191,12 @@ function ContributorDetail({
   const [selected, setSelected] = useState<Upload | null>(null);
   const [revision, setRevision] = useState(0);
   const info = useLoad(
-    () => api.user(sessionId, username),
-    [sessionId, username, revision],
+    () => demoContributors.user(username),
+    [username, revision],
   );
   const history = useLoad(
-    () => api.history(sessionId, username, page),
-    [sessionId, username, page, revision],
+    () => demoContributors.history(username, page),
+    [username, page, revision],
   );
   const counts = info.data
     ? [
@@ -331,10 +322,8 @@ function ContributorDetail({
         )}
       </section>
       {selected && (
-        <UploadDetail
+        <ContributorUploadDetail
           row={selected}
-          kind="history"
-          sessionId={sessionId}
           onClose={() => setSelected(null)}
           onDone={(m) => {
             setSelected(null);

@@ -8,6 +8,6 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev -- --port 5183',
     url: origin,
-    env: { VITE_DATA_MODE: 'api', VITE_API_CONTRACT: 'signa' },
+    env: { VITE_DATA_MODE: 'api' },
   },
 });

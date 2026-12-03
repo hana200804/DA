@@ -6,6 +6,6 @@ export default defineConfig({
     include: ['tests/component/*.test.tsx'],
     environment: 'jsdom',
     environmentOptions: { jsdom: { url: 'http://localhost/' } },
-    env: { VITE_DATA_MODE: 'api', VITE_API_CONTRACT: 'signa' },
+    env: { VITE_DATA_MODE: 'api' },
   },
 });
