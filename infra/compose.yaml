@@ -137,7 +137,7 @@ services:
     networks: [recognition]
     environment:
       SIGNA_YOLOV5_WEIGHTS: /models/yolov5s/best.pt
-      SIGNA_YOLOV8_WEIGHTS: /models/yolov8s/best.pt
+      SIGNA_YOLOV8_WEIGHTS: /models/yolov8s-960-syn/best.pt
       SIGNA_DETR_WEIGHTS: /models/detr-r50/best.pt
       SIGNA_DEFAULT_MODEL: ${SIGNA_DEFAULT_MODEL:-yolov8}
       SIGNA_QUEUE_TIMEOUT_S: ${SIGNA_QUEUE_TIMEOUT_S:-4}
