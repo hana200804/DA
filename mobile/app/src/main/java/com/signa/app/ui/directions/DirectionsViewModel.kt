@@ -7,14 +7,11 @@ import com.signa.app.domain.model.location.LocationResult
 import com.signa.app.domain.model.map.GeoPoint
 import com.signa.app.domain.model.map.MapDestination
 import com.signa.app.domain.model.map.MapServiceException
-import com.signa.app.domain.model.map.MapServiceProblem
 import com.signa.app.domain.model.map.PlaceSuggestion
 import com.signa.app.domain.model.map.RoutingOptions
 import com.signa.app.domain.model.map.RoutingVehicle
-import com.signa.app.domain.model.settings.VehicleType
 import com.signa.app.domain.repository.DirectionsRepository
 import com.signa.app.domain.repository.LocationRepository
-import com.signa.app.domain.repository.SettingsRepository
 import com.signa.app.ui.map.MapCameraTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -23,16 +20,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Search, place resolution and routing are separate cancellable operations, independent of sign lookup. */
+/**
+ * Tìm địa chỉ, chọn điểm đầu/điểm đến và xem tuyến (chỉ khoảng cách, thời gian).
+ * Mỗi thao tác là một tác vụ huỷ được, độc lập với tra cứu biển báo.
+ */
 @HiltViewModel
 class DirectionsViewModel @Inject constructor(
     private val directions: DirectionsRepository,
-    private val locations: LocationRepository,
-    settings: SettingsRepository
+    private val locations: LocationRepository
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(DirectionsUiState())
     val state = mutableState.asStateFlow()
@@ -42,23 +40,7 @@ class DirectionsViewModel @Inject constructor(
     private var searchVersion = 0L
     private var placeVersion = 0L
     private var routeVersion = 0L
-
-    init {
-        viewModelScope.launch {
-            var previous: VehicleType? = null
-            settings.settings.catch { mutableState.update { it.copy(vehicleReady = true, vehicle = null) } }.collect { preferences ->
-                if (previous != preferences.vehicleType) {
-                    previous = preferences.vehicleType
-                    invalidateRoute()
-                    mutableState.update { it.copy(vehicleReady = true, vehicle = when (preferences.vehicleType) {
-                        VehicleType.CAR -> RoutingVehicle.CAR
-                        VehicleType.TRUCK -> RoutingVehicle.TRUCK
-                        VehicleType.BUS -> null
-                    }) }
-                }
-            }
-        }
-    }
+    private var routeRequests = 0L
 
     fun setMode(mode: MapSearchMode) {
         if (state.value.searchMode == mode) return
@@ -101,7 +83,9 @@ class DirectionsViewModel @Inject constructor(
         placeJob = viewModelScope.launch {
             try {
                 val place = directions.resolve(suggestion)
-                if (version == placeVersion) mutableState.update { it.copy(destination = place, cameraTarget = MapCameraTarget(place.point, version)) }
+                if (version == placeVersion) mutableState.update {
+                    it.copy(destination = place, cameraTarget = MapCameraTarget(place.point, version), routeRequest = ++routeRequests)
+                }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: MapServiceException) {
                 if (version == placeVersion) mutableState.update { it.copy(placeProblem = failure.problem) }
@@ -111,12 +95,29 @@ class DirectionsViewModel @Inject constructor(
         }
     }
 
+    /** Điểm người dùng chọn trên bản đồ: thành điểm đầu khi đang chọn điểm đầu, ngược lại là điểm đến. */
     fun selectMapPoint(point: GeoPoint) {
-        clearDestination()
+        if (state.value.pickingOrigin && state.value.destination != null) {
+            invalidateRoute()
+            mutableState.update { it.copy(origin = point, pickingOrigin = false, locationProblem = null, routeRequest = ++routeRequests) }
+            return
+        }
+        resetDestination()
         val version = ++placeVersion
-        mutableState.update { it.copy(searchMode = MapSearchMode.ADDRESSES,
-            destination = MapDestination(null, "", "", point), cameraTarget = MapCameraTarget(point, version)) }
+        mutableState.update { it.copy(searchMode = MapSearchMode.ADDRESSES, pickingOrigin = false,
+            destination = MapDestination(null, "", "", point), cameraTarget = MapCameraTarget(point, version),
+            routeRequest = ++routeRequests) }
     }
+
+    fun useCurrentLocationAsOrigin() {
+        val snapshot = state.value
+        if (snapshot.origin == null && !snapshot.pickingOrigin && (snapshot.route != null || snapshot.isRouting)) return
+        invalidateRoute()
+        mutableState.update { it.copy(origin = null, pickingOrigin = false, routeRequest = ++routeRequests) }
+    }
+
+    /** Bật/tắt chế độ chạm bản đồ để chọn điểm đầu. */
+    fun pickOriginOnMap() = mutableState.update { it.copy(pickingOrigin = !it.pickingOrigin) }
 
     fun retryPlace() {
         val last = state.value.lastRequestedPlace
@@ -124,6 +125,11 @@ class DirectionsViewModel @Inject constructor(
     }
 
     fun clearDestination() {
+        resetDestination()
+        mutableState.update { it.copy(origin = null, pickingOrigin = false) }
+    }
+
+    private fun resetDestination() {
         ++searchVersion; ++placeVersion
         searchJob?.cancel(); placeJob?.cancel()
         invalidateRoute()
@@ -131,17 +137,6 @@ class DirectionsViewModel @Inject constructor(
             isSearching = false, isResolving = false, placeProblem = null, lastRequestedPlace = null, locationProblem = null) }
     }
 
-    fun setVehicle(vehicle: RoutingVehicle) {
-        if (vehicle == state.value.vehicle) return
-        invalidateRoute()
-        mutableState.update { it.copy(vehicle = vehicle) }
-    }
-    fun setWeight(value: String) {
-        val sanitized = value.filter { it in '0'..'9' }.take(8)
-        if (sanitized == state.value.truckWeight) return
-        invalidateRoute()
-        mutableState.update { it.copy(truckWeight = sanitized) }
-    }
     fun permissionDenied() {
         invalidateRoute()
         mutableState.update { it.copy(originFix = null, locationProblem = LocationProblem.PermissionDenied) }
@@ -151,28 +146,25 @@ class DirectionsViewModel @Inject constructor(
     fun planRoute() {
         val snapshot = state.value
         val destination = snapshot.destination ?: return
-        if (snapshot.isRouting || !snapshot.vehicleReady) return
-        val vehicle = snapshot.vehicle
-        if (vehicle == null) { mutableState.update { it.copy(routeProblem = MapServiceProblem.UnsupportedVehicle) }; return }
-        val weight = snapshot.truckWeight.toIntOrNull()?.takeIf { it > 0 }
-        if (vehicle == RoutingVehicle.TRUCK && weight == null) {
-            mutableState.update { it.copy(routeProblem = MapServiceProblem.WeightRequired) }; return
-        }
-        val options = RoutingOptions(vehicle, if (vehicle == RoutingVehicle.TRUCK) weight else null)
+        val pickedOrigin = snapshot.origin
         val version = ++routeVersion
         routeJob?.cancel()
         mutableState.update { it.copy(route = null, fitRouteRequest = 0, isRouting = true, routeProblem = null, locationProblem = null) }
         routeJob = viewModelScope.launch {
             try {
-                when (val origin = locations.currentLocation()) {
-                    is LocationResult.Unavailable -> if (version == routeVersion) mutableState.update { it.copy(locationProblem = origin.problem, originFix = null) }
+                val start = pickedOrigin ?: when (val fix = locations.currentLocation()) {
+                    is LocationResult.Unavailable -> {
+                        if (version == routeVersion) mutableState.update { it.copy(locationProblem = fix.problem, originFix = null) }
+                        return@launch
+                    }
                     is LocationResult.Available -> {
                         if (version != routeVersion) return@launch
-                        mutableState.update { it.copy(originFix = origin.location) }
-                        val road = directions.route(origin.location.point, destination.point, options)
-                        if (version == routeVersion) mutableState.update { it.copy(route = road, cameraTarget = null, fitRouteRequest = version) }
+                        mutableState.update { it.copy(originFix = fix.location) }
+                        fix.location.point
                     }
                 }
+                val road = directions.route(start, destination.point, ROUTE_OPTIONS)
+                if (version == routeVersion) mutableState.update { it.copy(route = road, cameraTarget = null, fitRouteRequest = version) }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: MapServiceException) {
                 if (version == routeVersion) mutableState.update { it.copy(routeProblem = failure.problem) }
@@ -182,10 +174,14 @@ class DirectionsViewModel @Inject constructor(
         }
     }
 
-    fun fitRoute() { if (state.value.route != null) mutableState.update { it.copy(fitRouteRequest = ++routeVersion) } }
     private fun invalidateRoute() {
         ++routeVersion
         routeJob?.cancel()
         mutableState.update { it.copy(route = null, isRouting = false, routeProblem = null, fitRouteRequest = 0) }
+    }
+
+    private companion object {
+        /** Thẻ tuyến chỉ hiển thị khoảng cách và thời gian nên dùng một hồ sơ ô tô cố định. */
+        val ROUTE_OPTIONS = RoutingOptions(RoutingVehicle.CAR)
     }
 }

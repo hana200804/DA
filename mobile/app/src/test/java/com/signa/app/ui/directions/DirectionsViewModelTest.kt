@@ -1,7 +1,6 @@
 package com.signa.app.ui.directions
 
 import androidx.lifecycle.viewModelScope
-import com.signa.app.domain.model.auth.Session
 import com.signa.app.domain.model.location.DeviceLocation
 import com.signa.app.domain.model.location.LocationProblem
 import com.signa.app.domain.model.location.LocationResult
@@ -13,11 +12,8 @@ import com.signa.app.domain.model.map.PlaceSuggestion
 import com.signa.app.domain.model.map.RoadRoute
 import com.signa.app.domain.model.map.RoutingOptions
 import com.signa.app.domain.model.map.RoutingVehicle
-import com.signa.app.domain.model.settings.AppSettings
-import com.signa.app.domain.model.settings.VehicleType
 import com.signa.app.domain.repository.DirectionsRepository
 import com.signa.app.domain.repository.LocationRepository
-import com.signa.app.domain.repository.SettingsRepository
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.*
@@ -29,14 +25,13 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DirectionsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val settings = TestSettings()
     private val repository = TestDirections()
     private val location = TestLocation()
     private lateinit var viewModel: DirectionsViewModel
     private val first = PlaceSuggestion("first", "First place")
     private val second = PlaceSuggestion("second", "Second place")
 
-    @Before fun prepare() { Dispatchers.setMain(dispatcher); viewModel = DirectionsViewModel(repository,location,settings) }
+    @Before fun prepare() { Dispatchers.setMain(dispatcher); viewModel = DirectionsViewModel(repository,location) }
     @After fun cleanup() { viewModel.viewModelScope.cancel(); Dispatchers.resetMain() }
 
     @Test fun debouncesAndOnlyQueriesLatestText() = runTest(dispatcher) {
@@ -107,38 +102,41 @@ class DirectionsViewModelTest {
         assertEquals(LocationProblem.Disabled,viewModel.state.value.locationProblem)
     }
 
-    @Test fun truckRequiresWeightBeforeAnyLocationOrRouteRequest() = runTest(dispatcher) {
-        settings.settings.value = AppSettings(vehicleType = VehicleType.TRUCK)
-        advanceUntilIdle()
-        viewModel.selectMapPoint(GeoPoint(10.79,106.72));viewModel.planRoute();advanceUntilIdle()
-        assertEquals(MapServiceProblem.WeightRequired,viewModel.state.value.routeProblem)
+    @Test fun pickedOriginRoutesWithoutGpsAndUsesCarProfile() = runTest(dispatcher) {
+        viewModel.selectMapPoint(GeoPoint(10.79,106.72))
+        viewModel.pickOriginOnMap()
+        assertTrue(viewModel.state.value.pickingOrigin)
+        val before = viewModel.state.value.routeRequest
+        viewModel.selectMapPoint(GeoPoint(10.70,106.60))
+        assertEquals(GeoPoint(10.70,106.60),viewModel.state.value.origin)
+        assertEquals(GeoPoint(10.79,106.72),viewModel.state.value.destination?.point)
+        assertFalse(viewModel.state.value.pickingOrigin)
+        assertTrue(viewModel.state.value.routeRequest > before)
+        viewModel.planRoute(); advanceUntilIdle()
         assertEquals(0,location.calls)
-        viewModel.setWeight("5000");viewModel.planRoute();advanceUntilIdle()
-        assertEquals(RoutingOptions(RoutingVehicle.TRUCK,5000),repository.lastOptions)
-        viewModel.setWeight("6000")
-        assertNull(viewModel.state.value.route)
-    }
-
-    @Test fun busNeverSilentlyUsesCarRouting() = runTest(dispatcher) {
-        settings.settings.value = AppSettings(vehicleType = VehicleType.BUS)
-        advanceUntilIdle()
-        viewModel.selectMapPoint(GeoPoint(10.79,106.72));viewModel.planRoute();advanceUntilIdle()
-        assertEquals(MapServiceProblem.UnsupportedVehicle,viewModel.state.value.routeProblem)
-        assertEquals(0,repository.routes)
-        viewModel.setVehicle(RoutingVehicle.CAR);viewModel.planRoute();advanceUntilIdle()
+        assertEquals(GeoPoint(10.70,106.60),repository.lastOrigin)
         assertEquals(RoutingOptions(RoutingVehicle.CAR),repository.lastOptions)
+        assertNotNull(viewModel.state.value.route)
     }
 
-    private class TestSettings : SettingsRepository {
-        override val settings = MutableStateFlow(AppSettings())
-        override fun settingsFor(session: com.signa.app.domain.model.auth.Session?) = settings
-        override suspend fun setVehicleType(value: VehicleType) { settings.value=settings.value.copy(vehicleType=value) }
-        override suspend fun setVoiceEnabled(value: Boolean) { settings.value=settings.value.copy(voiceEnabled=value) }
-        override suspend fun setContributionEnabled(session: com.signa.app.domain.model.auth.Session, value: Boolean) {
-            settings.value=settings.value.copy(contributionEnabled=value)
-        }
-        override suspend fun setWifiOnly(value: Boolean) { settings.value=settings.value.copy(wifiOnly=value) }
+    @Test fun currentLocationOriginReplacesPickedPoint() = runTest(dispatcher) {
+        viewModel.selectMapPoint(GeoPoint(10.79,106.72))
+        viewModel.pickOriginOnMap(); viewModel.selectMapPoint(GeoPoint(10.70,106.60))
+        viewModel.useCurrentLocationAsOrigin()
+        assertNull(viewModel.state.value.origin)
+        viewModel.planRoute(); advanceUntilIdle()
+        assertEquals(location.fix.point,repository.lastOrigin)
     }
+
+    @Test fun clearingDestinationResetsOrigin() = runTest(dispatcher) {
+        viewModel.selectMapPoint(GeoPoint(10.79,106.72))
+        viewModel.pickOriginOnMap(); viewModel.selectMapPoint(GeoPoint(10.70,106.60))
+        viewModel.clearDestination()
+        assertNull(viewModel.state.value.origin)
+        assertNull(viewModel.state.value.destination)
+        assertFalse(viewModel.state.value.pickingOrigin)
+    }
+
     private class TestLocation : LocationRepository {
         val fix=DeviceLocation(GeoPoint(10.80318,106.71430),10f,123,false)
         var problem: LocationProblem?=null

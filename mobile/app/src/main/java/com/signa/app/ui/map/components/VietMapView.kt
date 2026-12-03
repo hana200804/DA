@@ -182,6 +182,8 @@ internal class VietMapController(
     private var locationSource: GeoJsonSource? = null
     private var routeSource: GeoJsonSource? = null
     private var destinationSource: GeoJsonSource? = null
+    private var originSource: GeoJsonSource? = null
+    private var renderedOrigin: GeoPoint? = null
     private var renderedRoute: RoadRoute? = null
     private var renderedDestination: MapDestination? = null
     private var lastDirectionCamera: MapCameraTarget? = null
@@ -234,7 +236,15 @@ internal class VietMapController(
                         true
                     } else {
                         val signId = feature?.getStringProperty("signId")
-                        if (signId == null) false else { onSelectSign(signId); true }
+                        when {
+                            signId != null -> { onSelectSign(signId); true }
+                            // Đang chọn điểm đầu: một lần chạm lên bản đồ là đủ.
+                            latestDirections.pickingOrigin -> {
+                                GeoPoint.fromOrNull(coordinate.latitude, coordinate.longitude)?.let(onChoosePoint)
+                                true
+                            }
+                            else -> false
+                        }
                     }
                 }
                 sdk.addOnCameraIdleListener { publishViewport(sdk) }
@@ -250,6 +260,7 @@ internal class VietMapController(
                         val empty = FeatureCollection.fromFeatures(emptyList<Feature>())
                         routeSource = GeoJsonSource(ROUTE_SOURCE, empty).also { loadedStyle.addSource(it) }
                         destinationSource = GeoJsonSource(DESTINATION_SOURCE, empty).also { loadedStyle.addSource(it) }
+                        originSource = GeoJsonSource(ORIGIN_SOURCE, empty).also { loadedStyle.addSource(it) }
                         loadedStyle.addLayer(LineLayer("signa-route-casing", ROUTE_SOURCE).withProperties(
                             lineColor("#FFFFFF"), lineWidth(10f), lineCap("round"), lineJoin("round")))
                         loadedStyle.addLayer(LineLayer("signa-route-line", ROUTE_SOURCE).withProperties(
@@ -266,6 +277,9 @@ internal class VietMapController(
                         loadedStyle.addImage(DESTINATION_ICON, destinationIcon())
                         loadedStyle.addLayer(SymbolLayer("signa-destination-layer", DESTINATION_SOURCE).withProperties(
                             iconImage(DESTINATION_ICON), iconAllowOverlap(true), iconIgnorePlacement(true)))
+                        loadedStyle.addImage(ORIGIN_ICON, pointIcon(Color.rgb(22, 150, 70)))
+                        loadedStyle.addLayer(SymbolLayer("signa-origin-layer", ORIGIN_SOURCE).withProperties(
+                            iconImage(ORIGIN_ICON), iconAllowOverlap(true), iconIgnorePlacement(true)))
                         ready = true
                         onStatus(if (configuration.isConfigured) MapLoadStatus.Ready else MapLoadStatus.MissingKey)
                         render(latestState, latestDirections, latestInsets)
@@ -307,6 +321,12 @@ internal class VietMapController(
             val features = directions.destination?.let { place -> listOf(Feature.fromGeometry(Point.fromLngLat(place.point.longitude, place.point.latitude))) }.orEmpty()
             destinationSource?.setGeoJson(FeatureCollection.fromFeatures(features))
             renderedDestination = directions.destination
+        }
+        val origin = directions.origin.takeIf { directions.destination != null }
+        if (renderedOrigin != origin) {
+            val features = origin?.let { listOf(Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude))) }.orEmpty()
+            originSource?.setGeoJson(FeatureCollection.fromFeatures(features))
+            renderedOrigin = origin
         }
         val insetsChanged = renderedInsets != insets
         if (insetsChanged) {
@@ -387,14 +407,16 @@ internal class VietMapController(
         return bitmap
     }
 
-    private fun destinationIcon(): Bitmap {
+    private fun destinationIcon(): Bitmap = pointIcon(Color.rgb(220, 40, 50))
+
+    private fun pointIcon(fill: Int): Bitmap {
         val size = px(36)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = Color.WHITE
         canvas.drawCircle(size / 2f, size / 2f, size / 2f - density, paint)
-        paint.color = Color.rgb(220, 40, 50)
+        paint.color = fill
         canvas.drawCircle(size / 2f, size / 2f, size / 2f - 3 * density, paint)
         paint.color = Color.WHITE
         canvas.drawCircle(size / 2f, size / 2f, 5 * density, paint)
@@ -424,12 +446,15 @@ internal class VietMapController(
         locationSource = null
         routeSource = null
         destinationSource = null
+        originSource = null
     }
 
     private companion object {
         const val ROUTE_SOURCE = "signa-route-source"
         const val DESTINATION_SOURCE = "signa-destination-source"
         const val DESTINATION_ICON = "signa-destination-icon"
+        const val ORIGIN_SOURCE = "signa-origin-source"
+        const val ORIGIN_ICON = "signa-origin-icon"
         const val SIGN_SOURCE = "signa-sign-source"
         const val SIGN_LAYER = "signa-sign-layer"
         const val LOCATION_SOURCE = "signa-location-source"

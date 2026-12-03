@@ -82,22 +82,30 @@ fun MapScreen(
                     Text(count, Modifier.padding(8.dp), style = MaterialTheme.typography.labelMedium)
                 }
             }
-            OutlinedTextField(
-                value = if (directions.searchMode == MapSearchMode.ADDRESSES) directions.query else state.query,
-                onValueChange = if (directions.searchMode == MapSearchMode.ADDRESSES) directionActions.onQuery else onQueryChange,
-                placeholder = { Text(searchLabel, style = MaterialTheme.typography.bodyMedium) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
-                trailingIcon = {
-                    if (directions.searchMode == MapSearchMode.SIGNS) IconButton(onClick = { showFilters = true }) {
-                        val filtered = state.speedFilter != null || state.activeCategories.isNotEmpty() || state.activeSignType != null
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = if (directions.searchMode == MapSearchMode.ADDRESSES) directions.query else state.query,
+                    onValueChange = if (directions.searchMode == MapSearchMode.ADDRESSES) directionActions.onQuery else onQueryChange,
+                    placeholder = { Text(searchLabel, style = MaterialTheme.typography.bodyMedium) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+                    trailingIcon = {
+                        if (directions.searchMode == MapSearchMode.ADDRESSES && (directions.query.isNotEmpty() || directions.destination != null)) {
+                            IconButton(onClick = directionActions.onClear) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.place_clear_search)) }
+                        } else if (directions.searchMode == MapSearchMode.SIGNS && state.query.isNotEmpty()) {
+                            IconButton(onClick = { onQueryChange("") }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.place_clear_search)) }
+                        }
+                    },
+                    singleLine = true, shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).background(colors.surface, RoundedCornerShape(14.dp)).semantics { contentDescription = searchLabel }
+                )
+                val filtered = state.speedFilter != null || state.activeCategories.isNotEmpty() || state.activeSignType != null
+                Surface(onClick = { showFilters = true }, modifier = Modifier.size(56.dp), shape = RoundedCornerShape(14.dp),
+                    color = if (filtered) colors.primaryContainer else colors.surface, shadowElevation = 2.dp) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.map_filter), tint = if (filtered) colors.primary else colors.onSurfaceVariant)
-                    } else if (directions.query.isNotEmpty() || directions.destination != null) IconButton(onClick = directionActions.onClear) {
-                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.place_clear_search))
                     }
-                },
-                singleLine = true, shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(14.dp)).semantics { contentDescription = searchLabel }
-            )
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = directions.searchMode == MapSearchMode.ADDRESSES, onClick = { directionActions.onMode(MapSearchMode.ADDRESSES) },
                     label = { Text(stringResource(R.string.place_search_mode)) })
@@ -147,7 +155,7 @@ fun MapScreen(
         Surface(Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().heightIn(max = maximumCardHeight).onSizeChanged { bottomInset = it.height + margin }, shape = RoundedCornerShape(20.dp), shadowElevation = 8.dp) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
             when {
-                directions.destination != null -> DestinationCard(directions, directionActions, state.isLocating && !directions.isRouting)
+                directions.destination != null -> DestinationCard(directions, directionActions)
                 directions.searchMode == MapSearchMode.ADDRESSES -> Text(stringResource(R.string.place_map_hint), Modifier.padding(20.dp), style = MaterialTheme.typography.bodyMedium)
                 state.isLoading -> Box(Modifier.padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 state.hasError -> Column(Modifier.padding(16.dp)) {

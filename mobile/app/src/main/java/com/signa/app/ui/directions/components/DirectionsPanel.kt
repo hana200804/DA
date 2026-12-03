@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -13,12 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.signa.app.R
 import com.signa.app.domain.model.map.MapServiceProblem
-import com.signa.app.domain.model.map.RoutingVehicle
+import com.signa.app.domain.model.map.GeoPoint
 import com.signa.app.ui.directions.DirectionsActions
 import com.signa.app.ui.directions.DirectionsUiState
 import java.text.NumberFormat
@@ -54,66 +52,71 @@ internal fun AddressResults(state: DirectionsUiState, actions: DirectionsActions
 }
 
 @Composable
-internal fun DestinationCard(state: DirectionsUiState, actions: DirectionsActions, isLocating: Boolean) {
+internal fun DestinationCard(state: DirectionsUiState, actions: DirectionsActions) {
     val destination = state.destination ?: return
     val route = state.route
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(painterResource(R.drawable.ic_location), null, tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.route_destination), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(destination.name.ifBlank { stringResource(R.string.route_pinned_destination) }, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(destination.address.ifBlank { String.format(Locale.ROOT, "%.5f, %.5f", destination.point.latitude, destination.point.longitude) },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(destination.name.ifBlank { stringResource(R.string.route_pinned_destination) },
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(destination.address.ifBlank { formatPoint(destination.point) },
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = actions.onClear, modifier = Modifier.size(32.dp)) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.route_clear)) }
+            IconButton(onClick = actions.onClear) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.route_clear)) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(RoutingVehicle.CAR to R.string.vehicle_car, RoutingVehicle.TRUCK to R.string.vehicle_truck).forEach { (vehicle, label) ->
-                FilterChip(selected = state.vehicle == vehicle, onClick = { actions.onVehicle(vehicle) }, enabled = state.vehicleReady && !state.isRouting,
-                    label = { Text(stringResource(label)) }, colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.primary))
+        Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(R.drawable.ic_my_location), null, Modifier.size(18.dp), tint = colors.primary)
+                Text(stringResource(R.string.route_origin) + ": ", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(when {
+                    state.pickingOrigin -> stringResource(R.string.route_origin_pick_hint)
+                    state.origin != null -> formatPoint(state.origin)
+                    else -> stringResource(R.string.route_origin_current)
+                }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+                    color = if (state.pickingOrigin) colors.primary else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = state.origin == null && !state.pickingOrigin, onClick = actions.onOriginCurrentLocation,
+                    label = { Text(stringResource(R.string.route_origin_current)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_my_location), null, Modifier.size(16.dp)) })
+                FilterChip(selected = state.pickingOrigin || state.origin != null, onClick = actions.onPickOriginOnMap,
+                    label = { Text(stringResource(R.string.route_origin_on_map)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_location), null, Modifier.size(16.dp)) })
             }
         }
-        if (state.vehicle == null) Text(stringResource(R.string.route_choose_profile), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (state.vehicle == RoutingVehicle.TRUCK) OutlinedTextField(
-            value = state.truckWeight, onValueChange = actions.onWeight, modifier = Modifier.fillMaxWidth(), enabled = !state.isRouting,
-            label = { Text(stringResource(R.string.route_truck_weight)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            isError = state.routeProblem == MapServiceProblem.WeightRequired, singleLine = true, shape = RoundedCornerShape(10.dp)
-        )
-        if (route != null) {
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = .45f)) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.route_distance), style = MaterialTheme.typography.labelMedium)
-                        val format = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN")).apply { maximumFractionDigits = 1 }
-                        Text(if (route.distanceMeters < 1000) stringResource(R.string.route_meters, kotlin.math.round(route.distanceMeters).toInt())
-                            else stringResource(R.string.route_kilometers, format.format(route.distanceMeters / 1000)),
-                            style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.route_duration), style = MaterialTheme.typography.labelMedium)
-                        val minutes = ceil(route.durationMillis / 60_000.0).toLong().coerceAtLeast(1)
-                        Text(if (minutes < 60) stringResource(R.string.route_minutes, minutes)
-                            else stringResource(R.string.route_hours_minutes, minutes / 60, minutes % 60),
-                            style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-            TextButton(onClick = actions.onFitRoute) { Text(stringResource(R.string.route_show_all)) }
+        Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            RouteFigure(stringResource(R.string.route_distance), route?.let {
+                if (it.distanceMeters < 1000) stringResource(R.string.route_meters, kotlin.math.round(it.distanceMeters).toInt())
+                else stringResource(R.string.route_kilometers, NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"))
+                    .apply { maximumFractionDigits = 1 }.format(it.distanceMeters / 1000))
+            }, state.isRouting)
+            RouteFigure(stringResource(R.string.route_duration), route?.let {
+                val minutes = ceil(it.durationMillis / 60_000.0).toLong().coerceAtLeast(1)
+                if (minutes < 60) stringResource(R.string.route_minutes, minutes)
+                else stringResource(R.string.route_hours_minutes, minutes / 60, minutes % 60)
+            }, state.isRouting)
         }
-        state.routeProblem?.let { Text(stringResource(mapServiceMessage(it)), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        Button(onClick = actions.onPlanRoute, enabled = state.vehicleReady && state.vehicle != null && !state.isRouting && !isLocating,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(10.dp)) {
-            if (state.isRouting) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                Spacer(Modifier.width(8.dp))
+        state.routeProblem?.let { problem ->
+            Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(mapServiceMessage(problem)), Modifier.weight(1f), color = colors.error, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = actions.onPlanRoute) { Text(stringResource(R.string.retry)) }
             }
-            Text(stringResource(if (state.isRouting) R.string.route_calculating else if (route == null) R.string.route_preview else R.string.route_recalculate), fontWeight = FontWeight.SemiBold)
         }
     }
 }
+
+@Composable
+private fun RouteFigure(label: String, value: String?, loading: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("$label:", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        else Text(value ?: "—", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun formatPoint(point: GeoPoint) = String.format(Locale.ROOT, "%.5f, %.5f", point.latitude, point.longitude)
 
 internal fun mapServiceMessage(problem: MapServiceProblem): Int = when (problem) {
     MapServiceProblem.MissingKey -> R.string.directions_missing_key
@@ -125,6 +128,5 @@ internal fun mapServiceMessage(problem: MapServiceProblem): Int = when (problem)
     MapServiceProblem.InvalidResponse -> R.string.directions_invalid_response
     MapServiceProblem.Server -> R.string.directions_server
     MapServiceProblem.NoRoute -> R.string.directions_no_route
-    MapServiceProblem.UnsupportedVehicle -> R.string.route_choose_profile
-    MapServiceProblem.WeightRequired -> R.string.route_weight_required
+    MapServiceProblem.UnsupportedVehicle, MapServiceProblem.WeightRequired -> R.string.directions_invalid_request
 }

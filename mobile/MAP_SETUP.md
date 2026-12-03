@@ -6,10 +6,11 @@
 - Bản đồ nền thật. Khi camera bản đồ dừng, `SignViewportViewModel` gọi backend lấy biển hoặc cụm biển trong vùng nhìn và vẽ bằng GeoJSON + SymbolLayer. Chạm biển mở thẻ, từ thẻ mở chi tiết.
 - Lọc theo nhóm biển (lưu trong DataStore, giữ khi mở lại app) và theo loại biển khi mở bản đồ từ danh mục.
 - Hai chế độ tìm kiếm: **Địa chỉ** gọi Autocomplete v4/Place v4; **Biển báo** tìm không dấu theo tên, mã, vị trí trong các biển đang tải và lọc theo giới hạn tốc độ.
-- Chọn gợi ý hoặc nhấn giữ bản đồ để đặt điểm đến. Nhấn **Xem tuyến đường** lấy vị trí thiết bị mới rồi gọi Route v4, vẽ hình học đường thật và hiển thị khoảng cách/thời gian dự kiến. **Xem toàn tuyến** thu phóng theo tuyến.
-- Ô tô con và xe tải; xe tải cần nhập trọng lượng kg. Cài đặt xe buýt không tự chuyển sang ô tô: người dùng phải chọn loại xe được hỗ trợ.
+- Chọn gợi ý hoặc nhấn giữ bản đồ để đặt điểm đến. Điểm đầu mặc định là **Vị trí của bạn** (lấy vị trí thiết bị mới); chọn **Chọn trên bản đồ** rồi chạm lên bản đồ để đặt điểm đầu khác (marker xanh lá).
+- Mỗi khi điểm đầu hoặc điểm đến đổi, app tự gọi Route v4 (hồ sơ ô tô), vẽ hình học đường thật, thu phóng theo tuyến và chỉ hiển thị khoảng cách, thời gian dự kiến. Không có chọn loại xe, nút xem toàn tuyến, tính lại tuyến hay dẫn đường.
+- Nút lọc biển nằm riêng cạnh ô tìm kiếm.
 - Bản đồ chỉ mở sau khi đăng nhập. Từ chối quyền/GPS tắt/timeout được báo riêng; không dùng tọa độ biển làm điểm xuất phát.
-- Hủy truy vấn cũ khi nhập hoặc chọn điểm khác; debounce tìm kiếm 450 ms, tối thiểu 3 ký tự. Thay đổi xe, điểm đến hoặc tính lại sẽ xóa kết quả tuyến cũ.
+- Hủy truy vấn cũ khi nhập hoặc chọn điểm khác; debounce tìm kiếm 450 ms, tối thiểu 3 ký tự. Thay đổi điểm đầu hoặc điểm đến sẽ xóa kết quả tuyến cũ.
 - Lỗi mạng, thiếu key, quyền dịch vụ, hạn mức, không tìm thấy đường và dữ liệu không hợp lệ có thông báo riêng. Không tự tạo đường thẳng hoặc số liệu giả khi API thất bại.
 
 ## Cấu hình key

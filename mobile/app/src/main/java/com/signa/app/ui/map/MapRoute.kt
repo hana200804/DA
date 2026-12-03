@@ -9,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -124,19 +126,24 @@ internal fun MapRoute(
         onClear = directionsViewModel::clearDestination,
         onPlanRoute = {
             keyboard?.hide()
-            if (!state.isLocating && !trip.isRouting) {
-                viewModel.clearLocationProblem()
-                if (hasPermission()) directionsViewModel.planRoute()
-                else {
-                    routeAfterPermission = true
-                    permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                }
+            viewModel.clearLocationProblem()
+            if (trip.origin != null || hasPermission()) directionsViewModel.planRoute()
+            else {
+                routeAfterPermission = true
+                permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             }
         },
-        onVehicle = directionsViewModel::setVehicle,
-        onWeight = directionsViewModel::setWeight,
-        onFitRoute = directionsViewModel::fitRoute
+        onOriginCurrentLocation = directionsViewModel::useCurrentLocationAsOrigin,
+        onPickOriginOnMap = { keyboard?.hide(); directionsViewModel.pickOriginOnMap() }
     )
+    // Tự tính tuyến mỗi khi điểm đầu hoặc điểm đến đổi; giữ số yêu cầu đã xử lý qua xoay màn hình.
+    var handledRouteRequest by rememberSaveable { mutableLongStateOf(0L) }
+    LaunchedEffect(trip.routeRequest) {
+        if (trip.routeRequest > handledRouteRequest && trip.destination != null) {
+            handledRouteRequest = trip.routeRequest
+            actions.onPlanRoute()
+        }
+    }
     val selectSign: (String) -> Unit = { id ->
         directionsViewModel.setMode(MapSearchMode.SIGNS)
         directionsViewModel.clearDestination()
