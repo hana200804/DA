@@ -1,10 +1,70 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { SignReviews } from '../../src/pages/SignReviews';
 import { reviewSign } from '../fixtures/review';
+
+import { ReviewMap } from '../../src/reviewMap';
+
+const mapEvents = vi.hoisted(() => new Map<string, () => void>());
+
+vi.mock('maplibre-gl', () => ({
+  Map: class {
+    constructor(readonly options: { container: HTMLElement }) {}
+    addControl() {}
+    jumpTo() {}
+    remove() {
+      mapEvents.clear();
+    }
+    on(type: string, callback: () => void) {
+      mapEvents.set(type, callback);
+      return { unsubscribe: () => this.off(type) };
+    }
+    off(type: string) {
+      mapEvents.delete(type);
+    }
+    getBounds() {
+      return {
+        getWest: () => 105,
+        getSouth: () => 20,
+        getEast: () => 106,
+        getNorth: () => 22,
+      };
+    }
+    getCenter() {
+      return { wrap: () => ({ lat: 21, lng: 105.5 }) };
+    }
+    getZoom() {
+      return 13.5;
+    }
+  },
+  NavigationControl: class {},
+  Marker: class {
+    readonly element: HTMLElement;
+    constructor(options: { element?: HTMLElement }) {
+      this.element = options.element ?? document.createElement('div');
+    }
+    setLngLat() {
+      return this;
+    }
+    setDraggable() {
+      return this;
+    }
+    on() {}
+    addTo(map: { options: { container: HTMLElement } }) {
+      map.options.container.append(this.element);
+      return this;
+    }
+    getElement() {
+      return this.element;
+    }
+    remove() {
+      this.element.remove();
+    }
+  },
+}));
 
 const queue = 'http://localhost/api/v1/admin/review-queue';
 const detail = 'http://localhost/api/v1/admin/signs/sign-1';
@@ -63,6 +123,13 @@ test('CT-W02 hiển thị phân bố mã và ảnh cắt của từng đề xu�
   const user = renderQueue();
   await user.click(await screen.findByRole('button', { name: 'Xem xét' }));
   const dialog = within(await screen.findByRole('dialog'));
+  expect(
+    dialog
+      .getByRole('group', {
+        name: 'Vị trí biển và các biển đã duyệt lân cận',
+      })
+      .querySelector('[aria-label="Ghim vị trí biển"]'),
+  ).toBeTruthy();
   expect(await dialog.findByText('P.123a (1,2) · P.123b (0,8)')).toBeTruthy();
   expect(
     dialog.getByText('Có mã cạnh tranh P.123b từ các đề xuất.'),
@@ -124,4 +191,37 @@ test('CT-W03 báo hồ sơ đã được xử lý và tải lại khi API trả 
   expect(await dialog.findByText('Đã duyệt', { exact: true })).toBeTruthy();
   expect(await screen.findByText('Không có hồ sơ cần xem xét')).toBeTruthy();
   expect(dialog.queryByRole('button', { name: 'Phê duyệt' })).toBeNull();
+});
+
+test('CT-W04 lấy khung nhìn sau moveend và hủy lần tải nếu bản đồ tiếp tục di chuyển', () => {
+  vi.useFakeTimers();
+  try {
+    const onViewport = vi.fn();
+    const { unmount } = render(
+      <ReviewMap center={reviewSign.location} onViewport={onViewport} />,
+    );
+    act(() => vi.advanceTimersByTime(250));
+    expect(onViewport).toHaveBeenCalledTimes(1);
+    expect(onViewport).toHaveBeenLastCalledWith({
+      bounds: [105, 20, 106, 22],
+      center: { lat: 21, lng: 105.5 },
+      zoom: 14,
+    });
+
+    mapEvents.get('moveend')?.();
+    act(() => vi.advanceTimersByTime(150));
+    mapEvents.get('movestart')?.();
+    act(() => vi.advanceTimersByTime(250));
+    expect(onViewport).toHaveBeenCalledTimes(1);
+
+    mapEvents.get('moveend')?.();
+    act(() => vi.advanceTimersByTime(250));
+    expect(onViewport).toHaveBeenCalledTimes(2);
+    mapEvents.get('moveend')?.();
+    unmount();
+    act(() => vi.advanceTimersByTime(250));
+    expect(onViewport).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });

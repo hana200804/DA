@@ -19,7 +19,6 @@ import { SessionExpiredError } from '../src/domain.ts';
 import { auditQuery, formatAuditTime } from '../src/auditTypes.ts';
 import type { MapSign } from '../src/mapTypes.ts';
 import { readDemo, writeDemo } from '../src/demo.ts';
-import { mapView } from '../src/mapGeometry.ts';
 import {
   reviewInspectionReasons,
   type ReviewDetail,
@@ -712,18 +711,6 @@ test('FR-33 kiểm tra hướng, tọa độ và lý do trước khi gửi', asy
     await assert.rejects(api.patchMapSign('token', 's1', 0, {}), /thay đổi/);
     await assert.rejects(api.removeMapSign('token', 's1', 0, '   '), /lý do/);
   });
-});
-
-test('tọa độ ghim đổi qua pixel và trở về đúng vị trí trên bản đồ', () => {
-  const center = { lat: 21, lng: 105.8 };
-  const view = mapView(center, 14, 720, 360);
-  const position = { lat: 21.003, lng: 105.803 };
-  const point = view.toScreen(position);
-  assert.deepEqual(view.fromScreen(point.x, point.y), position);
-  assert.deepEqual(view.fromScreen(360, 180), center);
-  const [west, south, east, north] = view.bounds;
-  assert.ok(west < center.lng && center.lng < east);
-  assert.ok(south < center.lat && center.lat < north);
 });
 
 test('demo FR-33 hiển thị biển mới, cập nhật đúng phiên bản và ghi đủ lịch sử', () =>

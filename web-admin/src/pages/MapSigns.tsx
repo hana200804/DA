@@ -1,14 +1,5 @@
 import { useState } from 'react';
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  MapPin,
-  Minus,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { reviewApi } from '../api';
 import {
   Empty,
@@ -18,16 +9,13 @@ import {
   useLoad,
 } from '../components';
 import { errorMessage, SessionExpiredError } from '../domain';
-import { mapView } from '../mapGeometry';
 import { isPublished, type MapSignInput, type MapSignPatch } from '../mapTypes';
 import { ReviewApiError } from '../reviewApi';
-import { adminMapHeight, adminMapWidth, ReviewMap } from '../reviewMap';
+import { ReviewMap, type MapViewport } from '../reviewMap';
 import type { Location, ReviewDetail } from '../reviewTypes';
 
 const initialCenter = { lat: 21.019, lng: 105.811 };
-const minZoom = 3;
-const maxZoom = 19;
-const clampZoom = (zoom: number) => Math.max(minZoom, Math.min(maxZoom, zoom));
+const initialZoom = 14;
 
 type Draft = {
   code: string;
@@ -77,8 +65,11 @@ export function MapSigns({
   canReadAudit: boolean;
   notify: (message: string) => void;
 }) {
-  const [center, setCenter] = useState(initialCenter);
-  const [zoom, setZoom] = useState(14);
+  const [camera, setCamera] = useState({
+    center: initialCenter,
+    zoom: initialZoom,
+  });
+  const [viewport, setViewport] = useState<MapViewport | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -87,10 +78,12 @@ export function MapSigns({
   const [error, setError] = useState('');
   const [goToLat, setGoToLat] = useState('');
   const [goToLng, setGoToLng] = useState('');
-  const view = mapView(center, zoom, adminMapWidth, adminMapHeight);
   const map = useLoad(
-    () => reviewApi.mapSigns(token, view.bounds, zoom),
-    [token, center.lat, center.lng, zoom],
+    () =>
+      viewport
+        ? reviewApi.mapSigns(token, viewport.bounds, viewport.zoom)
+        : Promise.resolve(null),
+    [token, viewport],
   );
   const detail = useLoad(
     () =>
@@ -100,8 +93,8 @@ export function MapSigns({
   const catalog = useLoad(() => reviewApi.mapSignTypes(), [token]);
   const sign = detail.data?.id === selectedId ? detail.data : null;
   const published = sign && isPublished(sign.status) ? sign : null;
-  const signs = map.data?.mode === 'SIGNS' ? map.data.items : [];
-  const clusters = map.data?.mode === 'CLUSTERS' ? map.data.items : [];
+  const signs = map.data?.mode === 'SIGNS' ? map.data.items : undefined;
+  const clusters = map.data?.mode === 'CLUSTERS' ? map.data.items : undefined;
   const pin = draft ? parseLocation(draft.lat, draft.lng) : null;
   const heading = draft?.heading.trim() ? Number(draft.heading) : null;
   const validHeading =
@@ -131,6 +124,13 @@ export function MapSigns({
           !!catalog.data?.some((type) => type.code === draft?.code)
         : action === 'edit' && validDraft && Object.keys(patch).length > 0;
 
+  function goTo(center: Location, minimumZoom = 0) {
+    setCamera({
+      center: { ...center },
+      zoom: Math.max(viewport?.zoom ?? initialZoom, minimumZoom),
+    });
+  }
+
   function select(id: string) {
     setSelectedId(id);
     setAction(null);
@@ -144,9 +144,9 @@ export function MapSigns({
     setAction(next);
     if (next === 'create') {
       setSelectedId(null);
-      setDraft(draftFor(center, '', null, false));
+      setDraft(draftFor(viewport?.center ?? camera.center, '', null, false));
     } else if (next === 'edit' && sign) {
-      setCenter(sign.location);
+      goTo(sign.location);
       setDraft(draftFor(sign.location, sign.signTypeCode, sign.headingDeg));
     }
   }
@@ -175,6 +175,7 @@ export function MapSigns({
     setBusy(true);
     setError('');
     try {
+      let savedLocation: Location | undefined;
       if (action === 'create' && draft && pin) {
         const input: MapSignInput = {
           signTypeCode: draft.code,
@@ -182,7 +183,7 @@ export function MapSigns({
           headingDeg: heading,
         };
         await reviewApi.createMapSign(token, input);
-        setCenter(pin);
+        savedLocation = pin;
       } else if (action === 'edit' && published) {
         await reviewApi.patchMapSign(
           token,
@@ -190,7 +191,7 @@ export function MapSigns({
           published.version,
           patch,
         );
-        if (patch.location) setCenter(patch.location);
+        savedLocation = patch.location;
         detail.refresh();
       } else if (action === 'remove' && published) {
         await reviewApi.removeMapSign(
@@ -209,7 +210,8 @@ export function MapSigns({
           remove: 'Đã gỡ biển khỏi bản đồ.',
         }[action],
       );
-      map.refresh();
+      if (savedLocation) goTo(savedLocation);
+      else map.refresh();
     } catch (error) {
       if (error instanceof SessionExpiredError) {
         window.dispatchEvent(new Event('visionmap:expired'));
@@ -227,10 +229,6 @@ export function MapSigns({
     } finally {
       setBusy(false);
     }
-  }
-
-  function pan(x: number, y: number) {
-    setCenter(view.fromScreen(adminMapWidth / 2 + x, adminMapHeight / 2 + y));
   }
 
   return (
@@ -260,66 +258,13 @@ export function MapSigns({
       )}
       <section className="panel">
         <div className="panel-toolbar map-toolbar">
-          <div className="map-controls" aria-label="Điều hướng bản đồ">
-            <button
-              className="button"
-              aria-label="Dịch bản đồ lên"
-              disabled={busy}
-              onClick={() => pan(0, -160)}
-            >
-              <ArrowUp size={16} />
-            </button>
-            <button
-              className="button"
-              aria-label="Dịch bản đồ xuống"
-              disabled={busy}
-              onClick={() => pan(0, 160)}
-            >
-              <ArrowDown size={16} />
-            </button>
-            <button
-              className="button"
-              aria-label="Dịch bản đồ sang trái"
-              disabled={busy}
-              onClick={() => pan(-280, 0)}
-            >
-              <ArrowLeft size={16} />
-            </button>
-            <button
-              className="button"
-              aria-label="Dịch bản đồ sang phải"
-              disabled={busy}
-              onClick={() => pan(280, 0)}
-            >
-              <ArrowRight size={16} />
-            </button>
-            <button
-              className="button"
-              aria-label="Thu nhỏ bản đồ"
-              disabled={busy || zoom === minZoom}
-              onClick={() => setZoom(clampZoom(zoom - 1))}
-            >
-              <Minus size={16} />
-            </button>
-            <button
-              className="button"
-              aria-label="Phóng to bản đồ"
-              disabled={busy || zoom === maxZoom}
-              onClick={() => setZoom(clampZoom(zoom + 1))}
-            >
-              <Plus size={16} />
-            </button>
-          </div>
           <details className="map-goto">
             <summary>Tới tọa độ</summary>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 const location = parseLocation(goToLat, goToLng);
-                if (location) {
-                  setCenter(location);
-                  setZoom(Math.max(zoom, 14));
-                }
+                if (location) goTo(location, initialZoom);
               }}
             >
               <label className="field">
@@ -358,23 +303,21 @@ export function MapSigns({
         </div>
         <div className="map-content">
           <ReviewMap
-            center={center}
-            zoom={zoom}
+            center={camera.center}
+            zoom={camera.zoom}
             wider
-            location={pin ?? published?.location}
+            location={
+              draft
+                ? draft.positionChosen
+                  ? (pin ?? undefined)
+                  : undefined
+                : published?.location
+            }
             nearby={signs}
             clusters={clusters}
             onChange={draft && !busy ? changePosition : undefined}
-            onPan={!draft && !busy ? setCenter : undefined}
+            onViewport={setViewport}
             onSelect={!action ? (marker) => select(marker.id) : undefined}
-            onCluster={
-              !busy
-                ? (location) => {
-                    setCenter(location);
-                    setZoom(clampZoom(zoom + 2));
-                  }
-                : undefined
-            }
           />
           {map.loading && (
             <p className="muted" role="status">
@@ -385,7 +328,7 @@ export function MapSigns({
           {map.data?.mode === 'CLUSTERS' && (
             <p className="muted">Chọn một cụm để phóng to và xem từng biển.</p>
           )}
-          {map.data?.mode === 'SIGNS' && signs.length === 0 && (
+          {signs?.length === 0 && (
             <p className="muted">Chưa có biển trong vùng đang xem.</p>
           )}
           {draft && (
