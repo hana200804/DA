@@ -260,9 +260,9 @@ Bản trước lưu hàng đợi trong `signa-photo-queue.db`; `DatabaseModule` 
 nên đề xuất còn chờ gửi trên máy đã cài bản cũ bị bỏ. `SubmissionRepositoryImpl` huỷ hai công việc
 WorkManager cũ (`signa-photo-submissions`, `signa-photo-submissions-recovery`) trước khi lên lịch công việc mới.
 
-Camera dùng CameraX thật ở màn lái xe đang hoạt động; hình minh họa chỉ ở trang chuẩn bị. Bản đồ đã dùng VietMap SDK, GeoJSON, tìm địa chỉ/tuyến và định vị một lần qua LocationRepository; khi thiếu key chỉ có nền trống/marker mẫu, chưa có đường phố. Tìm kiếm lọc biển đã lưu theo tên, mã, vị trí;
-chi tiết nhận `signId` ổn định và có trạng thái không tìm thấy. Cache mẫu chỉ phục vụ
-kiểm thử khung ứng dụng, không dùng làm dữ liệu cảnh báo ngoài thực tế.
+Camera dùng CameraX thật ở màn lái xe đang hoạt động; hình minh họa chỉ ở trang chuẩn bị. Bản đồ dùng VietMap SDK, GeoJSON, tìm địa chỉ/tuyến và định vị một lần qua LocationRepository; khi thiếu key chỉ có nền trống, chưa có đường phố.
+Biển trên bản đồ lấy từ backend theo vùng nhìn qua `SignViewportViewModel`, không lưu vào Room. Tìm kiếm lọc các biển đang tải theo tên, mã, vị trí;
+chi tiết nhận `signId` ổn định và có trạng thái không tìm thấy.
 
 ## Tài khoản và phiên
 
@@ -336,7 +336,7 @@ Instrumented test kiểm tra Room trên file thật và migration, Android Keyst
 loại phiên hỏng hoặc phiên giả lập cũ và DataStore.
 Kiểm thử lưu trữ chạy trên Android để sử dụng đúng hành vi filesystem của nền tảng.
 
-Mốc bản đồ đầu tiên và phần cần key/API theo vùng được ghi riêng tại [MAP_SETUP.md](MAP_SETUP.md).
+Bản đồ, key VietMap và xem trước tuyến được ghi riêng tại [MAP_SETUP.md](MAP_SETUP.md).
 
 ## Camera thật
 
