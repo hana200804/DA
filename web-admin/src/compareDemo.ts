@@ -6,7 +6,7 @@ import {
 } from './compareTypes.ts';
 
 // Reference-only measurements from ai/experiments/yolov8n-640-v1.1-temp-s0/meta.json.
-export const referenceEvaluation: Evaluation = {
+const referenceEvaluation: Evaluation = {
   model: 'yolov8',
   version: 'yolov8n-v1.1-temp',
   datasetVersion: 'v1.1',

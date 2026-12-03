@@ -27,6 +27,7 @@ async function serveSignaFixture(
         : [
             'review:decide',
             'audit:read',
+            'recognition:compare',
             ...(role === 'ADMIN' ? ['sign:edit'] : []),
           ],
   };
@@ -166,6 +167,31 @@ async function signIn(
   await page.getByPlaceholder('Nhập mật khẩu').fill(account.password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 }
+
+test('FR-37 chế độ Signa chỉ hiển thị điểm đánh giá do API trả về', async ({
+  page,
+}) => {
+  const moderator = await serveSignaFixture(page, 'MODERATOR');
+  await page.route('**/api/v1/recognition/models', (route) =>
+    route.fulfill({
+      json: {
+        models: [
+          {
+            modelName: 'detr',
+            modelVersion: 'detr-r50-v1',
+            modelCard: { evaluations: [{ split: 'test', map50: 0.88 }] },
+          },
+        ],
+      },
+    }),
+  );
+  await signIn(page, '/#compare', moderator);
+  await expect(page.getByText('88.00%', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('row').filter({ hasText: 'YOLOv8' }),
+  ).toContainText('Chưa có kết quả đánh giá.');
+  await expect(page.getByText('Chỉ số tham khảo')).toHaveCount(0);
+});
 
 test('E2E-W01 kiểm duyệt viên duyệt biển và thấy lịch sử phê duyệt', async ({
   page,

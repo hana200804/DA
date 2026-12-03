@@ -554,8 +554,9 @@ function Workspace() {
             <div>
               <h3>Theo dõi cộng đồng</h3>
               <p>
-                Xem thống kê và lịch sử đăng tải của từng người dùng. Mở bản ghi
-                để xử lý hoặc xóa biển sai.
+                {isDemo
+                  ? 'Xem thống kê và lịch sử đăng tải của từng người dùng. Mở bản ghi để xử lý hoặc xóa biển sai.'
+                  : 'Mở Báo cáo cộng đồng để xem phản hồi về biển sai và Lịch sử xử lý để tra cứu các quyết định.'}
               </p>
             </div>
           </div>

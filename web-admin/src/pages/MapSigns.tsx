@@ -11,7 +11,8 @@ import {
 import { errorMessage, SessionExpiredError } from '../domain';
 import { isPublished, type MapSignInput, type MapSignPatch } from '../mapTypes';
 import { ReviewApiError } from '../reviewApi';
-import { ReviewMap, type MapViewport } from '../reviewMap';
+import { ReviewMap } from '../lazyReviewMap';
+import type { MapViewport } from '../reviewMap';
 import type { Location, ReviewDetail } from '../reviewTypes';
 
 const initialCenter = { lat: 21.019, lng: 105.811 };

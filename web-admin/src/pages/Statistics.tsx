@@ -4,7 +4,7 @@ import { reviewApi } from '../api';
 import { Empty, ErrorPanel, Loading, useLoad } from '../components';
 import { errorMessage } from '../domain';
 import type { MapBounds, MapCluster } from '../mapTypes';
-import { ReviewMap } from '../reviewMap';
+import { ReviewMap } from '../lazyReviewMap';
 import {
   dailyChartRows,
   decisionRates,
