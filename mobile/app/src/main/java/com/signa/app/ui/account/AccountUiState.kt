@@ -1,8 +1,8 @@
 package com.signa.app.ui.account
 
-import com.signa.app.domain.model.User
-import com.signa.app.domain.model.VehicleType
-import com.signa.app.domain.model.AuthError
+import com.signa.app.domain.model.auth.AuthError
+import com.signa.app.domain.model.auth.User
+import com.signa.app.domain.model.settings.VehicleType
 
 data class AccountUiState(
     val user: User? = null,

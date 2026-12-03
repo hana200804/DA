@@ -2,8 +2,8 @@ package com.signa.app.vision
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import com.signa.app.domain.model.VisionBox
-import com.signa.app.domain.model.VisionLabel
+import com.signa.app.domain.model.recognition.VisionBox
+import com.signa.app.domain.model.recognition.VisionLabel
 import com.signa.app.vision.analyzer.FramePreprocessor
 import com.signa.app.vision.analyzer.Letterbox
 import com.signa.app.vision.detector.DetectionDecoder

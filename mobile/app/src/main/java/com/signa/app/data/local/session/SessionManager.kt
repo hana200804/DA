@@ -1,8 +1,7 @@
 package com.signa.app.data.local.session
 
 import com.signa.app.di.ApplicationScope
-import com.signa.app.domain.model.Session
-import com.signa.app.domain.model.SessionSource
+import com.signa.app.domain.model.auth.Session
 import java.io.IOException
 import java.time.Clock
 import javax.inject.Inject
@@ -28,7 +27,6 @@ private sealed interface SessionStatus {
 class SessionManager @Inject constructor(
     private val store: SessionStore,
     private val clock: Clock,
-    private val source: SessionSource,
     @param:ApplicationScope private val scope: CoroutineScope
 ) {
     private val status = MutableStateFlow<SessionStatus>(SessionStatus.Loading)
@@ -38,7 +36,7 @@ class SessionManager @Inject constructor(
 
     val current: Session?
         get() = (status.value as? SessionStatus.SignedIn)?.session
-            ?.takeIf { it.expiresAtEpochMillis > clock.millis() && it.source == source }
+            ?.takeIf { it.expiresAtEpochMillis > clock.millis() }
 
     init {
         scope.launch {
@@ -46,7 +44,7 @@ class SessionManager @Inject constructor(
                 try {
                     when {
                         restored == null -> status.value = SessionStatus.Guest
-                        restored.source != source || restored.expiresAtEpochMillis <= clock.millis() -> {
+                        restored.expiresAtEpochMillis <= clock.millis() -> {
                             status.value = SessionStatus.Guest
                             store.clear(restored.id)
                         }
@@ -69,7 +67,7 @@ class SessionManager @Inject constructor(
     }
 
     suspend fun save(session: Session) {
-        require(session.source == source && session.expiresAtEpochMillis > clock.millis())
+        require(session.expiresAtEpochMillis > clock.millis())
         store.save(session)
     }
 
@@ -82,7 +80,7 @@ class SessionManager @Inject constructor(
         scope.launch {
             try {
                 val stored = store.sessions.first()
-                if (stored != null && (stored.source != source || stored.expiresAtEpochMillis <= clock.millis())) {
+                if (stored != null && stored.expiresAtEpochMillis <= clock.millis()) {
                     status.value = SessionStatus.Guest
                     store.clear(stored.id)
                 }

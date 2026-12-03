@@ -2,7 +2,7 @@
 
 | Tệp | Trách nhiệm |
 | --- | --- |
-| `CameraFrameAnalyzer.kt` | Nhận RGBA từ CameraX, lấy ngữ cảnh ở đầu khung, xoay bitmap theo camera và luôn đóng ImageProxy. Khi máy báo nhiệt từ MODERATE trở lên, bỏ cách một khung (API 29+). |
+| `FrameAnalyzer.kt` | Nhận RGBA từ CameraX, lấy ngữ cảnh ở đầu khung, xoay bitmap theo camera và luôn đóng ImageProxy. Khi máy báo nhiệt từ MODERATE trở lên, bỏ cách một khung (API 29+). |
 | `FramePreprocessor.kt` | Letterbox bilinear theo tâm pixel, làm tròn về số chẵn, đệm 114 và chuẩn hóa RGB thành float32 NHWC. |
 | `VisionPipeline.kt` | Điều phối tiền xử lý, detector, NMS và tracker theo thứ tự khung trên một luồng. Tính FPS và thời gian từng giai đoạn. |
 

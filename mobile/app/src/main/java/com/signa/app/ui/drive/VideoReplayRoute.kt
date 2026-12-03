@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,16 +40,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.signa.app.R
+import com.signa.app.domain.model.recognition.VisionFrame
 import com.signa.app.ui.components.SignaPrimaryButton
-import com.signa.app.ui.drive.components.VisionOverlay
-import com.signa.app.vision.analyzer.VisionFrame
+import com.signa.app.ui.drive.components.DetectionOverlay
 import com.signa.app.vision.detector.ModelHashException
 import com.signa.app.vision.replay.replayVideo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @RequiresApi(28)
 @Composable
@@ -98,7 +98,7 @@ internal fun VideoReplayRoute(onBack: () -> Unit) {
                     result != null -> {
                         val (bitmap, frame) = result
                         Image(bitmap.asImageBitmap(), contentDescription = null, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
-                        VisionOverlay(frame, { box, size ->
+                        DetectionOverlay(frame, { box, size ->
                             val scale = minOf(size.width / bitmap.width, size.height / bitmap.height)
                             val x = (size.width - bitmap.width * scale) / 2
                             val y = (size.height - bitmap.height * scale) / 2

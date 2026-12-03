@@ -48,12 +48,13 @@ Hệ thống cần **nhận diện biển báo từ hình ảnh** bằng học s
 
 | Vai trò | Mã | Kênh | Quyền |
 | --- | --- | --- | --- |
-| Khách | — | Ứng dụng di động | Nhận diện, tra cứu, xem bản đồ |
-| Người dùng | `USER` | Ứng dụng di động | Quyền của khách; gửi đề xuất, đánh giá, báo cáo; xem đề xuất của mình |
+| Người dùng | `USER` | Ứng dụng di động | Nhận diện, tra cứu, xem bản đồ; gửi đề xuất, đánh giá, báo cáo; xem đề xuất của mình |
 | Kiểm duyệt viên | `MODERATOR` | Web quản trị | Phê duyệt đề xuất, xử lý báo cáo, thêm và sửa biển trên bản đồ, xem lịch sử |
 | Quản trị viên | `ADMIN` | Web quản trị | Quyền của kiểm duyệt viên; quản lý danh mục biển, người dùng, vai trò |
 
 Mỗi tài khoản có đúng một vai trò. Phân quyền kiểm tra ở backend cho mọi API, không chỉ ẩn nút trên giao diện.
+
+Ứng dụng di động không có chế độ khách: phải đăng nhập mới dùng được. Các API công khai của backend (nhận diện, danh mục, bản đồ) vẫn nhận yêu cầu chưa đăng nhập và giới hạn theo IP.
 
 **Thuật ngữ dùng trong tài liệu:**
 
@@ -68,7 +69,7 @@ Mỗi tài khoản có đúng một vai trò. Phân quyền kiểm tra ở backe
 
 ## 5. User story
 
-### Khách và người dùng
+### Người dùng
 
 | ID | User story | Ưu tiên |
 | --- | --- | --- |
@@ -178,7 +179,7 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 - [ ] Chọn được YOLOv5, YOLOv8, DETR; mặc định là mô hình được chọn ở AI-04
 - [ ] Ảnh không có biển: thông báo "Không tìm thấy biển báo"
 - [ ] Ảnh lớn hơn 10 MB hoặc không phải ảnh: báo lỗi trước khi gửi
-- [ ] Khách dùng được, có giới hạn số lần mỗi phút
+- [ ] Có giới hạn số lần mỗi phút cho mỗi tài khoản, và cho mỗi IP với yêu cầu chưa đăng nhập
 - [ ] Ảnh gốc không được lưu lại sau khi nhận diện (NFR-09)
 
 ### FR-03 · Nhận diện qua camera
@@ -200,7 +201,7 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 - [ ] Với ảnh chụp, vị trí lấy từ GPS lúc chụp; không có GPS thì người dùng ghim vị trí trên bản đồ
 - [ ] Người dùng sửa được mã trước khi gửi đề xuất từ ảnh chụp
 - [ ] Gửi lại cùng một đề xuất không tạo bản ghi trùng
-- [ ] Khách không gửi được đề xuất
+- [ ] Yêu cầu chưa đăng nhập không gửi được đề xuất
 - [ ] Lựa chọn bật đóng góp thuộc tài khoản đang đăng nhập. Tài khoản khác dùng cùng thiết bị phải tự bật.
 
 [PR #70](https://github.com/hana200804/DA/pull/70) đã tích hợp luồng gửi đề xuất từ ảnh và camera trên Android. Phần đọc GPS EXIF, ghim vị trí khi thiếu GPS và nghiệm thu với backend thật được theo dõi tại [M5](09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động).

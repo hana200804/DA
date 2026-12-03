@@ -1,11 +1,13 @@
 package com.signa.app.domain.repository
 
-import com.signa.app.domain.model.PasswordResetChallenge
-import com.signa.app.domain.model.Session
+import com.signa.app.domain.model.auth.PasswordResetChallenge
+import com.signa.app.domain.model.auth.Session
 import kotlinx.coroutines.flow.Flow
 
 interface AuthRepository {
     val session: Flow<Session?>
+    /** Phiên còn hạn tại thời điểm gọi; null khi là khách hoặc phiên đã hết hạn. */
+    val currentSession: Session?
     suspend fun register(displayName: String, email: String, password: String)
     suspend fun login(email: String, password: String)
     suspend fun refreshProfile()

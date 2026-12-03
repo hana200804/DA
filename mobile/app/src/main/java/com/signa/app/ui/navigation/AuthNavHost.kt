@@ -10,12 +10,20 @@ import androidx.navigation.navArgument
 import com.signa.app.R
 import com.signa.app.ui.auth.AuthMode
 import com.signa.app.ui.auth.AuthRoute
+import com.signa.app.ui.auth.CODE_ARGUMENT
+import com.signa.app.ui.auth.EMAIL_ARGUMENT
+
+private fun stringArguments(vararg names: String) = names.map { name ->
+    navArgument(name) {
+        type = NavType.StringType
+        defaultValue = ""
+    }
+}
 
 /** This graph has no main-app destinations and never displays the bottom bar. */
 @Composable
 internal fun AuthNavHost(
     controller: NavHostController,
-    onGuest: () -> Unit,
     onMessage: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -31,8 +39,7 @@ internal fun AuthNavHost(
             AuthRoute(
                 mode = AuthMode.Login,
                 onRegister = { controller.navigate(AppRoutes.REGISTER) },
-                onForgot = { controller.navigate(AppRoutes.FORGOT_PASSWORD) },
-                onGuest = onGuest
+                onForgot = { controller.navigate(AppRoutes.FORGOT_PASSWORD) }
             )
         }
         composable(AppRoutes.REGISTER) {
@@ -45,16 +52,17 @@ internal fun AuthNavHost(
             AuthRoute(
                 mode = AuthMode.ForgotPassword,
                 onBack = goBack,
-                onReset = { email -> controller.navigate(AppRoutes.resetPassword(email)) }
+                onOtpSent = { email -> controller.navigate(AppRoutes.verifyOtp(email)) }
             )
         }
-        composable(
-            AppRoutes.RESET_PASSWORD,
-            arguments = listOf(navArgument("email") {
-                type = NavType.StringType
-                defaultValue = ""
-            })
-        ) {
+        composable(AppRoutes.VERIFY_OTP, arguments = stringArguments(EMAIL_ARGUMENT)) {
+            AuthRoute(
+                mode = AuthMode.VerifyOtp,
+                onBack = goBack,
+                onOtpEntered = { email, code -> controller.navigate(AppRoutes.resetPassword(email, code)) }
+            )
+        }
+        composable(AppRoutes.RESET_PASSWORD, arguments = stringArguments(EMAIL_ARGUMENT, CODE_ARGUMENT)) {
             AuthRoute(mode = AuthMode.ResetPassword, onBack = goBack, onPasswordReset = {
                 onMessage(R.string.auth_reset_success)
                 returnToLogin()

@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.paparazzi)
 }
 
 val signaLocalProperties = Properties().apply {
@@ -15,9 +16,6 @@ val signaLocalProperties = Properties().apply {
 val signaApiBaseUrl = providers.gradleProperty("signa.apiBaseUrl")
     .orElse(providers.environmentVariable("SIGNA_API_BASE_URL"))
     .getOrElse(signaLocalProperties.getProperty("API_BASE_URL", "http://10.0.2.2:8080/api/v1/"))
-val signaUseFakeBackend = providers.gradleProperty("signa.useFakeBackend")
-    .map { it.toBooleanStrict() }
-    .getOrElse(signaLocalProperties.getProperty("USE_FAKE_BACKEND", "true").trim().toBooleanStrict())
 val signaVietMapKey = providers.environmentVariable("VIETMAP_API_KEY")
     .getOrElse(signaLocalProperties.getProperty("VIETMAP_API_KEY", "")).trim()
 
@@ -37,7 +35,6 @@ android {
         buildConfigField("String", "VIETMAP_SEARCH_API_KEY", "\"${signaVietMapSearchKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "VIETMAP_ROUTE_API_KEY", "\"${signaVietMapRouteKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "API_BASE_URL", "\"${signaApiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
-        buildConfigField("boolean", "USE_FAKE_BACKEND", signaUseFakeBackend.toString())
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.signa.app"
         minSdk = 26
