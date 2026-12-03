@@ -7,7 +7,7 @@ và [hợp đồng API](../docs/07-api.md).
 
 ## Chạy nhanh bằng dữ liệu mẫu
 
-Nếu dùng bản ZIP đã có `dist`, chạy lệnh dưới đây để xem demo mà không cần cài thư viện. Khi clone repo, dùng `npm ci` và `npm run dev` theo hướng dẫn bên dưới.
+Nếu dùng bản ZIP đã có `dist`, chạy lệnh dưới đây để xem demo mà không cần cài thư viện. Khi clone repo, dùng hướng dẫn bên dưới.
 
 ```powershell
 node scripts/preview-demo.mjs
@@ -15,14 +15,14 @@ node scripts/preview-demo.mjs
 
 Mở <http://127.0.0.1:5173>. Nhấn Ctrl+C trong terminal để dừng. Script này chỉ phục vụ bản demo đã build; để sửa mã hoặc kết nối backend, dùng quy trình bên dưới.
 
-Cần Node.js **22.18 trở lên** và npm. Mở terminal tại thư mục này:
+Cần Node.js **22.18 trở lên** và npm. Sao chép `.env.example` thành `.env` trong thư mục này để chọn `VITE_DATA_MODE=demo`. Mở terminal và chạy:
 
 ```powershell
 npm ci
 npm run dev
 ```
 
-Mở <http://127.0.0.1:5173>, chọn **Vào không gian trải nghiệm**. Không cần tài khoản hoặc backend. Mặc định là chế độ `demo`.
+Mở <http://127.0.0.1:5173>, chọn **Vào không gian trải nghiệm**. Không cần tài khoản hoặc backend.
 
 - Có 16 biển báo mẫu, 5 nhóm biển, 38 bản ghi đăng tải và 6 người đóng góp.
 - Có thể sửa tên, duyệt, từ chối, xử lý báo cáo và xóa bản ghi từ lịch sử người dùng.
@@ -145,8 +145,8 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Khi build từ Vite, dùng `VITE_DATA_MODE=demo` để tạo bản demo độc lập hoặc
-`VITE_DATA_MODE=api` để tạo bản kết nối Signa. Dockerfile mặc định build bản API.
+Đặt `VITE_DATA_MODE=demo` để tạo bản demo độc lập. Vite và Dockerfile mặc định
+build bản kết nối Signa (`api`). Giá trị khác `api` và `demo` làm Vite báo lỗi.
 
 - `npm test` kiểm tra logic và hợp đồng gửi, nhận dữ liệu của API Signa.
 - `test:ct` chạy CT-W01 đến CT-W03 bằng Vitest, Testing Library và MSW.

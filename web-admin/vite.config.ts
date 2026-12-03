@@ -1,7 +1,12 @@
 import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => {
-  const target = loadEnv(mode, '.', '').SIGNA_TARGET || 'http://localhost:8080';
+  const env = loadEnv(mode, '.', '');
+  const dataMode = env.VITE_DATA_MODE ?? 'api';
+  if (dataMode !== 'api' && dataMode !== 'demo') {
+    throw new Error('VITE_DATA_MODE chỉ nhận api hoặc demo.');
+  }
+  const target = env.SIGNA_TARGET || 'http://localhost:8080';
   return {
     server: {
       port: 5173,

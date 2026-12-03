@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: web-admin/package-lock.json
       - name: Cài đặt phụ thuộc
         run: npm ci
+      - name: Kiểm tra định dạng
+        run: npx --no-install prettier --check src tests vite.config.ts vitest.config.ts playwright.config.ts
       - name: Biên dịch web quản trị
         run: npm run build
       - name: Chạy kiểm thử

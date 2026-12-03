@@ -17,7 +17,7 @@ import { compareDemo } from './compareDemo.ts';
 import { createReviewApi } from './reviewApi.ts';
 import { reviewDemo } from './reviewDemo.ts';
 
-export const isDemo = import.meta.env.VITE_DATA_MODE !== 'api';
+export const isDemo = import.meta.env.VITE_DATA_MODE === 'demo';
 export const signaSessionApi = createReviewApi();
 export const comparisonApi = isDemo ? compareDemo : signaSessionApi;
 export const accountsApi = isDemo ? accountsDemo : signaSessionApi;

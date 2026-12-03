@@ -3025,7 +3025,8 @@ tbody tr:hover {
   flex-wrap: wrap;
   gap: 12px;
 }
-.map-controls, .map-goto form {
+.map-controls,
+.map-goto form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -3083,7 +3084,8 @@ tbody tr:hover {
   justify-items: start;
   gap: 3px;
 }
-.audit-id, .audit-detail dd {
+.audit-id,
+.audit-detail dd {
   overflow-wrap: anywhere;
 }
 .audit-values {
@@ -3236,7 +3238,8 @@ tbody tr:hover {
   }
 }
 
-.statistics-filter, .statistics-panel {
+.statistics-filter,
+.statistics-panel {
   margin-bottom: 18px;
 }
 .statistics-chart-scroll {
