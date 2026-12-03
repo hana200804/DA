@@ -134,7 +134,8 @@ CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ V
 - [x] Lát 4: nhận diện camera ngoại tuyến, tracker (FR-03), gửi đề xuất camera có ảnh cắt và GPS (FR-04), phát lại video để đo hiệu năng trên bản debug. Đã ghép vào `main`. [PR #64](https://github.com/hana200804/DA/pull/64), [PR #70](https://github.com/hana200804/DA/pull/70)
 - [x] Đóng gói YOLOv8n 640 FP16 từ lượt `yolov8n-640-v1.1-syn-main-s0` cho camera ngoại tuyến. Recall biển cấm trước tracker trên test đạt 84,82%. [Hồ sơ đánh giá](https://github.com/hana200804/DA/pull/73)
 - [ ] Hoàn tất vị trí đề xuất từ ảnh (FR-04). Android hiện cần vị trí từ thiết bị để gửi. Bổ sung đọc vị trí GPS trong EXIF cho ảnh thư viện và ghim vị trí trên bản đồ khi thiếu GPS theo [Thiết kế AI §5](04-thiet-ke-ai.md#đề-xuất-từ-ảnh-chụp).
-- [ ] Nghiệm thu các lát với backend thật trên thiết bị Q7. Gateway local đã chạy đủ ba checkpoint. Kiểm tra nhận diện và tra cứu khi mất mạng, tốc độ camera, GPU delegate và dự phòng CPU (NFR-01, NFR-08, NFR-12). Đo chuỗi camera, tracker và GPS trên tuyến thực địa theo NFR-06.
+- [x] Chạy các ca Android với gateway thật trên máy ảo. Đã kiểm tra tài khoản, ba mô hình nhận diện ảnh, biển theo vùng, đóng góp và gửi lại khi có mạng. Đã phát lại video và tra cứu danh mục khi mất mạng (NFR-08). Kết quả từng FR, lỗi tile VietMap và cấu hình local được ghi trong [hồ sơ nghiệm thu](nghiem-thu/2026-12-03-android-may-ao.md).
+- [ ] Nghiệm thu trên điện thoại sau khi chốt Q7. Đo FPS camera (NFR-01), thử GPU delegate và dự phòng CPU trên hai phân khúc (NFR-12), đo chuỗi camera, tracker và GPS trên tuyến thực địa (NFR-06).
 - [ ] P1: tích hợp tìm địa điểm qua `GET /places/search` (FR-14) sau khi chốt nhà cung cấp ở Q6. Android hiện tìm qua VietMap, còn Signa trả danh sách rỗng với cấu hình mặc định.
 - [ ] P2: tải trước vùng, cảnh báo tốc độ (FR-15, FR-16)
 
