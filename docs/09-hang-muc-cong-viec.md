@@ -128,13 +128,14 @@ CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ V
 
 **Mục tiêu:** người dùng nhận diện, tra cứu, xem bản đồ và đóng góp từ điện thoại. Thiết kế: [Thiết kế AI §5](04-thiet-ke-ai.md#5-nhận-diện-trên-thiết-bị).
 
-- [x] Lát 1: tài khoản (FR-01) trên nhánh `anhnguyen/android`. [PR #57](https://github.com/hana200804/DA/pull/57)
+- [x] Lát 1: tài khoản và quên mật khẩu qua OTP (FR-01, FR-13). [PR #57](https://github.com/hana200804/DA/pull/57)
 - [x] Lát 2: tra cứu danh mục offline (FR-08); bản đồ, lọc, chi tiết biển (FR-05 → FR-07); đánh giá và báo cáo (FR-09, FR-10). Đã ghép vào nhánh Android. [PR #59](https://github.com/hana200804/DA/pull/59)
 - [x] Lát 3: nhận diện ảnh qua server, chọn mô hình (FR-02), gửi đề xuất từ ảnh có vị trí (FR-04). P1 gồm đề xuất của tôi, hàng đợi offline và chỉ Wi-Fi (FR-11, FR-12). Đã ghép qua nhánh lát 2. [PR #58](https://github.com/hana200804/DA/pull/58), [PR #59](https://github.com/hana200804/DA/pull/59)
 - [x] Lát 4: nhận diện camera ngoại tuyến, tracker (FR-03), gửi đề xuất camera có ảnh cắt và GPS (FR-04), phát lại video để đo hiệu năng trên bản debug. Đã ghép vào `main`. [PR #64](https://github.com/hana200804/DA/pull/64), [PR #70](https://github.com/hana200804/DA/pull/70)
 - [x] Đóng gói YOLOv8n 640 FP16 từ lượt `yolov8n-640-v1.1-syn-main-s0` cho camera ngoại tuyến. Recall biển cấm trước tracker trên test đạt 84,82%. [Hồ sơ đánh giá](https://github.com/hana200804/DA/pull/73)
-- [ ] Nghiệm thu các lát với backend thật và kiểm tra luồng ghim vị trí cho đề xuất ảnh thiếu GPS. Gateway local đã chạy đủ ba checkpoint. Còn nghiệm thu trên thiết bị Q7, kiểm tra GPU delegate theo NFR-12 và kiểm tra luồng ghim khi ảnh thiếu GPS.
-- [ ] P1: quên mật khẩu và tìm địa điểm (FR-13, FR-14)
+- [ ] Hoàn tất vị trí đề xuất từ ảnh (FR-04). Android hiện cần vị trí từ thiết bị để gửi. Bổ sung đọc vị trí GPS trong EXIF cho ảnh thư viện và ghim vị trí trên bản đồ khi thiếu GPS theo [Thiết kế AI §5](04-thiet-ke-ai.md#đề-xuất-từ-ảnh-chụp).
+- [ ] Nghiệm thu các lát với backend thật trên thiết bị Q7. Gateway local đã chạy đủ ba checkpoint. Kiểm tra nhận diện và tra cứu khi mất mạng, tốc độ camera, GPU delegate và dự phòng CPU (NFR-01, NFR-08, NFR-12). Đo chuỗi camera, tracker và GPS trên tuyến thực địa theo NFR-06.
+- [ ] P1: tích hợp tìm địa điểm qua `GET /places/search` (FR-14) sau khi chốt nhà cung cấp ở Q6. Android hiện tìm qua VietMap, còn Signa trả danh sách rỗng với cấu hình mặc định.
 - [ ] P2: tải trước vùng, cảnh báo tốc độ (FR-15, FR-16)
 
 [PR #70](https://github.com/hana200804/DA/pull/70) đã tích hợp cả bốn lát trên cùng nhánh Android. Lượt CI Android đã qua build, kiểm thử đơn vị, lint và kiểm thử trên emulator, gồm phát lại đủ 48 khung. Nghiệm thu hiệu năng vẫn chờ thiết bị tham chiếu Q7 và dữ liệu thực địa. [Workflow Android](../.github/workflows/mobile.yml)
