@@ -2,15 +2,28 @@
 
 Dùng Docker Compose 2.24.4 trở lên và BuildKit. Chạy các lệnh sau từ gốc repo.
 
-## Chuẩn bị
+## Chạy nhanh sau khi clone
+
+Từ gốc repo, dùng Bash (Git Bash trên Windows) để tải ba mô hình về `ai/models/`
+và tạo cấu hình local.
 
 ```sh
+./ai/scripts/download_models.sh
 cp infra/.env.example infra/.env
 ```
 
 Đổi các mật khẩu và khoá truy cập mẫu trong `infra/.env`. Đặt
 `SIGNA_BOOTSTRAP_ADMIN_EMAIL` và `SIGNA_BOOTSTRAP_ADMIN_PASSWORD` nếu cần tạo
 quản trị viên đầu tiên. Giữ `infra/.env` ngoài Git.
+
+```sh
+docker compose -f infra/compose.yaml --profile dev up -d --build
+```
+
+Mở `http://localhost:8080`. Xem [HTTP local](#http-local) để kiểm tra gateway
+và các dịch vụ.
+
+## Cấu hình
 
 Máy chạy Compose, kể cả demo, cần có `ai/data/labels.yaml` từ repo. Compose
 mount tệp ở chế độ chỉ đọc và yêu cầu tệp đã tồn tại. Mặc định khi khởi
@@ -32,16 +45,16 @@ Khi khởi tạo volume MySQL, script dùng `SIGNA_DB_MIGRATOR_USER` và
 khác `root` và có 1–32 ký tự trong tập `A–Z`, `a–z`, `0–9`, `_`, `.`, `-`.
 Với volume đã tạo, cần đổi tài khoản trong MySQL trước khi đổi cấu hình kết nối.
 
-Tải ba checkpoint của nhóm theo [hướng dẫn nhận diện](../ai/README.md#ba-mô-hình).
-Đặt chúng cùng thẻ mô hình tương ứng trong `ai/models/` hoặc cấu hình
-`SIGNA_RECOGNITION_MODELS_DIR` trong `infra/.env` để dùng thư mục khác.
+Mặc định Compose dùng checkpoint và thẻ mô hình trong `ai/models/`. Để dùng
+thư mục khác, truyền đường dẫn cho `./ai/scripts/download_models.sh` và đặt
+`SIGNA_RECOGNITION_MODELS_DIR` trong `infra/.env` trỏ tới thư mục đó.
 Đường dẫn tương đối tính từ `infra/`. Compose mount thư mục ở chế độ chỉ
 đọc. Checkpoint chỉ lưu ngoài Git và ngoài image.
 
 | Thư mục con | Tệp bắt buộc |
 | --- | --- |
 | `yolov5s/` | `best.pt`, `model_card.json` |
-| `yolov8s/` | `best.pt`, `model_card.json` |
+| `yolov8s-960-syn/` | `best.pt`, `model_card.json` |
 | `detr-r50/` | `best.pt`, `model_card.json` |
 
 Ảnh nhận diện dùng PyTorch CPU và chạy một tiến trình Uvicorn. Backend

@@ -55,17 +55,24 @@ Khi cần suy luận, cài `uv pip install -e '.[detr]'` rồi dùng `load_detr_
 
 ### Ba mô hình
 
-Cấu hình đề xuất cho server gồm YOLOv5s, YOLOv8s và DETR-R50. YOLOv8s có
-mAP@0.5:0.95 cao nhất trên val v1.1 trong [lượt so sánh chính](experiments/main-v1.1.md).
-Thời gian trên server tham chiếu chưa đo. Lựa chọn AI-04 đang chờ chốt.
+Server chạy YOLOv5s 640, YOLOv8s 960-syn và DETR-R50 640. YOLOv8s 960-syn
+là mô hình mặc định theo [kết quả chọn mô hình](experiments/model-selection-v1.1.md#server-fr-02).
 
-Lấy checkpoint của nhóm từ My Drive và đặt mỗi trọng số trong một thư mục riêng.
+Chạy từ gốc repo để tải checkpoint và thẻ mô hình từ GitHub Release.
 
-| Mô hình | Nguồn trên My Drive | Tệp cục bộ trong `ai/` |
-| --- | --- | --- |
-| YOLOv5s | `Signa/experiments/yolov5s-640-v1.1-main-s0/weights/best.pt` | `models/yolov5s/best.pt` |
-| YOLOv8s | `Signa/experiments/yolov8s-640-v1.1-main-s0/weights/best.pt` | `models/yolov8s/best.pt` |
-| DETR-R50 | `Signa/experiments/detr-r50-640-v1.1-main-s0/best.pt` | `models/detr-r50/best.pt` |
+```sh
+./ai/scripts/download_models.sh
+```
+
+Script xác minh SHA-256 của gói tải về, trọng số và thẻ mô hình. Có thể
+truyền thư mục đích làm tham số duy nhất. Xem giới hạn sử dụng ở
+[bản phát hành models-v1.1](https://github.com/hana200804/DA/releases/tag/models-v1.1).
+
+| Mô hình | Tệp cục bộ trong `ai/` |
+| --- | --- |
+| YOLOv5s 640 | `models/yolov5s/best.pt` |
+| YOLOv8s 960-syn | `models/yolov8s-960-syn/best.pt` |
+| DETR-R50 640 | `models/detr-r50/best.pt` |
 
 Đặt `model_card.json` bên cạnh từng `best.pt`. Thẻ cần tên họ mô hình
 (`yolov5`, `yolov8` hoặc `detr`), phiên bản duy nhất và phiên bản danh mục nhãn khớp
@@ -73,27 +80,14 @@ Lấy checkpoint của nhóm từ My Drive và đặt mỗi trọng số trong m
 trước khi nạp. Dịch vụ từ chối khởi động và báo riêng lỗi thiếu SHA và lỗi SHA không khớp.
 Dịch vụ đọc ngưỡng mặc định từ `operating_point.threshold`.
 
-Ba thẻ của lượt chính có trong `experiments/`. Ngưỡng là ngưỡng F1 tối đa trên val, lấy từ
-`metrics.json` của từng lượt. [Kiểm chứng HTTP với trọng số thật](experiments/service-v1.1/README.md).
+Thẻ gốc và ngưỡng F1 tối đa trên val có trong `experiments/`.
+[Kiểm chứng HTTP với trọng số thật](experiments/service-v1.1/README.md).
 
 | Mô hình | Thẻ | `modelVersion` | Ngưỡng |
 | --- | --- | --- | --- |
 | YOLOv5s | `experiments/yolov5s-640-v1.1-main-s0/model_card.json` | `yolov5s-v1.0` | 0,4176 |
-| YOLOv8s | `experiments/yolov8s-640-v1.1-main-s0/model_card.json` | `yolov8s-v1.0` | 0,5279 |
+| YOLOv8s 960-syn | `experiments/yolov8s-960-v1.1-syn-main-s0/model_card.json` | `yolov8s-v1.2` | 0,3106 |
 | DETR-R50 | `experiments/detr-r50-640-v1.1-main-s0/model_card.json` | `detr-r50-v1.0` | 0,7065 |
-
-Chép mỗi thẻ thành `models/<thư mục>/model_card.json` cạnh `best.pt` tương ứng ở bảng trên.
-Ví dụ thẻ cho YOLOv8s.
-
-```json
-{
-  "modelName": "yolov8",
-  "modelVersion": "yolov8s-v1.0",
-  "labelMapVersion": 1,
-  "weightsSha256": "49012dc0aa68865114f3a09545cab371978e5a52567cced52ebb050f49bf219d",
-  "operating_point": {"threshold": 0.5279324054718018}
-}
-```
 
 Nội dung khác của [thẻ mô hình](../docs/04-thiet-ke-ai.md#8-phiên-bản-và-thẻ-mô-hình)
 được trả nguyên vẹn qua API. Chỉ cấu hình checkpoint và checkout đáng tin cậy của nhóm.
@@ -110,7 +104,7 @@ git clone https://github.com/ultralytics/yolov5.git models/yolov5-source
 git -C models/yolov5-source checkout --detach 1e7cf74cb64d719b34f7315aa13eab9e32cde672
 SIGNA_YOLOV5_REPO=models/yolov5-source \
   SIGNA_YOLOV5_WEIGHTS=models/yolov5s/best.pt \
-  SIGNA_YOLOV8_WEIGHTS=models/yolov8s/best.pt \
+  SIGNA_YOLOV8_WEIGHTS=models/yolov8s-960-syn/best.pt \
   SIGNA_DETR_WEIGHTS=models/detr-r50/best.pt \
   SIGNA_DEVICE=cpu \
   uv run --no-sync uvicorn service.app:app --host 127.0.0.1 --port 8000
@@ -135,9 +129,9 @@ DETR lấy phụ thuộc từ extra `detr`, nên cùng `transformers` và `timm`
   Nếu ảnh còn thẻ EXIF Orientation, dịch vụ xoay ảnh theo thẻ trước khi suy luận
   (`ImageOps.exif_transpose`). Box trả về tính theo pixel của ảnh đã xoay. Ảnh có cạnh
   dưới 8 px bị từ chối với `400`.
-- YOLOv8 đọc `inputSize` từ `model_card.json` cạnh checkpoint và dùng 640 px với thẻ cũ thiếu trường này.
-  Để nạp ứng viên 960, đặt [thẻ ứng viên](experiments/yolov8s-960-v1.1-main-s0/model_card.json) cạnh
-  `best.pt` đúng SHA-256 và trỏ `SIGNA_YOLOV8_WEIGHTS` đến tệp trọng số.
+- YOLOv8 đọc `inputSize` từ `model_card.json` cạnh checkpoint. Thẻ của
+  [bản 960-syn](experiments/yolov8s-960-v1.1-syn-main-s0/model_card.json) đặt 960 px.
+  Thẻ cũ thiếu trường này dùng 640 px.
 - DETR chạy qua `load_detr_checkpoint` và `predict_detr` của `signa_ai.detr`, giống lúc chọn
   ngưỡng trên val. Trên CUDA, suy luận dùng autocast fp16. API bỏ box bị cắt về diện tích 0,
   còn lúc chấm val vẫn giữ chúng.
