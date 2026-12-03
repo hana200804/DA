@@ -6,5 +6,7 @@
 !service/**
 !data/
 !data/labels.yaml
+!configs/
+!configs/detr-r50-config.json
 **/__pycache__/
 **/*.pyc
