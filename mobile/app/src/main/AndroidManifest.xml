@@ -33,7 +33,7 @@
       </intent-filter>
     </activity>
     <provider
-      android:name=".vision.photo.PhotoCaptureFileProvider"
+      android:name=".vision.photo.PhotoFileProvider"
       android:authorities="${applicationId}.recognition.capture"
       android:exported="false"
       android:grantUriPermissions="true">

@@ -1,9 +1,8 @@
 package com.signa.app.data.local.session
 
-import com.signa.app.domain.model.Session
-import com.signa.app.domain.model.SessionSource
-import com.signa.app.domain.model.User
-import com.signa.app.domain.model.VehicleType
+import com.signa.app.domain.model.auth.Session
+import com.signa.app.domain.model.auth.User
+import com.signa.app.domain.model.settings.VehicleType
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -25,14 +24,16 @@ internal data class SessionRecord(
             VehicleType.entries.firstOrNull { it.name == vehicleType } ?: VehicleType.CAR,
             role, permissions
         ),
-        expiresAtEpochMillis = expiresAtEpochMillis,
-        source = SessionSource.valueOf(source)
+        expiresAtEpochMillis = expiresAtEpochMillis
     )
 
     companion object {
+        /** Phiên tạo từ chế độ giả lập cũ mang nguồn khác và bị loại khi khôi phục. */
+        const val REMOTE_SOURCE = "REMOTE"
+
         fun from(session: Session) = SessionRecord(
             session.id, session.user.id, session.user.displayName, session.user.email,
-            session.user.vehicleType.name, session.expiresAtEpochMillis, session.source.name,
+            session.user.vehicleType.name, session.expiresAtEpochMillis, REMOTE_SOURCE,
             session.user.role, session.user.permissions
         )
     }

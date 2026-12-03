@@ -17,16 +17,16 @@
 
 ```text
 ui/drive/
-├── DriveScreen.kt                    # Trang chuẩn bị, chưa bật camera
-├── ActiveDriveRoute.kt               # Xin quyền, trạng thái thao tác, mở Settings
-├── ActiveDriveScreen.kt              # Bố cục, trạng thái, nút điều khiển
-├── ActiveDriveViewModel.kt           # GPS và hàng đợi đề xuất
+├── DriveRoute.kt                     # Xin quyền, trạng thái thao tác, mở Settings
+├── DriveScreen.kt                    # Trang chuẩn bị (DriveIntroScreen) và màn camera
+├── DriveUiState.kt                   # Trạng thái camera và thao tác
+├── DriveViewModel.kt                 # GPS, CaptureSource và gửi đề xuất
 ├── VideoReplayRoute.kt               # Chọn video và hiển thị kết quả ở bản debug
-└── components/                      # PreviewView và lớp phủ dùng chung
+└── components/                       # CameraPreview, DetectionOverlay, CameraIllustration
 
+domain/model/recognition/CameraStatus.kt  # Trạng thái thiết bị
 vision/camera/
-├── CameraPreviewStatus.kt            # Trạng thái thiết bị
-└── CameraPreviewSession.kt           # CameraX, lifecycle, rotation, nhả tài nguyên
+└── CameraController.kt               # CameraX, lifecycle, rotation, nhả tài nguyên
 ```
 
 Session không nằm trong ViewModel hoặc singleton Hilt vì giữ View và LifecycleOwner của màn hình. Session unbind Preview và ImageAnalysis do nó sở hữu. Callback bất đồng bộ đến sau khi đóng session không được mở lại camera.

@@ -2,11 +2,9 @@ package com.signa.app.ui.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.signa.app.domain.model.LocationProblem
-import com.signa.app.domain.model.LocationResult
-import com.signa.app.domain.model.TrafficSign
+import com.signa.app.domain.model.location.LocationProblem
+import com.signa.app.domain.model.location.LocationResult
 import com.signa.app.domain.repository.LocationRepository
-import com.signa.app.domain.repository.SignRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.Normalizer
 import javax.inject.Inject
@@ -21,12 +19,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class MapViewModel private constructor(
-    signsFlow: Flow<List<TrafficSign>>,
+class MapViewModel internal constructor(
+    signsFlow: Flow<List<SignMarkerUiState>>,
     private val locations: LocationRepository
 ) : ViewModel() {
-    constructor(repository: SignRepository, locations: LocationRepository) : this(repository.observeSigns(), locations)
-
     @Inject constructor(locations: LocationRepository) : this(flowOf(emptyList()), locations)
 
     private val interaction = MutableStateFlow(MapUiState())

@@ -3,14 +3,14 @@ package com.signa.app.ui.map
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.signa.app.data.local.database.SignCatalogSnapshot
-import com.signa.app.data.local.preferences.SignMapFilters
-import com.signa.app.data.repository.SignCatalogRepository
-import com.signa.app.data.repository.SignMapRepository
-import com.signa.app.data.repository.SignViewport
-import com.signa.app.data.repository.VisibleSigns
-import com.signa.app.ui.sign.CATALOG_MAP_ARGUMENT
-import com.signa.app.ui.sign.signDataCall
+import com.signa.app.domain.model.map.MapViewport
+import com.signa.app.domain.model.map.VisibleSigns
+import com.signa.app.domain.model.sign.SignCatalog
+import com.signa.app.domain.repository.MapFilterRepository
+import com.signa.app.domain.repository.SignCatalogRepository
+import com.signa.app.domain.repository.SignRepository
+import com.signa.app.ui.signcatalog.CATALOG_MAP_ARGUMENT
+import com.signa.app.ui.signcatalog.signDataCall
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -25,15 +25,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class SignViewportUiState(
-    val visible: VisibleSigns = VisibleSigns(),
-    val selectedId: String? = null,
-    val loading: Boolean = true,
-    val hasError: Boolean = false
-)
-
 private data class ViewportQuery(
-    val viewport: SignViewport?,
+    val viewport: MapViewport?,
     val categories: Set<String>,
     val signType: String?,
     val retry: Int
@@ -42,7 +35,7 @@ private data class ViewportQuery(
 @HiltViewModel
 class SignViewportViewModel(
     private val savedState: SavedStateHandle,
-    repository: SignMapRepository,
+    repository: SignRepository,
     catalogRepository: SignCatalogRepository,
     categories: Flow<Set<String>>,
     private val toggle: suspend (String) -> Unit,
@@ -50,17 +43,17 @@ class SignViewportViewModel(
 ) : ViewModel() {
     @Inject constructor(
         savedState: SavedStateHandle,
-        repository: SignMapRepository,
+        repository: SignRepository,
         catalogRepository: SignCatalogRepository,
-        filters: SignMapFilters
+        filters: MapFilterRepository
     ) : this(savedState, repository, catalogRepository, filters.categories, filters::toggle, filters::clear)
 
     val activeCategories = categories.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val signType = savedState.getStateFlow<String?>(CATALOG_MAP_ARGUMENT, null)
-    val catalog = catalogRepository.snapshots.catch { }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null as SignCatalogSnapshot?)
+    val catalog = catalogRepository.catalog.catch { }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null as SignCatalog?)
 
-    private val viewport = MutableStateFlow<SignViewport?>(null)
+    private val viewport = MutableStateFlow<MapViewport?>(null)
     private val retryCount = MutableStateFlow(0)
     private val mutableState = MutableStateFlow(SignViewportUiState())
     val state = mutableState.asStateFlow()
@@ -79,7 +72,7 @@ class SignViewportViewModel(
         }
     }
 
-    fun cameraIdle(value: SignViewport) {
+    fun cameraIdle(value: MapViewport) {
         viewport.value = value
     }
 

@@ -1,6 +1,5 @@
 package com.signa.app.ui.map
 
-import com.signa.app.ui.map.components.VietMapSession
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,12 +10,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -26,12 +25,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.signa.app.BuildConfig
 import com.signa.app.R
-import com.signa.app.data.repository.point
-import com.signa.app.domain.model.GeoPoint
-import com.signa.app.domain.model.TrafficSign
+import com.signa.app.domain.model.map.GeoPoint
+import com.signa.app.ui.directions.DirectionsActions
+import com.signa.app.ui.directions.DirectionsViewModel
+import com.signa.app.ui.directions.MapSearchMode
 import com.signa.app.ui.map.components.VietMapConfiguration
-import com.signa.app.ui.map.components.VietMapSurface
-import com.signa.app.ui.sign.normalizeSignSearch
+import com.signa.app.ui.map.components.VietMapSession
+import com.signa.app.ui.map.components.VietMapView
+import com.signa.app.ui.signcatalog.normalizeSignSearch
 import java.util.Locale
 
 @Composable
@@ -81,12 +82,12 @@ internal fun MapRoute(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    val catalogTypes = remember(catalog) { catalog?.types?.items.orEmpty().associateBy { it.code } }
+    val catalogTypes = remember(catalog) { catalog?.types.orEmpty().associateBy { it.code } }
     val signs = remember(viewport.visible.signs, catalogTypes) {
         viewport.visible.signs.mapNotNull { item ->
-            val point = item.location.point() ?: return@mapNotNull null
+            val point = item.position ?: return@mapNotNull null
             val type = catalogTypes[item.signTypeCode]
-            TrafficSign(item.id, item.signTypeCode, type?.name ?: item.signTypeCode, type?.description.orEmpty(),
+            SignMarkerUiState(item.id, item.signTypeCode, type?.name ?: item.signTypeCode, type?.description.orEmpty(),
                 String.format(Locale.ROOT, "%.5f, %.5f", point.latitude, point.longitude), type?.speedKmh, point)
         }
     }
@@ -108,7 +109,6 @@ internal fun MapRoute(
         isLoading = viewport.loading,
         hasError = viewport.hasError,
         availableSpeedLimits = signs.mapNotNull { it.speedLimitKmh }.distinct().sorted(),
-        sampleSigns = BuildConfig.USE_FAKE_BACKEND,
         clusters = viewport.visible.clusters,
         signStatuses = signStatuses,
         categories = catalog?.categories.orEmpty().sortedBy { it.sortOrder },
@@ -148,8 +148,8 @@ internal fun MapRoute(
         onOpenAppSettings = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) },
         onOpenLocationSettings = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
         directions = trip, directionActions = actions,
-        mapContent = { modifier, insets -> VietMapSurface(displayed, configuration,
-            if (BuildConfig.USE_FAKE_BACKEND) selectSign else onOpenSign, viewModel::setMapStatus, modifier,
+        mapContent = { modifier, insets -> VietMapView(displayed, configuration,
+            onOpenSign, viewModel::setMapStatus, modifier,
             directions = trip, viewportInsets = insets, onChoosePoint = { point -> keyboard?.hide(); directionsViewModel.selectMapPoint(point) },
             onCameraIdle = viewportViewModel::cameraIdle, session = mapSession) },
         onToggleCategory = viewportViewModel::toggleCategory,

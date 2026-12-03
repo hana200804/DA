@@ -1,16 +1,17 @@
 package com.signa.app.ui.map
 
 import androidx.lifecycle.viewModelScope
-import com.signa.app.data.fake.FakeSignRepository
-import com.signa.app.domain.model.DeviceLocation
-import com.signa.app.domain.model.GeoPoint
-import com.signa.app.domain.model.LocationProblem
-import com.signa.app.domain.model.LocationResult
+import com.signa.app.domain.model.location.DeviceLocation
+import com.signa.app.domain.model.location.LocationProblem
+import com.signa.app.domain.model.location.LocationResult
+import com.signa.app.domain.model.map.GeoPoint
 import com.signa.app.domain.repository.LocationRepository
+import com.signa.app.fake.TestSigns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -31,7 +32,7 @@ class MapViewModelTest {
 
     @Before fun prepare() {
         Dispatchers.setMain(dispatcher)
-        viewModel = MapViewModel(FakeSignRepository(), location)
+        viewModel = MapViewModel(flowOf(TestSigns.speedLimits), location)
     }
     @After fun cleanup() {
         viewModel.viewModelScope.cancel()

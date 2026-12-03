@@ -1,8 +1,8 @@
 package com.signa.app.vision.detector
 
-import com.signa.app.domain.model.VisionBox
-import com.signa.app.domain.model.VisionDetection
-import com.signa.app.domain.model.VisionLabel
+import com.signa.app.domain.model.recognition.VisionBox
+import com.signa.app.domain.model.recognition.VisionDetection
+import com.signa.app.domain.model.recognition.VisionLabel
 import com.signa.app.vision.analyzer.Letterbox
 import java.nio.FloatBuffer
 

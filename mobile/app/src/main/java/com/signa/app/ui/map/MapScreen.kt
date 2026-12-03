@@ -3,30 +3,35 @@ package com.signa.app.ui.map
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.signa.app.ui.map.components.AddressResults
-import com.signa.app.ui.map.components.DestinationCard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.signa.app.R
-import com.signa.app.domain.model.LocationProblem
+import com.signa.app.domain.model.location.LocationProblem
 import com.signa.app.ui.components.MapIllustration
 import com.signa.app.ui.components.SignaWordmark
 import com.signa.app.ui.components.SpeedLimitBadge
+import com.signa.app.ui.directions.DirectionsActions
+import com.signa.app.ui.directions.DirectionsUiState
+import com.signa.app.ui.directions.MapSearchMode
+import com.signa.app.ui.directions.MapViewportInsets
+import com.signa.app.ui.directions.components.AddressResults
+import com.signa.app.ui.directions.components.DestinationCard
+import com.signa.app.ui.map.components.CategoryFilter
 
 @Composable
 fun MapScreen(
@@ -72,7 +77,6 @@ fun MapScreen(
                 Surface(shape = RoundedCornerShape(8.dp), color = colors.surface.copy(alpha = .96f)) {
                     val count = when {
                         state.clusters.isNotEmpty() -> stringResource(R.string.live_sign_clusters, state.clusters.size)
-                        state.sampleSigns -> stringResource(R.string.map_sample_count, state.positionedSigns.size)
                         else -> stringResource(R.string.live_sign_count, state.positionedSigns.size)
                     }
                     Text(count, Modifier.padding(8.dp), style = MaterialTheme.typography.labelMedium)
@@ -159,7 +163,6 @@ fun MapScreen(
                             Text(selected.name, style = MaterialTheme.typography.titleMedium)
                             Text(selected.locationName, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                             val statusLabel = when {
-                                state.sampleSigns -> R.string.map_marker_sample
                                 state.signStatuses[selected.id] == "UNDER_REVIEW" -> R.string.live_sign_under_review
                                 else -> R.string.live_sign_approved
                             }
@@ -189,7 +192,7 @@ fun MapScreen(
         onDismissRequest = { showFilters = false }, title = { Text(stringResource(R.string.map_filter)) },
         text = {
             if (state.viewportControls) {
-                MapCategoryFilters(state, onToggleCategory, onClearCategories, onSpeedFilter)
+                CategoryFilter(state, onToggleCategory, onClearCategories)
             } else {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = state.speedFilter == null, onClick = { onSpeedFilter(null) }, label = { Text(stringResource(R.string.map_all_signs)) })

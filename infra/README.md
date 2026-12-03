@@ -170,13 +170,12 @@ Cần có `infra/.env` với mật khẩu riêng và `SIGNA_OTP_SECRET`. Không 
 Trong `mobile/local.properties`, giữ nguyên sdk.dir và các key bản đồ, thêm:
 
 ```properties
-USE_FAKE_BACKEND=false
 API_BASE_URL=http://127.0.0.1:18080/api/v1/
 ```
 
-Build lại debug. `-Psigna.useFakeBackend` vẫn có ưu tiên cao hơn cấu hình local. Chỉ cấu hình này của máy đang thử được đổi sang backend thật; không đổi mặc định fake cho các máy khác. Cần chạy lại adb reverse sau khi ngắt/cắm USB hoặc đổi thiết bị; thêm `adb -s SERIAL` khi có nhiều thiết bị.
+Build lại debug. Ứng dụng luôn gọi backend thật; không còn chế độ giả lập. Cần chạy lại adb reverse sau khi ngắt/cắm USB hoặc đổi thiết bị; thêm `adb -s SERIAL` khi có nhiều thiết bị.
 
-Tài khoản fake cũ không tự chuyển vào MySQL. Tạo tài khoản qua API/app thật. Việc cài APK dùng install -r, không xóa dữ liệu ứng dụng. Luồng hiện tại chỉ nghiệm thu tài khoản; nhận diện AI và đường dẫn ảnh/gateway cần cấu hình, kiểm tra riêng trước khi dùng.
+Tài khoản giả lập ở các bản cài cũ không chuyển vào MySQL; khi nâng cấp, phiên giả lập bị xóa và người dùng đăng nhập lại. Tạo tài khoản qua API/app thật. Việc cài APK dùng install -r, không xóa dữ liệu ứng dụng. Luồng hiện tại chỉ nghiệm thu tài khoản; nhận diện AI và đường dẫn ảnh/gateway cần cấu hình, kiểm tra riêng trước khi dùng.
 
 Dừng riêng bộ container local, giữ dữ liệu:
 

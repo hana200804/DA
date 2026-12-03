@@ -2,12 +2,12 @@ package com.signa.app.ui.map
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.signa.app.data.fake.FakeSignCatalogRepository
-import com.signa.app.data.fake.FakeSignMapRepository
-import com.signa.app.data.repository.SignMapRepository
-import com.signa.app.data.repository.SignViewport
-import com.signa.app.data.repository.VisibleSigns
-import com.signa.app.ui.sign.CATALOG_MAP_ARGUMENT
+import com.signa.app.domain.model.map.MapViewport
+import com.signa.app.domain.model.map.VisibleSigns
+import com.signa.app.domain.repository.SignRepository
+import com.signa.app.fake.FakeSignCatalogRepository
+import com.signa.app.fake.FakeSignRepository
+import com.signa.app.ui.signcatalog.CATALOG_MAP_ARGUMENT
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -48,8 +48,8 @@ class SignViewportViewModelTest {
     }
 
     @Test fun debounceUsesLatestViewportAndRestoredFilters() = runTest(dispatcher) {
-        val first = SignViewport(106.5, 10.6, 106.9, 11.0, 12)
-        val second = SignViewport(106.6, 10.7, 106.8, 10.9, 15)
+        val first = MapViewport(106.5, 10.6, 106.9, 11.0, 12)
+        val second = MapViewport(106.6, 10.7, 106.8, 10.9, 15)
         model.cameraIdle(first)
         advanceTimeBy(200)
         model.cameraIdle(second)
@@ -66,7 +66,7 @@ class SignViewportViewModelTest {
     }
 
     @Test fun newCameraIdleCancelsStaleRequestAndErrorCanBeRetried() = runTest(dispatcher) {
-        val first = SignViewport(106.5, 10.6, 106.9, 11.0, 12)
+        val first = MapViewport(106.5, 10.6, 106.9, 11.0, 12)
         val second = first.copy(zoom = 15)
         model.cameraIdle(first)
         advanceTimeBy(301)
@@ -84,13 +84,13 @@ class SignViewportViewModelTest {
         assertFalse(model.state.value.hasError)
     }
 
-    private data class Request(val viewport: SignViewport, val categories: Set<String>, val typeCodes: Set<String>)
+    private data class Request(val viewport: MapViewport, val categories: Set<String>, val typeCodes: Set<String>)
 
-    private class ViewportRepository : SignMapRepository by FakeSignMapRepository() {
+    private class ViewportRepository : SignRepository by FakeSignRepository() {
         val requests = mutableListOf<Request>()
         val completed = mutableListOf<Int>()
         var fail = false
-        override suspend fun visible(viewport: SignViewport, categories: Set<String>, signTypeCodes: Set<String>): VisibleSigns {
+        override suspend fun visible(viewport: MapViewport, categories: Set<String>, signTypeCodes: Set<String>): VisibleSigns {
             requests += Request(viewport, categories, signTypeCodes)
             delay(80)
             completed += viewport.zoom

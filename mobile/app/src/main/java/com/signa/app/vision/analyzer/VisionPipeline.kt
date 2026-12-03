@@ -2,41 +2,25 @@ package com.signa.app.vision.analyzer
 
 import android.graphics.Bitmap
 import android.os.SystemClock
-import com.signa.app.domain.model.Session
-import com.signa.app.domain.model.VisionBox
-import com.signa.app.domain.model.VisionDetection
-import com.signa.app.domain.model.VisionModel
-import com.signa.app.vision.detector.TfliteSignDetector
-import com.signa.app.vision.geo.ObservationGeo
+import com.signa.app.domain.model.recognition.CaptureContext
+import com.signa.app.domain.model.recognition.FrameTiming
+import com.signa.app.domain.model.recognition.RecognitionModel
+import com.signa.app.domain.model.recognition.VisionBox
+import com.signa.app.domain.model.recognition.VisionFrame
+import com.signa.app.vision.detector.SignDetector
 import com.signa.app.vision.tracker.FinishedTrack
 import com.signa.app.vision.tracker.SignTracker
 import java.io.ByteArrayOutputStream
-import java.time.Instant
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-internal data class CaptureContext(val owner: Session, val geo: ObservationGeo, val capturedAt: Instant)
-internal data class TrackEvidence(val context: CaptureContext, val jpeg: ByteArray)
-internal data class VisionFrame(
-    val detections: List<VisionDetection>,
-    val fps: Float,
-    val timing: FrameTiming
-)
-
-internal data class FrameTiming(
-    val preprocessNs: Long,
-    val inferenceNs: Long,
-    val postprocessNs: Long,
-    val trackerNs: Long
-) {
-    val totalNs get() = preprocessNs + inferenceNs + postprocessNs + trackerNs
-}
+internal class TrackEvidence(val context: CaptureContext, val jpeg: ByteArray)
 
 /** Used in order on one worker by each frame source. The caller owns the source bitmap. */
 internal class VisionPipeline(
-    private val detector: TfliteSignDetector,
-    private val onTrack: (VisionModel, FinishedTrack<TrackEvidence>) -> Unit = { _, _ -> }
+    private val detector: SignDetector,
+    private val onTrack: (RecognitionModel, FinishedTrack<TrackEvidence>) -> Unit = { _, _ -> }
 ) : AutoCloseable {
     private val preprocessor = FramePreprocessor(detector.inputSize)
     private val tracker = SignTracker<TrackEvidence>()

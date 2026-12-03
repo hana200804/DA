@@ -1,5 +1,6 @@
 package com.signa.app.ui.auth
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +19,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.signa.app.R
+import com.signa.app.domain.model.auth.AuthError
+import com.signa.app.ui.auth.components.AuthInputField
+import com.signa.app.ui.auth.components.OtpInput
+import com.signa.app.ui.auth.components.RecoveryIllustration
 import com.signa.app.ui.components.SignaPrimaryButton
 import com.signa.app.ui.components.SignaWordmark
 
@@ -25,10 +30,9 @@ import com.signa.app.ui.components.SignaWordmark
 fun AuthScreen(
     mode: AuthMode, state: AuthUiState, onFieldChange: (AuthField, String) -> Unit,
     onSubmit: () -> Unit, onBack: () -> Unit = {}, onRegister: () -> Unit = {},
-    onForgot: () -> Unit = {}, onReset: () -> Unit = {}, onGuest: () -> Unit = {},
-    isFakeBackend: Boolean = true, onResend: () -> Unit = {}
+    onForgot: () -> Unit = {}, onResend: () -> Unit = {}
 ) {
-    val isRecovery = mode == AuthMode.ForgotPassword || mode == AuthMode.ResetPassword
+    val isRecovery = mode == AuthMode.ForgotPassword || mode == AuthMode.VerifyOtp || mode == AuthMode.ResetPassword
     val enabled = !state.isSubmitting
     Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -56,34 +60,28 @@ fun AuthScreen(
                 AuthMode.Login -> R.string.welcome_back
                 AuthMode.Register -> R.string.create_account
                 AuthMode.ForgotPassword -> R.string.forgot_password_title
+                AuthMode.VerifyOtp -> R.string.verify_otp_title
                 AuthMode.ResetPassword -> R.string.reset_password
                 AuthMode.ChangePassword -> R.string.change_password
             }), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             if (mode != AuthMode.Register && mode != AuthMode.ChangePassword) {
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(when (mode) {
-                    AuthMode.ForgotPassword -> R.string.forgot_password_subtitle
-                    AuthMode.ResetPassword -> R.string.reset_password_subtitle
-                    else -> R.string.auth_subtitle
-                }), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(when (mode) {
+                    AuthMode.ForgotPassword -> stringResource(R.string.forgot_password_subtitle)
+                    AuthMode.VerifyOtp -> stringResource(R.string.verify_otp_subtitle, state.form[AuthField.Email])
+                    AuthMode.ResetPassword -> stringResource(R.string.reset_password_subtitle)
+                    else -> stringResource(R.string.auth_subtitle)
+                }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(if (isRecovery) 40.dp else 28.dp))
-            if (mode == AuthMode.ResetPassword) {
-                if (state.form[AuthField.Email].isBlank()) {
-                    AuthInputField(mode, AuthField.Email, state.form[AuthField.Email], state.errors[AuthField.Email], { onFieldChange(AuthField.Email, it) }, enabled)
-                    Spacer(Modifier.height(16.dp))
-                }
+            if (mode == AuthMode.VerifyOtp) {
                 OtpInput(state.form[AuthField.Otp], state.errors[AuthField.Otp], enabled) { onFieldChange(AuthField.Otp, it) }
                 TextButton(onClick = onResend, enabled = enabled, modifier = Modifier.padding(vertical = 12.dp)) {
                     Text(stringResource(R.string.resend_otp), fontWeight = FontWeight.SemiBold)
                 }
-                state.resetChallenge?.demoCode?.let {
-                    Text(stringResource(R.string.auth_demo_otp, it), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-                }
-                Spacer(Modifier.height(12.dp))
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                mode.fields.filterNot { mode == AuthMode.ResetPassword && (it == AuthField.Email || it == AuthField.Otp) }.forEach { field ->
+                mode.fields.filterNot { it == AuthField.Otp }.forEach { field ->
                     AuthInputField(mode, field, state.form[field], state.errors[field], { onFieldChange(field, it) }, enabled)
                 }
             }
@@ -100,6 +98,7 @@ fun AuthScreen(
                     AuthMode.Login -> R.string.login
                     AuthMode.Register -> R.string.register
                     AuthMode.ForgotPassword -> R.string.send_confirmation
+                    AuthMode.VerifyOtp -> R.string.continue_action
                     else -> R.string.confirm_action
                 }), onSubmit, Modifier.fillMaxWidth(), enabled
             )
@@ -108,36 +107,25 @@ fun AuthScreen(
                     modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium)
             }
             when (mode) {
-                AuthMode.Login -> {
-                    AuthFooterLink(R.string.no_account_prompt, R.string.register, onRegister)
-                    Spacer(Modifier.height(24.dp))
-                    OutlinedButton(
-                        onClick = onGuest, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                    ) { Text(stringResource(R.string.continue_guest), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary) }
-                }
+                AuthMode.Login -> AuthFooterLink(R.string.no_account_prompt, R.string.register, onRegister)
                 AuthMode.Register -> AuthFooterLink(R.string.has_account_prompt, R.string.login, onBack)
-                AuthMode.ForgotPassword -> {
-                    state.resetChallenge?.let { challenge ->
-                        Spacer(Modifier.height(16.dp))
-                        Text(stringResource(R.string.auth_otp_sent), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-                        challenge.demoCode?.let { Text(stringResource(R.string.auth_demo_otp, it), color = MaterialTheme.colorScheme.primary) }
-                        TextButton(onClick = onReset, enabled = enabled) { Text(stringResource(R.string.enter_otp)) }
-                    }
-                    TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) {
-                        Text(stringResource(R.string.back_to_login), fontWeight = FontWeight.SemiBold)
+                AuthMode.ForgotPassword -> TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) {
+                    Text(stringResource(R.string.back_to_login), fontWeight = FontWeight.SemiBold)
+                }
+                // Mã chỉ được backend kiểm ở bước này; sai hoặc hết hạn thì quay về trang nhập mã.
+                AuthMode.ResetPassword -> if (state.requestError in otpErrors) {
+                    TextButton(onClick = onBack, enabled = enabled, modifier = Modifier.padding(top = 12.dp)) {
+                        Text(stringResource(R.string.reenter_otp), fontWeight = FontWeight.SemiBold)
                     }
                 }
                 else -> Unit
             }
-            if (isFakeBackend) Text(
-                stringResource(R.string.demo_mode_short), style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp)
-            )
             Spacer(Modifier.height(16.dp))
         }
     }
 }
+
+private val otpErrors = setOf(AuthError.InvalidOtp, AuthError.ExpiredOtp, AuthError.TooManyAttempts)
 
 @Composable
 private fun AuthFooterLink(prompt: Int, action: Int, onClick: () -> Unit) {
@@ -152,3 +140,31 @@ private fun AuthFooterLink(prompt: Int, action: Int, onClick: () -> Unit) {
         }, textAlign = TextAlign.Center)
     }
 }
+
+@StringRes
+fun authErrorMessage(error: AuthError): Int = when (error) {
+    AuthError.InvalidCredentials -> R.string.auth_invalid_credentials
+    AuthError.EmailExists -> R.string.auth_email_exists
+    AuthError.AccountMissing -> R.string.auth_account_missing
+    AuthError.InvalidOtp -> R.string.auth_invalid_otp
+    AuthError.ExpiredOtp -> R.string.auth_expired_otp
+    AuthError.TooManyAttempts -> R.string.auth_otp_locked
+    AuthError.OtpCooldown -> R.string.auth_otp_cooldown
+    AuthError.NotSignedIn, AuthError.Unauthorized -> R.string.auth_session_expired
+    AuthError.WrongPassword -> R.string.auth_wrong_password
+    AuthError.Network -> R.string.auth_network_error
+    AuthError.Forbidden -> R.string.auth_forbidden
+    AuthError.Validation -> R.string.auth_validation_error
+    AuthError.RateLimited -> R.string.auth_rate_limited
+    AuthError.Server -> R.string.auth_server_error
+    AuthError.InvalidResponse -> R.string.auth_invalid_response
+    AuthError.Storage -> R.string.auth_storage_error
+}
+
+@Composable
+fun authErrorText(error: AuthError, retryAfterSeconds: Int?): String =
+    if (error == AuthError.RateLimited && retryAfterSeconds != null) {
+        stringResource(R.string.auth_rate_limited_retry_after, retryAfterSeconds)
+    } else {
+        stringResource(authErrorMessage(error))
+    }

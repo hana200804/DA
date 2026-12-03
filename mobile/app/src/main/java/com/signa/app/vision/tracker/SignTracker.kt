@@ -1,7 +1,7 @@
 package com.signa.app.vision.tracker
 
-import com.signa.app.domain.model.VisionDetection
-import com.signa.app.domain.model.VisionLabel
+import com.signa.app.domain.model.recognition.VisionDetection
+import com.signa.app.domain.model.recognition.VisionLabel
 
 internal data class FinishedTrack<Evidence>(
     val label: VisionLabel,

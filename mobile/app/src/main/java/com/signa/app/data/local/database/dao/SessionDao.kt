@@ -22,7 +22,4 @@ interface SessionDao {
 
     @Query("DELETE FROM current_session WHERE slot = 0 AND tokenHash = :tokenHash")
     suspend fun clearIfTokenHash(tokenHash: String)
-
-    @Query("DELETE FROM current_session WHERE userId = :userId AND source = :source")
-    suspend fun clearForUser(userId: String, source: String)
 }

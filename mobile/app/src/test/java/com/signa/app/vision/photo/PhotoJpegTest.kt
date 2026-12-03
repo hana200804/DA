@@ -1,6 +1,6 @@
 package com.signa.app.vision.photo
 
-import com.signa.app.data.repository.MAX_CROP_BYTES
+import com.signa.app.domain.model.submission.MAX_CROP_BYTES
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream

@@ -1,10 +1,10 @@
 package com.signa.app.domain.repository
 
-import com.signa.app.domain.model.GeoPoint
-import com.signa.app.domain.model.MapDestination
-import com.signa.app.domain.model.PlaceSuggestion
-import com.signa.app.domain.model.RoadRoute
-import com.signa.app.domain.model.RoutingOptions
+import com.signa.app.domain.model.map.GeoPoint
+import com.signa.app.domain.model.map.MapDestination
+import com.signa.app.domain.model.map.PlaceSuggestion
+import com.signa.app.domain.model.map.RoadRoute
+import com.signa.app.domain.model.map.RoutingOptions
 
 interface DirectionsRepository {
     suspend fun search(text: String, focus: GeoPoint?): List<PlaceSuggestion>

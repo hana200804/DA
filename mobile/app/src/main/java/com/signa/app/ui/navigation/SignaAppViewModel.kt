@@ -10,26 +10,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
-internal enum class AppAccess { Loading, SignedOut, Guest, Authenticated }
-
 @HiltViewModel
 class SignaAppViewModel @Inject constructor(repository: AuthRepository) : ViewModel() {
-    private val mutableAccess = MutableStateFlow(AppAccess.Loading)
+    private val mutableAccess = MutableStateFlow(SignaAppUiState.Loading)
     internal val access = mutableAccess.asStateFlow()
 
     init {
         viewModelScope.launch {
             repository.session.catch { emit(null) }.collect { session ->
-                mutableAccess.value = if (session == null) AppAccess.SignedOut else AppAccess.Authenticated
+                mutableAccess.value = if (session == null) SignaAppUiState.SignedOut else SignaAppUiState.Authenticated
             }
         }
     }
 
-    fun continueAsGuest() {
-        if (mutableAccess.value == AppAccess.SignedOut) mutableAccess.value = AppAccess.Guest
-    }
-
+    /** Màn con thấy phiên đã mất trước khi luồng phiên báo về: quay lại màn đăng nhập. */
     fun requestSignIn() {
-        if (mutableAccess.value == AppAccess.Guest) mutableAccess.value = AppAccess.SignedOut
+        if (mutableAccess.value == SignaAppUiState.Authenticated) mutableAccess.value = SignaAppUiState.SignedOut
     }
 }

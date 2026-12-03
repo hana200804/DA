@@ -37,14 +37,14 @@ Build lại sau khi đổi key:
 | Tọa độ, điểm đến, tuyến, lỗi, lựa chọn xe | `domain/model/GeoPoint.kt`, `MapDirections.kt` |
 | Hợp đồng tìm kiếm/chỉ đường | `domain/repository/DirectionsRepository.kt` |
 | Retrofit, DTO, key interceptor, giải mã polyline | `data/remote/vietmap/` |
-| Gọi dịch vụ, kiểm tra phản hồi, ánh xạ lỗi | `data/repository/VietMapDirectionsRepository.kt` |
-| Cấp dependency | `di/DirectionsModule.kt` |
-| Lấy vị trí thiết bị | `data/location/FusedLocationRepository.kt` |
+| Gọi dịch vụ, kiểm tra phản hồi, ánh xạ lỗi | `data/repository/DirectionsRepositoryImpl.kt` |
+| Cấp dependency | `di/NetworkModule.kt` (DirectionsApi), `di/RepositoryModule.kt` |
+| Lấy vị trí thiết bị | `data/repository/LocationRepositoryImpl.kt` |
 | State tìm/lọc/chọn biển và định vị | `ui/map/MapViewModel.kt` |
 | State tìm địa chỉ/chọn điểm/tính tuyến, hủy tác vụ cũ | `ui/map/DirectionsViewModel.kt` |
 | Xin quyền và nối state với UI | `ui/map/MapRoute.kt` |
-| Compose và thẻ kết quả | `ui/map/MapScreen.kt`, `ui/map/components/DirectionsPanels.kt` |
-| Render SDK, line/marker, camera và lifecycle | `ui/map/components/VietMapSurface.kt` |
+| Compose và thẻ kết quả | `ui/map/MapScreen.kt`, `ui/directions/components/DirectionsPanel.kt` |
+| Render SDK, line/marker, camera và lifecycle | `ui/map/components/VietMapView.kt` |
 
 Không gọi Retrofit/GPS bên trong Composable. Room schema 2 và migration 1 → 2 thuộc mốc bản đồ trước, không thay đổi ở phần chỉ đường này.
 

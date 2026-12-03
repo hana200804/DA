@@ -1,6 +1,6 @@
 package com.signa.app.vision.analyzer
 
-import com.signa.app.domain.model.VisionBox
+import com.signa.app.domain.model.recognition.VisionBox
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.round

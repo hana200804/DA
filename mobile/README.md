@@ -2,18 +2,16 @@
 
 Ứng dụng Android cho người lái: nhận diện biển báo ngay trên điện thoại, cảnh báo bằng giọng nói, xem bản đồ biển báo và dẫn đường.
 
-> **Trạng thái tuần 2:** khung MVVM + Hilt + Flow; điều hướng, DataStore, Room, Retrofit/OkHttp và đầy đủ tài khoản giả lập có lưu/khôi phục/hết hạn phiên. API client đã kiểm thử bằng MockWebServer; chưa nối backend thật. Xem [ARCHITECTURE.md](ARCHITECTURE.md) để biết cấu trúc hiện tại, cách thử tài khoản và giới hạn nghiệm thu.
-
-Kết quả build và kiểm thử: [Nghiệm thu tuần 2](WEEK2_ACCEPTANCE.md).
+> **Trạng thái:** khung MVVM + Hilt + Flow; ứng dụng chỉ dùng backend thật (chế độ giả lập đã bỏ). Tài khoản, bản đồ, danh mục, nhận diện ảnh và gửi đề xuất gọi API backend; phiên được lưu/khôi phục/hết hạn. Xem [ARCHITECTURE.md](ARCHITECTURE.md) để biết cấu trúc hiện tại, cách thử tài khoản và giới hạn nghiệm thu.
 
 ## Tiến độ giao diện
 
 - Có theme sáng/tối, kiểu chữ và hình dạng dùng chung trong `ui/theme/`.
 - Có nút chính, thẻ thông tin, nhãn trạng thái và biểu tượng giới hạn tốc độ trong `ui/components/`.
 - `MainActivity` mở `ui/navigation/SignaApp.kt`: Navigation Compose điều hướng năm tab Bản đồ, Lái xe, Tra cứu, Cài đặt và Tài khoản. Mở app chưa có phiên vào khung Đăng nhập/Đăng ký riêng, không có bottom bar. Sau đăng nhập hoặc chủ động chọn khách, khung chính mở ở Bản đồ và có lưu/khôi phục trạng thái tab. Đăng xuất/hết hạn quay về khung xác thực.
-- Các tính năng dữ liệu đi theo `Route → Screen/ViewModel → repository`, thu thập StateFlow theo lifecycle. Chi tiết biển dùng ID ổn định; dữ liệu mẫu tập trung tại `data/fake`.
-- Đăng ký, đăng nhập, đăng xuất, OTP, đặt lại và đổi mật khẩu chạy bằng fake auth cục bộ. Cần đăng ký trước; mã OTP thử nghiệm hiển thị trên màn hình. Room lưu tài khoản đã băm mật khẩu và phiên được mã hóa bằng Android Keystore, có khôi phục/hết hạn.
-- Room lưu cache biển mẫu; API client có DTO, Bearer, timeout và xử lý lỗi HTTP. Có thể chọn RemoteAuthRepository qua cấu hình build.
+- Các tính năng dữ liệu đi theo `Route → Screen/ViewModel → repository`, thu thập StateFlow theo lifecycle. Chi tiết biển dùng ID ổn định. Repository giả chỉ có trong `app/src/test`.
+- Đăng ký, đăng nhập, đăng xuất, OTP, đặt lại và đổi mật khẩu gọi backend qua `AuthRepositoryImpl`. Room lưu phiên được mã hóa bằng Android Keystore, có khôi phục/hết hạn.
+- API client có DTO, Bearer, timeout và xử lý lỗi HTTP.
 - Cài đặt lưu bốn lựa chọn bằng DataStore, có trạng thái tải, lỗi lưu trữ và thử lại.
 - Giao diện áp dụng bản thiết kế xanh/trắng: bản đồ phủ màn hình có thẻ biển nổi, bảng tốc độ nằm ngang, cài đặt theo nhóm và form tài khoản gọn. Có phiên lái xe, hồ sơ và đóng góp để xem trước; dữ liệu mẫu được ghi rõ.
 - Camera nhận diện biển offline bằng TFLite. Màn lái xe có lớp phủ và FPS, bản debug có phát lại video cục bộ. Đề xuất camera dùng hàng đợi hiện có. [Thiết lập camera](CAMERA_SETUP.md) · [Thiết lập bản đồ](MAP_SETUP.md).
@@ -158,7 +156,7 @@ cd mobile
 | `VIETMAP_ROUTE_API_KEY` | Key Route tùy chọn; mặc định dùng key search |
 | `API_BASE_URL` | Địa chỉ nginx của backend: `http://10.0.2.2:8080` trên emulator, `http://<IP máy tính>:8080` trên điện thoại thật cùng mạng |
 
-Mặc định dùng fake auth. Chọn backend thật cho luồng tài khoản bằng `-Psigna.useFakeBackend=false`. Truyền URL qua `-Psigna.apiBaseUrl` hoặc `SIGNA_API_BASE_URL`. Chi tiết hợp đồng và cách xử lý phiên nằm trong [ARCHITECTURE.md](ARCHITECTURE.md).
+Ứng dụng luôn gọi backend thật. Truyền URL qua `-Psigna.apiBaseUrl` hoặc `SIGNA_API_BASE_URL`. Chi tiết hợp đồng và cách xử lý phiên nằm trong [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Kiểm thử
 
@@ -168,6 +166,9 @@ Mặc định dùng fake auth. Chọn backend thật cho luồng tài khoản b�
 | Instrumented hiện có | Room, Keystore, tài khoản/OTP, cache, DataStore | `./gradlew :app:connectedDebugAndroidTest` |
 | Build/lint | APK debug và kiểm tra Android | `./gradlew :app:assembleDebug :app:lintDebug` |
 | Thực địa | Video gắn trên xe, đo FPS / cảnh báo sai | Xem [kế hoạch kiểm thử](../docs/08-kiem-thu.md) |
+| Ảnh màn hình | Render các preview trong `ScreenPreview.kt` ra PNG bằng Paparazzi, không cần máy ảo | `./gradlew :app:recordPaparazziDebug --tests "com.signa.app.preview.ScreenSnapshotTest"` |
+
+Ảnh màn hình nằm ở `app/src/test/snapshots/images/`, cỡ Pixel 5, gồm bản sáng, tối và chữ lớn. Kéo các tệp PNG vào Figma để làm nền vẽ lại giao diện. Thêm màn hình mới bằng cách viết preview trong [ScreenPreview.kt](app/src/debug/java/com/signa/app/preview/ScreenPreview.kt) rồi thêm một dòng vào [ScreenSnapshotTest.kt](app/src/testDebug/java/com/signa/app/preview/ScreenSnapshotTest.kt).
 
 ## Tài liệu liên quan
 
@@ -185,12 +186,12 @@ Màn Lái xe có camera sau CameraX thật, xin quyền khi bắt đầu, tạm 
 
 ## Tài khoản backend thật qua USB
 
-Làm theo [hướng dẫn hạ tầng Android local](../infra/README.md#chạy-tài-khoản-android-qua-usb-trên-windows). Cấu hình riêng máy bằng `USE_FAKE_BACKEND=false` và `API_BASE_URL` trong local.properties, giữ nguyên các key VietMap. Build lại sau khi thay đổi. Không đưa local.properties hoặc mật khẩu/token vào Git.
+Làm theo [hướng dẫn hạ tầng Android local](../infra/README.md#chạy-tài-khoản-android-qua-usb-trên-windows). Cấu hình riêng máy bằng `API_BASE_URL` trong local.properties, giữ nguyên các key VietMap. Build lại sau khi thay đổi. Không đưa local.properties hoặc mật khẩu/token vào Git.
 
 ## Quy tắc cấu trúc mã mobile
 
-Chi tiết package và trách nhiệm xem [ARCHITECTURE.md](ARCHITECTURE.md). HTTP backend nằm tại `data/remote/backend/{api,dto,client,interceptor,error}`; VietMap dùng `data/remote/vietmap` riêng. Compose preview và dữ liệu thiết kế nằm trong `app/src/debug/java/com/signa/app/preview`, không có route hồ sơ mẫu trong app chính. Fake repository vẫn được giữ để phát triển/kiểm thử, chọn tại DI; chỉ tạo use case khi có nghiệp vụ cần thiết; giữ các thư mục vision đã chuẩn bị cho giai đoạn AI.
+Chi tiết package và trách nhiệm xem [ARCHITECTURE.md](ARCHITECTURE.md). HTTP backend nằm tại `data/remote/signa/{api,dto,client,interceptor,error}`; VietMap dùng `data/remote/vietmap` riêng. Compose preview và dữ liệu thiết kế nằm trong `app/src/debug/java/com/signa/app/preview`, không có route hồ sơ mẫu trong app chính. Repository giả chỉ nằm trong `app/src/test`; chỉ tạo use case khi có nghiệp vụ cần thiết; `SubmitDetectionUseCase` là use case duy nhất.
 
 ## Bản đồ và danh mục từ PR 59
 
-Đã ghép API danh mục, biển theo vùng, chi tiết, đánh giá và báo cáo vào cấu trúc HTTP backend hiện tại. Chọn USE_FAKE_BACKEND=false để dùng API thật. Danh mục được lưu riêng trong sign-catalog.db và có bộ ban đầu đóng gói; cache này không thay dữ liệu biển được duyệt hoặc tile bản đồ. Xem [ARCHITECTURE.md](ARCHITECTURE.md#tích-hợp-pr-59-bản-đồ-và-danh-mục) để biết các thành phần mới và giới hạn kiểm chứng.
+Đã ghép API danh mục, biển theo vùng, chi tiết, đánh giá và báo cáo vào cấu trúc HTTP backend hiện tại. Danh mục được lưu riêng trong sign-catalog.db và có bộ ban đầu đóng gói; cache này không thay dữ liệu biển được duyệt hoặc tile bản đồ. Xem [ARCHITECTURE.md](ARCHITECTURE.md#tích-hợp-pr-59-bản-đồ-và-danh-mục) để biết các thành phần mới và giới hạn kiểm chứng.
