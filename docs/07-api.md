@@ -150,6 +150,25 @@ Ba endpoint GET công khai của danh mục trả `Cache-Control: no-cache`. `GE
 | GET | `/recognition/models` | Công khai | Mô hình có sẵn, mô hình mặc định, thẻ mô hình | FR-02, FR-37 |
 | POST | `/recognition/detect` | Công khai, giới hạn tần suất | Nhận diện một ảnh | FR-02 |
 
+`GET /api/v1/recognition/models` trả mã mô hình mặc định và các mô hình có thể
+chọn. Dùng `modelName` làm giá trị part `model` khi gửi ảnh.
+
+```json
+{
+  "defaultModel": "yolov8",
+  "models": [
+    {
+      "modelName": "yolov8",
+      "modelVersion": "yolov8s-v1.0",
+      "labelMapVersion": 1,
+      "modelCard": { "val": { "mAP50": 0.9 }, "test": { "mAP50": 0.88 } }
+    }
+  ]
+}
+```
+
+`modelCard` chứa thẻ mô hình dưới dạng đối tượng JSON khi có dữ liệu.
+
 ```http
 POST /api/v1/recognition/detect
 Content-Type: multipart/form-data; boundary=…
@@ -211,6 +230,10 @@ Với cấu hình mặc định `signa.places.provider=none`, API trả `200` v�
 
 ### Biển trong vùng
 
+```http
+GET /api/v1/signs?bbox=105.79,21.02,105.82,21.05&zoom=14&categories=PROHIBITORY
+```
+
 ```json
 {
   "mode": "SIGNS",
@@ -228,9 +251,30 @@ Với cấu hình mặc định `signa.places.provider=none`, API trả `200` v�
 }
 ```
 
-`categories` và `signTypeCodes` là các danh sách tuỳ chọn, phân cách bằng dấu phẩy. Nếu gửi cả hai, mỗi biển phải khớp cả nhóm lẫn mã. Khi còn hơn 500 biển sau khi lọc, API trả `"mode": "CLUSTERS"` với `items` gồm `{ location, count }` theo ô lưới.
+`bbox` bắt buộc và phải có cận dưới nhỏ hơn cận trên ở cả hai trục. Tách vùng
+vắt qua kinh tuyến 180° thành hai truy vấn. `categories` và `signTypeCodes`
+là hai danh sách tuỳ chọn, phân cách bằng dấu phẩy, mỗi danh sách tối đa 50
+mã sau khi loại trùng. Nếu gửi cả hai, mỗi biển phải khớp cả nhóm lẫn mã.
+Tham số không hợp lệ trả `400 VALIDATION_ERROR` với tên tham số trong
+`details[].field`.
 
-Ô lưới là hình vuông theo độ, cạnh `360 / 2^zoom / 8`, với `zoom` là số nguyên từ 0 tới 22. `location` của một ô là trung bình toạ độ các biển trong ô. Tổng `count` của các ô bằng số biển khớp bộ lọc trong `bbox`.
+Khi còn hơn 500 biển sau khi lọc, API trả `"mode": "CLUSTERS"` theo ô lưới.
+
+```json
+{
+  "mode": "CLUSTERS",
+  "items": [{ "location": { "lat": 21.03, "lng": 105.8 }, "count": 501 }]
+}
+```
+
+Ô lưới là hình vuông theo độ, cạnh `360 / 2^zoom / 8`, với `zoom` là số
+nguyên từ 0 tới 22, mặc định 14. `location` là trung bình toạ độ các biển
+trong ô. Tổng `count` bằng số biển khớp bộ lọc trong `bbox`.
+
+`GET /signs/{id}` trả các trường của một mục `SIGNS`, thêm `confirmCount`,
+`denyCount`, `updatedAt` và `coverCropUrl` (URL ký có hạn 10 phút hoặc
+`null`). Khi đã đăng nhập, kết quả có thêm `myRating`. Tra tên và ảnh minh
+họa chuẩn theo `signTypeCode` trong danh mục.
 
 ### Gửi đề xuất
 
@@ -240,12 +284,12 @@ Authorization: Bearer q7Zr…
 Content-Type: multipart/form-data; boundary=…
 
 metadata=<JSON bên dưới>
-crop=<ảnh cắt JPEG, ≤ 200 KB, ≤ 4096 px mỗi cạnh, ≤ 4 triệu pixel>
+crop=<ảnh cắt JPEG, ≤ 200 KiB, ≤ 4096 px mỗi cạnh, ≤ 4 triệu pixel>
 ```
 
 ```json
 {
-  "clientId": "0b8f6d2e-…",
+  "clientId": "0b8f6d2e-d2c3-42a6-ad9b-8e2e79758f97",
   "signTypeCode": "P.123a",
   "confidence": 0.88,
   "location": { "lat": 21.0285, "lng": 105.8048 },
@@ -257,7 +301,15 @@ crop=<ảnh cắt JPEG, ≤ 200 KB, ≤ 4096 px mỗi cạnh, ≤ 4 triệu pixe
 }
 ```
 
-`201` trả `{ id, status: "RECEIVED" }` sau khi ảnh đã lưu và bản ghi đã commit. Gửi lại cùng `clientId` trong cùng tài khoản trả `200` với đề xuất đã có, kể cả khi hai yêu cầu đến đồng thời. Hàng đợi trên ứng dụng gửi tuần tự từng đề xuất.
+`201` trả kết quả sau khi ảnh đã lưu và bản ghi đã commit.
+
+```json
+{ "id": "44bbdd61-f75b-4825-97a0-d3376ea5706f", "status": "RECEIVED" }
+```
+
+Gửi lại cùng `clientId` trong cùng tài khoản trả `200` với ID và trạng thái
+hiện tại của đề xuất, kể cả khi hai yêu cầu đến đồng thời. Hàng đợi trên ứng
+dụng gửi tuần tự từng đề xuất.
 
 `metadata` là đối tượng JSON. Mã biển phải đang dùng và phiên bản danh mục trong `model.labelMapVersion` phải được hỗ trợ. Trường sai trả `400 VALIDATION_ERROR` kèm `details`, phiên bản chưa hỗ trợ trả `422 BUSINESS_RULE`. Ảnh được nhận dạng theo chữ ký JPEG. Ảnh quá 200 KiB trả `413 PAYLOAD_TOO_LARGE`, ảnh sai định dạng trả `415 UNSUPPORTED_MEDIA_TYPE`.
 
