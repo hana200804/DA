@@ -21,5 +21,6 @@ RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.or
 
 COPY service ./service
 COPY data/labels.yaml ./data/labels.yaml
+COPY configs/detr-r50-config.json ./configs/detr-r50-config.json
 
 CMD ["uvicorn", "service.app:app", "--host", "0.0.0.0", "--port", "8000"]
