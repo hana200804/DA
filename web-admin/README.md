@@ -43,8 +43,21 @@ SIGNA_TARGET=http://localhost:8080
 
 Chạy `npm ci` và `npm run dev`. Mở <http://127.0.0.1:5173> và đăng nhập
 bằng tài khoản Signa có quyền duyệt. Vite chuyển tiếp `/api/v1` và `/icons/`
-tới gateway, giữ cùng origin với web. Có thể cấu hình nguồn bản đồ qua
-`VITE_REVIEW_TILE_URL`. Khi gateway lỗi, web hiển thị lỗi và cho thử lại.
+tới gateway, giữ cùng origin với web. Khi gateway lỗi, web hiển thị lỗi và cho thử lại.
+
+## Bản đồ nền
+
+VisionMap dùng MapLibre GL JS với ô ảnh OpenStreetMap và dòng ghi công mặc định.
+Có thể chọn nguồn khác trong `.env` của web:
+
+- `VITE_REVIEW_TILE_URL` nhận mẫu URL raster XYZ với `{z}/{x}/{y}`. Có thể dùng
+  `{ratio}` nếu máy chủ phục vụ biến thể `@2x` cho màn hình mật độ điểm ảnh cao.
+  Đặt `VITE_REVIEW_TILE_ATTRIBUTION` theo nhà cung cấp raster đã chọn.
+- `VITE_REVIEW_STYLE_URL` nhận URL style JSON của MapLibre và được ưu tiên khi có giá trị.
+  Khai báo ghi công của từng nguồn trong style. Máy chủ style và ô bản đồ cần cho phép CORS.
+
+Với Docker, truyền các biến trên bằng `docker build --build-arg` và build lại web.
+Các giá trị này được trình duyệt đọc từ bundle. Nhà cung cấp chính thức vẫn chờ Q6.
 
 ## Kiểm duyệt biển theo đặc tả Signa (FR-31)
 
@@ -65,9 +78,9 @@ trong một yêu cầu để Signa cập nhật biển và báo cáo cùng giao 
 
 ## Quản lý biển trực tiếp trên bản đồ (FR-33)
 
-Mở **Bản đồ biển báo**. Chọn **Thêm biển**, đặt ghim trên bản đồ và chọn mã trong danh mục. Khi chọn một biển đã hiển thị, có thể sửa mã, kéo ghim, đổi hướng từ 0 đến 359 độ hoặc để trống nếu chưa biết. **Gỡ biển** yêu cầu lý do. Có thể kéo bản đồ, dùng nút điều hướng hoặc tới một tọa độ cụ thể.
+Mở **Bản đồ biển báo**. Chọn **Thêm biển**, đặt ghim trên bản đồ và chọn mã trong danh mục. Khi chọn một biển đã hiển thị, có thể sửa mã, kéo ghim, đổi hướng từ 0 đến 359 độ hoặc để trống nếu chưa biết. **Gỡ biển** yêu cầu lý do. Có thể kéo bản đồ, cuộn chuột để thu phóng, dùng nút điều hướng hoặc tới một tọa độ cụ thể.
 
-Ở chế độ Signa, VisionMap tải biển theo khung nhìn từ `/api/v1/signs` và lấy `version` từ chi tiết quản trị. Các thao tác tạo, sửa và gỡ dùng `/api/v1/admin/signs`. Ứng dụng gửi mã, vị trí và `headingDeg` (hoặc `null`), kèm `version` khi sửa hoặc gỡ. Sau lỗi xung đột, bản đồ và chi tiết được tải lại.
+Ở chế độ Signa, VisionMap tải biển theo khung nhìn từ `/api/v1/signs` sau khi bản đồ dừng di chuyển và lấy `version` từ chi tiết quản trị. Các thao tác tạo, sửa và gỡ dùng `/api/v1/admin/signs`. Ứng dụng gửi mã, vị trí và `headingDeg` (hoặc `null`), kèm `version` khi sửa hoặc gỡ. Sau lỗi xung đột, bản đồ và chi tiết được tải lại.
 
 Bản demo lưu các thao tác tạo, sửa và gỡ cùng lịch sử mẫu trong bộ nhớ trình duyệt. Backend Signa chịu trách nhiệm ghi lịch sử thật trong cùng giao dịch. Các bản ghi được hiển thị ở mục **Lịch sử xử lý**.
 
@@ -142,15 +155,15 @@ npm run build
 npm test
 npm run test:ct
 npx playwright install chromium
-npm run test:e2e
+npm run test:e2e -- --workers=1
 ```
 
 Đặt `VITE_DATA_MODE=demo` để tạo bản demo độc lập. Vite và Dockerfile mặc định
 build bản kết nối Signa (`api`). Giá trị khác `api` và `demo` làm Vite báo lỗi.
 
 - `npm test` kiểm tra logic và hợp đồng gửi, nhận dữ liệu của API Signa.
-- `test:ct` chạy CT-W01 đến CT-W03 bằng Vitest, Testing Library và MSW.
-- `test:e2e` chạy E2E-W01 đến E2E-W03 bằng Playwright trên Chromium với API Signa giả lập.
+- `test:ct` chạy các bài kiểm thử component bằng Vitest, Testing Library và MSW.
+- `test:e2e` chạy các luồng kiểm thử bằng Playwright trên Chromium với API Signa giả lập.
 - Kết quả chạy với backend thật có trong [biên bản nghiệm thu](../docs/nghiem-thu/2026-12-01-web-p1-local.md).
 
 ## Cấu trúc mã nguồn

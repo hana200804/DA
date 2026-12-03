@@ -48,4 +48,4 @@ jobs:
       - name: Cài Chromium cho Playwright
         run: npx playwright install --with-deps chromium
       - name: Kiểm thử luồng trên trình duyệt
-        run: npm run test:e2e
+        run: npm run test:e2e -- --workers=1

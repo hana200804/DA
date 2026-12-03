@@ -2983,22 +2983,57 @@ tbody tr:hover {
   border-radius: 10px;
   background: #e6eee8;
 }
-.review-map svg {
-  display: block;
-  width: 100%;
-  height: auto;
+.review-map-canvas {
+  aspect-ratio: 2;
+  min-height: 170px;
 }
-.review-map-editable {
-  cursor: crosshair;
-  touch-action: none;
+.admin-map .review-map-canvas {
+  height: clamp(300px, 50vh, 480px);
+  aspect-ratio: auto;
 }
-.review-map a {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  padding: 2px 6px;
-  background: #fff;
+.review-map-pin {
+  z-index: 1;
+}
+.review-map-pin[role='img'] {
+  pointer-events: none;
+}
+.review-map-sign,
+.review-map-cluster,
+.review-map-density {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #326c5d;
+  color: white;
+  font-family: inherit;
   font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.review-map-sign {
+  width: 12px;
+  height: 12px;
+}
+.admin-map .review-map-sign {
+  width: 18px;
+  height: 18px;
+}
+.review-map-cluster {
+  width: 34px;
+  height: 34px;
+}
+.review-map-density {
+  color: #162c23;
+}
+button.review-map-sign,
+button.review-map-cluster {
+  cursor: pointer;
+}
+button.review-map-sign:focus-visible,
+button.review-map-cluster:focus-visible {
+  outline: 2px solid #0b392b;
 }
 .review-photo-actions,
 .review-decision .review-fields {
@@ -3025,15 +3060,11 @@ tbody tr:hover {
   flex-wrap: wrap;
   gap: 12px;
 }
-.map-controls,
 .map-goto form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 8px;
-}
-.map-controls .button {
-  padding-inline: 10px;
 }
 .map-goto summary {
   cursor: pointer;
@@ -3048,20 +3079,6 @@ tbody tr:hover {
 .map-content > .muted {
   margin: 8px 0;
 }
-.admin-map-pannable {
-  cursor: grab;
-  touch-action: none;
-}
-.admin-map-pannable:active {
-  cursor: grabbing;
-}
-.admin-map-marker {
-  cursor: pointer;
-}
-.admin-map-marker:focus-visible {
-  outline: 2px solid #0b392b;
-}
-
 .audit-toolbar {
   flex-wrap: wrap;
   align-items: end;

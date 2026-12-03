@@ -1,19 +1,10 @@
 import { useState } from 'react';
-import {
-  CalendarDays,
-  Check,
-  Clock3,
-  MapPinned,
-  Minus,
-  Plus,
-  X,
-} from 'lucide-react';
+import { CalendarDays, Check, Clock3, MapPinned, X } from 'lucide-react';
 import { reviewApi } from '../api';
 import { Empty, ErrorPanel, Loading, useLoad } from '../components';
 import { errorMessage } from '../domain';
-import { mapView } from '../mapGeometry';
-import type { MapCluster } from '../mapTypes';
-import { adminMapHeight, adminMapWidth, ReviewMap } from '../reviewMap';
+import type { MapBounds, MapCluster } from '../mapTypes';
+import { ReviewMap } from '../reviewMap';
 import {
   dailyChartRows,
   decisionRates,
@@ -315,71 +306,31 @@ function DailyChart({ rows }: { rows: DailySubmissions[] }) {
   );
 }
 
-function densityViewport(cells: MapCluster[]) {
+function densityBounds(cells: MapCluster[]): MapBounds {
   const first = cells[0].location;
-  const edges = cells.reduce(
-    ({ north, south, west, east }, { location }) => ({
-      north: Math.max(north, location.lat),
-      south: Math.min(south, location.lat),
-      west: Math.min(west, location.lng),
-      east: Math.max(east, location.lng),
-    }),
-    { north: first.lat, south: first.lat, west: first.lng, east: first.lng },
+  return cells.reduce<MapBounds>(
+    ([west, south, east, north], { location }) => [
+      Math.min(west, location.lng),
+      Math.min(south, location.lat),
+      Math.max(east, location.lng),
+      Math.max(north, location.lat),
+    ],
+    [first.lng, first.lat, first.lng, first.lat],
   );
-  const center = {
-    lat: (edges.north + edges.south) / 2,
-    lng: (edges.west + edges.east) / 2,
-  };
-  let zoom = 15;
-  for (; zoom > 2; zoom--) {
-    const {
-      bounds: [west, south, east, north],
-    } = mapView(center, zoom, adminMapWidth - 64, adminMapHeight - 64);
-    if (
-      edges.north <= north &&
-      edges.south >= south &&
-      edges.west >= west &&
-      edges.east <= east
-    )
-      break;
-  }
-  return { center, zoom };
 }
 
 function DensityMap({ cells }: { cells: MapCluster[] }) {
-  const [viewport, setViewport] = useState(() => densityViewport(cells));
+  const [bounds, setBounds] = useState(() => densityBounds(cells));
   const max = cells.reduce((peak, cell) => Math.max(peak, cell.count), 0);
   return (
     <div className="map-content">
       <div className="statistics-map-toolbar">
-        <div className="map-controls">
-          <button
-            className="button"
-            aria-label="Thu nhỏ mật độ"
-            disabled={viewport.zoom <= 2}
-            onClick={() =>
-              setViewport({ ...viewport, zoom: viewport.zoom - 1 })
-            }
-          >
-            <Minus size={16} />
-          </button>
-          <button
-            className="button"
-            aria-label="Phóng to mật độ"
-            disabled={viewport.zoom >= 19}
-            onClick={() =>
-              setViewport({ ...viewport, zoom: viewport.zoom + 1 })
-            }
-          >
-            <Plus size={16} />
-          </button>
-          <button
-            className="button"
-            onClick={() => setViewport(densityViewport(cells))}
-          >
-            Xem toàn vùng
-          </button>
-        </div>
+        <button
+          className="button"
+          onClick={() => setBounds(densityBounds(cells))}
+        >
+          Xem toàn vùng
+        </button>
         <div className="statistics-legend">
           <span>Mật độ thấp</span>
           <i aria-hidden="true" />
@@ -388,11 +339,9 @@ function DensityMap({ cells }: { cells: MapCluster[] }) {
       </div>
       <ReviewMap
         wider
-        nearby={[]}
         density={cells}
-        center={viewport.center}
-        zoom={viewport.zoom}
-        onPan={(center) => setViewport((current) => ({ ...current, center }))}
+        center={cells[0].location}
+        fitBounds={bounds}
       />
       <p className="muted">
         {formatCount(cells.length)} ô có biển · Ô nhiều nhất có{' '}
