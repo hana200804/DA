@@ -50,6 +50,7 @@ const routePermissions: Partial<Record<PageKey, string>> = {
 };
 
 export function canOpenSignaPage(account: IdentityAccess, page: PageKey) {
+  if (page === 'users') return false;
   const permission = routePermissions[page];
   return permission
     ? hasSignaPermission(account, permission)
