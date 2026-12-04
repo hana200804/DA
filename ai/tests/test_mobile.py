@@ -121,4 +121,5 @@ def test_labels_json_matches_all_46_classes(tmp_path):
             category=sign.category,
             name=sign.name,
             speed_kmh=sign.speed_kmh,
+            description=sign.description,
         )

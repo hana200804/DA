@@ -34,7 +34,12 @@ class DemoMigrationIT {
           var applied = context.getBean(Flyway.class).info().applied();
           assertThat(Arrays.stream(applied).map(MigrationInfo::getScript))
               .contains("R__demo_data.sql");
-          assertThat(demoSigns(context.getBean(JdbcTemplate.class))).isEqualTo(30);
+          JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);
+          assertThat(demoSigns(jdbc)).isEqualTo(30);
+          assertThat(
+                  jdbc.queryForObject(
+                      "SELECT description FROM sign_types WHERE code = 'P.102'", String.class))
+              .startsWith("Cấm xe cơ giới");
         });
 
     runner("migrate")

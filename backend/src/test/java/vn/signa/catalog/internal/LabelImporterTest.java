@@ -57,13 +57,17 @@ class LabelImporterTest {
     assertThat(first.categoriesCreated()).isEqualTo(5);
     assertThat(first.typesCreated()).isEqualTo(46);
     assertThat(repository.types).hasSize(46);
+    assertThat(repository.types.values())
+        .extracting(TypeRow::description)
+        .allMatch(description -> description != null && !description.isBlank());
     assertThat(repository.types.get("P.127_50"))
         .isEqualTo(
             new TypeRow(
                 "P.127_50",
                 "PROHIBITORY",
                 "Tốc độ tối đa cho phép 50 km/h",
-                null,
+                "Xe cơ giới được chạy tối đa 50 km/h trong phạm vi hiệu lực, trừ xe được quyền ưu"
+                    + " tiên. Người lái vẫn phải chọn tốc độ an toàn theo điều kiện thực tế.",
                 50,
                 null,
                 13,
@@ -124,7 +128,7 @@ class LabelImporterTest {
         categories:
           other: { name: Biển khác }
         classes:
-          - { id: 5, code: A.1, category: other, name: A mới }
+          - { id: 5, code: A.1, category: other, name: A mới, description: Mô tả mới }
           - { id: 6, code: A.2, category: other, name: B mới, speed_kmh: 30 }
         """);
 

@@ -3,6 +3,7 @@
 # v1: 42 mã QCVN 41:2024/BGTVT đủ 100 box train trong VN82 và 4 lớp gộp other_<nhóm>.
 # Mã không có hậu tố chữ (W.202, W.205, W.207, I.423) gộp các biến thể vì nhãn nguồn
 # không phân biệt. Ánh xạ từ VN82: sources/vn82-to-signa.csv.
+# Căn cứ cho description: sources/qcvn41-descriptions.md.
 version: 1
 categories:
   prohibitory: { name: Biển cấm }
@@ -15,187 +16,233 @@ classes:
     code: P.102
     category: prohibitory
     name: Cấm đi ngược chiều
+    description: "Cấm xe cơ giới và xe thô sơ đi vào theo chiều đặt biển, trừ xe được quyền ưu tiên. Người đi bộ vẫn được đi trên vỉa hè hoặc lề đường."
   - id: 1
     code: P.103a
     category: prohibitory
     name: Cấm xe ô tô
+    description: "Cấm xe cơ giới đi vào, kể cả xe máy ba bánh có thùng. Xe máy hai bánh, xe gắn máy và xe được quyền ưu tiên được miễn lệnh cấm này."
   - id: 2
     code: P.103c
     category: prohibitory
     name: Cấm xe ô tô rẽ trái
+    description: "Cấm xe cơ giới rẽ trái, kể cả xe máy ba bánh có thùng. Xe máy hai bánh, xe gắn máy và xe được quyền ưu tiên được miễn lệnh cấm này."
   - id: 3
     code: P.104
     category: prohibitory
     name: Cấm xe máy
+    description: "Cấm xe máy đi vào, trừ xe được quyền ưu tiên. Người dắt xe máy vẫn được qua."
   - id: 4
     code: P.105
     category: prohibitory
     name: Cấm xe ô tô và xe máy
+    description: "Cấm ô tô và các xe cơ giới khác, kể cả xe máy, đi qua đoạn đường có biển. Xe được quyền ưu tiên được miễn lệnh cấm này."
   - id: 5
     code: P.106a
     category: prohibitory
     name: Cấm xe ô tô tải
+    description: "Cấm ô tô tải, máy kéo và xe máy chuyên dùng đi vào đoạn đường có biển. Xe được quyền ưu tiên được miễn lệnh cấm này."
   - id: 6
     code: P.117
     category: prohibitory
     name: Hạn chế chiều cao
+    description: "Cấm xe vượt quá chiều cao ghi trên biển đi qua, kể cả xe được quyền ưu tiên. Tính chiều cao từ mặt đường hoặc mặt cầu đến điểm cao nhất của xe hoặc hàng trên xe."
   - id: 7
     code: P.123a
     category: prohibitory
     name: Cấm rẽ trái
+    description: "Cấm xe cơ giới và xe thô sơ rẽ trái tại nút giao, trừ xe được quyền ưu tiên. Lệnh cấm chỉ áp dụng cho việc rẽ trái."
   - id: 8
     code: P.123b
     category: prohibitory
     name: Cấm rẽ phải
+    description: "Cấm xe cơ giới và xe thô sơ rẽ phải tại nút giao, trừ xe được quyền ưu tiên. Lệnh cấm chỉ áp dụng cho việc rẽ phải."
   - id: 9
     code: P.124a
     category: prohibitory
     name: Cấm quay đầu xe
+    description: "Cấm xe cơ giới và xe thô sơ quay đầu theo kiểu chữ U theo chiều mũi tên, trừ xe được quyền ưu tiên. Xe vẫn có thể rẽ trái để vào đường khác nếu được phép."
   - id: 10
     code: P.124c
     category: prohibitory
     name: Cấm rẽ trái và quay đầu xe
+    description: "Cấm các loại xe rẽ trái và cấm quay đầu. Áp dụng tại nút giao, chỗ mở dải phân cách hoặc theo hướng chỉ trên biển phụ."
   - id: 11
     code: P.124d
     category: prohibitory
     name: Cấm rẽ phải và quay đầu xe
+    description: "Cấm các loại xe rẽ phải và cấm quay đầu. Áp dụng tại nút giao, chỗ mở dải phân cách hoặc theo hướng chỉ trên biển phụ."
   - id: 12
     code: P.127_40
     category: prohibitory
     name: Tốc độ tối đa cho phép 40 km/h
+    description: "Xe cơ giới được chạy tối đa 40 km/h trong phạm vi hiệu lực, trừ xe được quyền ưu tiên. Người lái vẫn phải chọn tốc độ an toàn theo điều kiện thực tế."
     speed_kmh: 40
   - id: 13
     code: P.127_50
     category: prohibitory
     name: Tốc độ tối đa cho phép 50 km/h
+    description: "Xe cơ giới được chạy tối đa 50 km/h trong phạm vi hiệu lực, trừ xe được quyền ưu tiên. Người lái vẫn phải chọn tốc độ an toàn theo điều kiện thực tế."
     speed_kmh: 50
   - id: 14
     code: P.127_60
     category: prohibitory
     name: Tốc độ tối đa cho phép 60 km/h
+    description: "Xe cơ giới được chạy tối đa 60 km/h trong phạm vi hiệu lực, trừ xe được quyền ưu tiên. Người lái vẫn phải chọn tốc độ an toàn theo điều kiện thực tế."
     speed_kmh: 60
   - id: 15
     code: P.127_80
     category: prohibitory
     name: Tốc độ tối đa cho phép 80 km/h
+    description: "Xe cơ giới được chạy tối đa 80 km/h trong phạm vi hiệu lực, trừ xe được quyền ưu tiên. Người lái vẫn phải chọn tốc độ an toàn theo điều kiện thực tế."
     speed_kmh: 80
   - id: 16
     code: P.130
     category: prohibitory
     name: Cấm dừng xe và đỗ xe
+    description: "Cấm xe cơ giới dừng và đỗ ở phía đường có biển, trừ xe được quyền ưu tiên. Lệnh cấm bắt đầu tại biển và kéo dài đến nút giao kế tiếp hoặc vị trí kết thúc theo báo hiệu. Biển phụ có thể quy định thời gian áp dụng."
   - id: 17
     code: P.131a
     category: prohibitory
     name: Cấm đỗ xe
+    description: "Cấm xe cơ giới đỗ ở phía đường có biển, trừ xe được quyền ưu tiên. Phạm vi kéo dài đến nút giao kế tiếp hoặc vị trí kết thúc theo báo hiệu. Biển phụ có thể quy định thời gian áp dụng."
   - id: 18
     code: P.135
     category: prohibitory
     name: Hết tất cả các lệnh cấm
+    description: "Báo nhiều lệnh cấm cùng kết thúc tại vị trí đặt biển. Các lệnh có thể kết thúc gồm hạn chế cự ly tối thiểu giữa hai xe và các lệnh cấm đã đặt trước đó thuộc dãy P.125 đến P.131."
   - id: 19
     code: P.137
     category: prohibitory
     name: Cấm rẽ trái, rẽ phải
+    description: "Cấm rẽ trái và cấm rẽ phải tại nút giao phía trước, trừ xe được quyền ưu tiên. Khi có biển phụ, áp dụng theo thời gian hoặc loại xe ghi trên đó."
   - id: 20
     code: other_prohibitory
     category: prohibitory
     name: Biển cấm khác
+    description: "Các biển cấm hoặc hạn chế khác chưa tách thành lớp riêng trong mô hình. Hiệu lực cụ thể tùy biển thực tế và biển phụ đi kèm."
   - id: 21
     code: R.302a
     category: mandatory
     name: Hướng phải đi vòng chướng ngại vật sang phải
+    description: "Bắt buộc xe cơ giới và xe thô sơ đi vòng về bên phải chướng ngại vật theo chiều mũi tên. Biển đặt trước chướng ngại vật."
   - id: 22
     code: R.303
     category: mandatory
     name: Nơi giao nhau chạy theo vòng xuyến
+    description: "Tại nút giao có đảo an toàn, xe chuyển hướng phải chạy vòng quanh đảo theo chiều mũi tên."
   - id: 23
     code: R.415a
     category: mandatory
     name: Biển gộp làn đường theo phương tiện
+    description: "Cho biết số làn và loại xe được phép lưu thông trên từng làn. Khi cần chuyển làn để ra vào hoặc dừng, đỗ bên đường, thực hiện theo vạch kẻ và tổ chức giao thông tại chỗ."
   - id: 24
     code: R.420
     category: mandatory
     name: Bắt đầu khu đông dân cư
+    description: "Báo bắt đầu phạm vi phải tuân theo quy định giao thông ở khu đông dân cư. Phạm vi kết thúc tại R.421, và tốc độ tối đa theo biển P.127 nếu có."
   - id: 25
     code: other_mandatory
     category: mandatory
     name: Biển hiệu lệnh khác
+    description: "Các biển hiệu lệnh khác chưa tách thành lớp riêng trong mô hình. Người tham gia giao thông làm theo hiệu lệnh của biển thực tế."
   - id: 26
     code: W.201a
     category: warning
     name: Chỗ ngoặt nguy hiểm vòng bên trái
+    description: "Báo trước một chỗ ngoặt nguy hiểm vòng sang trái."
   - id: 27
     code: W.201b
     category: warning
     name: Chỗ ngoặt nguy hiểm vòng bên phải
+    description: "Báo trước một chỗ ngoặt nguy hiểm vòng sang phải."
   - id: 28
     code: W.202
     category: warning
     name: Nhiều chỗ ngoặt nguy hiểm liên tiếp
+    description: "Báo trước các chỗ ngoặt ngược chiều nhau ở gần nhau, trong đó có ít nhất một chỗ ngoặt nguy hiểm. Hình trên biển cho biết hướng của chỗ ngoặt đầu tiên."
   - id: 29
     code: W.203a
     category: warning
     name: Đường bị thu hẹp cả hai bên
+    description: "Báo trước phần đường xe chạy đột ngột hẹp lại ở cả hai bên. Cần chú ý khi gặp xe ngược chiều và tuân theo biển phân quyền ưu tiên nếu có."
   - id: 30
     code: W.203c
     category: warning
     name: Đường bị thu hẹp về phía phải
+    description: "Báo trước phần đường xe chạy đột ngột hẹp lại về phía phải. Cần chú ý khi gặp xe ngược chiều và tuân theo biển phân quyền ưu tiên nếu có."
   - id: 31
     code: W.205
     category: warning
     name: Đường giao nhau
+    description: "Báo trước nút giao cùng mức giữa các tuyến đường cùng cấp. Các tuyến đường tại nút giao có cùng mức ưu tiên."
   - id: 32
     code: W.207
     category: warning
     name: Giao nhau với đường không ưu tiên
+    description: "Báo trước nút giao với đường nhánh không ưu tiên. Xe trên đường có biển được ưu tiên qua nút giao và phải nhường xe được quyền ưu tiên theo quy định."
   - id: 33
     code: W.208
     category: warning
     name: Giao nhau với đường ưu tiên
+    description: "Báo trước nút giao với đường ưu tiên. Xe trên đường có biển phải nhường xe đi trên đường ưu tiên, trừ xe được quyền ưu tiên theo quy định."
   - id: 34
     code: W.210
     category: warning
     name: Giao nhau với đường sắt có rào chắn
+    description: "Báo trước chỗ đường bộ giao với đường sắt có rào chắn kín hoặc nửa kín và có nhân viên đường sắt điều khiển giao thông."
   - id: 35
     code: W.220
     category: warning
     name: Dốc lên nguy hiểm
+    description: "Báo trước đoạn lên dốc nguy hiểm. Số trên biển chỉ độ dốc tính theo phần trăm và biển phụ S.501 cho biết chiều dài đoạn dốc."
   - id: 36
     code: W.224
     category: warning
     name: Đường người đi bộ cắt ngang
+    description: "Báo trước phần đường dành cho người đi bộ sang ngang. Người lái phải giảm tốc độ, nhường người đi bộ và chỉ đi tiếp khi an toàn cho họ."
   - id: 37
     code: W.225
     category: warning
     name: Trẻ em
+    description: "Báo trước đoạn đường thường có trẻ em qua đường hoặc tụ tập. Cần đi chậm và đề phòng trẻ em bất ngờ đi vào phần đường xe chạy."
   - id: 38
     code: W.239b
     category: warning
     name: Chiều cao tĩnh không thực tế
+    description: "Cảnh báo vị trí có chiều cao tĩnh không bị giới hạn. Trị số thể hiện khoảng cách thực tế từ điểm cao nhất của mặt đường đến điểm thấp nhất của chướng ngại vật phía trên."
   - id: 39
     code: W.245a
     category: warning
     name: Đi chậm
+    description: "Nhắc người lái giảm tốc độ trước đoạn đường cần đi chậm."
   - id: 40
     code: other_warning
     category: warning
     name: Biển cảnh báo khác
+    description: "Các biển nguy hiểm hoặc cảnh báo khác chưa tách thành lớp riêng trong mô hình. Nội dung cảnh báo tùy ký hiệu của biển thực tế."
   - id: 41
     code: I.407a
     category: other
     name: Đường một chiều
+    description: "Chỉ dẫn bắt đầu đoạn đường một chiều sau nút giao. Phương tiện đi theo chiều mũi tên và không quay đầu chạy ngược chiều, trừ xe được quyền ưu tiên."
   - id: 42
     code: I.409
     category: other
     name: Chỗ quay xe
+    description: "Chỉ dẫn chỗ được phép quay đầu xe. Biển phụ S.502, nếu có, cho biết khoảng cách đến chỗ quay đầu."
   - id: 43
     code: I.423
     category: other
     name: Vị trí người đi bộ sang ngang
+    description: "Chỉ dẫn vị trí dành cho người đi bộ sang ngang. Người lái phải đi chậm, quan sát và nhường đường cho người đi bộ."
   - id: 44
     code: I.434a
     category: other
     name: Bến xe buýt
+    description: "Chỉ dẫn nơi xe buýt dừng, đỗ để đón và trả khách. Biển phụ có thể ghi thông tin tuyến và lộ trình."
   - id: 45
     code: other_indication
     category: other
     name: Biển chỉ dẫn khác
+    description: "Các biển chỉ dẫn khác chưa tách thành lớp riêng trong mô hình. Thông tin chỉ dẫn tùy ký hiệu và nội dung của biển thực tế."

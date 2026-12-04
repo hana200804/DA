@@ -1,4 +1,5 @@
 import { readDemo, writeDemo } from './demo.ts';
+import catalogDefaults from './catalogDefaults.json' with { type: 'json' };
 import { appendAudit } from './demoAudit.ts';
 import {
   normalizeCategory,
@@ -53,20 +54,6 @@ const categoryCodes: Record<string, string> = {
   I: 'OTHER',
   S: 'AUXILIARY',
 };
-// Sample codes from the current model label map, for the demo catalog only.
-const sampleModelCodes = new Set([
-  'P.102',
-  'P.106a',
-  'P.123a',
-  'P.124a',
-  'P.130',
-  'W.207',
-  'W.224',
-  'I.434a',
-  'R.303',
-  'W.201a',
-]);
-
 export function readCatalogCategories(db: DemoDB) {
   return (
     db.catalogCategories ?? categories.map((category) => ({ ...category }))
@@ -74,32 +61,42 @@ export function readCatalogCategories(db: DemoDB) {
 }
 
 export function readCatalogTypes(db = readDemo()): CatalogSignType[] {
-  if (db.catalogTypes) return db.catalogTypes;
-  const samples = db.signs.map((row) => ({
-    code: row.code,
-    name: row.name,
-    description: row.description,
-    categoryCode: categoryCodes[row.typeId] ?? 'OTHER',
-    speedKmh: row.code === 'P.127' ? 50 : null,
-    recognizable: sampleModelCodes.has(row.code),
-    active: true,
-    iconUrl: row.photoUrl,
-    updatedAt: row.updatedAt ?? row.createdAt,
-  }));
-  for (const speed of [50, 60]) {
-    samples.push({
-      code: 'P.127_' + speed,
-      name: 'Tốc độ tối đa cho phép ' + speed + ' km/h',
-      description: 'Giới hạn tốc độ tối đa cho phép.',
-      categoryCode: 'PROHIBITORY',
-      speedKmh: speed,
-      recognizable: true,
+  const samples = new Map<string, CatalogSignType>(
+    db.signs.map((row) => [
+      row.code,
+      {
+        code: row.code,
+        name: row.name,
+        description: row.description,
+        categoryCode: categoryCodes[row.typeId] ?? 'OTHER',
+        speedKmh: row.code === 'P.127' ? 50 : null,
+        recognizable: false,
+        active: true,
+        iconUrl: row.photoUrl,
+        updatedAt: row.updatedAt ?? row.createdAt,
+      },
+    ]),
+  );
+  for (const type of catalogDefaults.types.items) {
+    samples.set(type.code, {
       active: true,
       iconUrl: '',
-      updatedAt: samples[0]?.updatedAt,
+      ...samples.get(type.code),
+      ...type,
+      speedKmh: type.speedKmh ?? null,
     });
   }
-  return samples;
+  for (const saved of db.catalogTypes ?? []) {
+    const seed = samples.get(saved.code);
+    samples.set(saved.code, {
+      ...saved,
+      description: saved.description?.trim()
+        ? saved.description
+        : (seed?.description ?? ''),
+      recognizable: seed?.recognizable ?? saved.recognizable,
+    });
+  }
+  return [...samples.values()];
 }
 
 function duplicate() {

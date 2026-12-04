@@ -52,8 +52,16 @@ class RoomSignCatalogStore(
     private val source: String,
     bundled: SignCatalogSnapshot
 ) : SignCatalogStore {
+    private val bundledDescriptions = bundled.types.items.associate { it.code to it.description }
+
     override val snapshots = dao.observe(source).map { entity ->
-        entity?.let { json.decodeFromString<SignCatalogSnapshot>(it.payload) } ?: bundled
+        if (entity == null) return@map bundled
+        val cached = json.decodeFromString<SignCatalogSnapshot>(entity.payload)
+        val items = cached.types.items.map { type ->
+            if (!type.description.isNullOrBlank()) type
+            else type.copy(description = bundledDescriptions[type.code])
+        }
+        cached.copy(types = cached.types.copy(items = items))
     }.flowOn(Dispatchers.Default)
 
     override suspend fun save(snapshot: SignCatalogSnapshot) = withContext(Dispatchers.Default) {

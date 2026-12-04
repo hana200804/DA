@@ -14,16 +14,17 @@ import kotlinx.coroutines.sync.withLock
 
 private const val PROHIBITORY = "PROHIBITORY"
 
-class FakeSignCatalogRepository : SignCatalogRepository {
-    private val sample = SignCatalogSnapshot(
+class FakeSignCatalogRepository(
+    private val bundled: SignCatalogSnapshot = SignCatalogSnapshot(
         listOf(SignCategoryDto(PROHIBITORY, "Biển cấm", sortOrder = 1)),
         SignTypesDto(1, FakeData.signs.map {
             SignTypeDto(it.code, PROHIBITORY, it.name, it.meaning, it.speedLimitKmh, recognizable = true)
         })
     )
-    override val snapshots = flowOf(sample)
+) : SignCatalogRepository {
+    override val snapshots = flowOf(bundled)
     override suspend fun refresh() = Unit
-    override suspend fun type(code: String) = sample.types.items.firstOrNull { it.code == code }
+    override suspend fun type(code: String) = bundled.types.items.firstOrNull { it.code == code }
 }
 
 class FakeSignMapRepository(private val currentUser: () -> String? = { "sample-user" }) : SignMapRepository {

@@ -26,5 +26,11 @@ public record LabelMap(Integer version, List<Category> categories, List<LabelCla
 
   /** Một lớp của mô hình, ứng với một loại biển. */
   public record LabelClass(
-      Integer id, String code, String categoryKey, String name, Integer speedKmh, int line) {}
+      Integer id,
+      String code,
+      String categoryKey,
+      String name,
+      String description,
+      Integer speedKmh,
+      int line) {}
 }

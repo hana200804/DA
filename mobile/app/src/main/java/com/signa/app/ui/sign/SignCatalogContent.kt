@@ -32,10 +32,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.key
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.signa.app.R
 import com.signa.app.data.remote.backend.dto.SignTypeDto
+import com.signa.app.ui.components.BundledSignIcon
 import com.signa.app.ui.components.SignaWordmark
 import com.signa.app.ui.components.SignaPage
 import com.signa.app.ui.components.SpeedLimitBadge
@@ -142,7 +144,7 @@ internal fun SignTypeDescription(type: SignTypeDto, category: String?) {
 }
 
 @Composable
-private fun SignTypeIllustration(type: SignTypeDto, size: Dp) {
+internal fun SignTypeIllustration(type: SignTypeDto, size: Dp) {
     val fallback: @Composable () -> Unit = {
         if (type.speedKmh != null) {
             SpeedLimitBadge(type.speedKmh, Modifier.size(size))
@@ -156,7 +158,10 @@ private fun SignTypeIllustration(type: SignTypeDto, size: Dp) {
             }
         }
     }
-    if (type.iconUrl.isNullOrBlank()) fallback()
-    else SignRemoteImage(type.iconUrl, stringResource(R.string.sign_catalog_illustration),
-        Modifier.size(size), fallback)
+    val description = stringResource(R.string.sign_catalog_illustration)
+    val asset: @Composable () -> Unit = {
+        key(type.code) { BundledSignIcon(type.code, description, Modifier.size(size), fallback) }
+    }
+    if (type.iconUrl.isNullOrBlank()) asset()
+    else SignRemoteImage(type.iconUrl, description, Modifier.size(size), showFallbackWhileLoading = true, fallback = asset)
 }

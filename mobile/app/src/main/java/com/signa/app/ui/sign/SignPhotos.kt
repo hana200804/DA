@@ -24,7 +24,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun SignRemoteImage(url: String, description: String, modifier: Modifier, fallback: @Composable () -> Unit) {
+internal fun SignRemoteImage(
+    url: String,
+    description: String,
+    modifier: Modifier,
+    showFallbackWhileLoading: Boolean = false,
+    fallback: @Composable () -> Unit
+) {
     val result by produceState<Result<Bitmap?>?>(null, url) {
         value = null
         value = signDataCall { withContext(Dispatchers.IO) { downloadImage(url) } }
@@ -33,7 +39,7 @@ internal fun SignRemoteImage(url: String, description: String, modifier: Modifie
         val bitmap = result?.getOrNull()
         when {
             bitmap != null -> Image(bitmap.asImageBitmap(), description, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
-            result == null -> CircularProgressIndicator()
+            result == null && !showFallbackWhileLoading -> CircularProgressIndicator()
             else -> fallback()
         }
     }
