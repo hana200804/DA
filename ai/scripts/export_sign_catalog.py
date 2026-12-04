@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from shutil import copyfile
 
-from signa_ai.labels import load_label_map
+from signa_ai.labels import load_label_map, write_labels_json
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -70,6 +70,7 @@ def main() -> None:
     }
     assets = ROOT / "mobile/app/src/main/assets"
     write_catalog(assets / f"sign-catalog-v{labels.version}.json", catalog)
+    write_labels_json(assets / "models/labels.json", labels)
     write_catalog(ROOT / "web-admin/src/catalogDefaults.json", catalog)
 
     source = ROOT / "ai/data/sign-icons/128"

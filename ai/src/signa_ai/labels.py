@@ -6,8 +6,9 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -127,3 +128,13 @@ def parse_label_map(raw: Any) -> LabelMap:
 def load_label_map(path: str | Path = DEFAULT_PATH) -> LabelMap:
     with Path(path).open(encoding="utf-8") as handle:
         return parse_label_map(yaml.safe_load(handle))
+
+
+def write_labels_json(output: Path, labels: LabelMap) -> None:
+    """Sinh bản đồ nhãn theo ID lớp của mô hình Android."""
+    value = {
+        "version": labels.version,
+        "categories": {key: {"name": name} for key, name in labels.categories.items()},
+        "classes": [asdict(labels.by_id(class_id)) for class_id in labels.names],
+    }
+    output.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
