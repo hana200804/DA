@@ -42,7 +42,7 @@ export function Contributors({ notify }: { notify: (m: string) => void }) {
     <>
       <div className="page-heading">
         <div>
-          <div className="eyebrow">CỘNG ĐỒNG VISIONMAP</div>
+          <div className="eyebrow">CỘNG ĐỒNG SIGNA</div>
           <h1>
             Người đóng góp<span className="heading-dot">.</span>
           </h1>

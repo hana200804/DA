@@ -295,7 +295,7 @@ export function Overview({
                     </p>
                   </div>
                   <span className="legend">
-                    <i /> {isDemo ? 'Biển báo' : 'VisionMap'}
+                    <i /> {isDemo ? 'Biển báo' : 'Signa'}
                   </span>
                 </div>
                 {isDemo ? (
