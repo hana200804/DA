@@ -32,7 +32,7 @@ import {
   type ReviewSign,
   type ReviewSuggestion,
 } from '../reviewTypes';
-import { ReviewMap } from '../reviewMap';
+import { ReviewMap } from '../lazyReviewMap';
 import { reviewApi, isDemo } from '../api';
 
 const labels = {

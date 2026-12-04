@@ -141,7 +141,11 @@ export function Overview({
                   note: 'Thành viên đã đăng biển báo',
                 },
               ]
-                .filter(({ to }) => to !== 'reports' || canResolveReports)
+                .filter(
+                  ({ to }) =>
+                    (to !== 'reports' || canResolveReports) &&
+                    (to !== 'users' || isDemo),
+                )
                 .map((s) => (
                   <button
                     className={`stat-card ${s.color}`}

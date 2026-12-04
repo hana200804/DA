@@ -20,7 +20,7 @@ import {
 } from '../components';
 import { dateLabel, errorMessage, SessionExpiredError } from '../domain';
 import { ReviewApiError } from '../reviewApi';
-import { ReviewMap } from '../reviewMap';
+import { ReviewMap } from '../lazyReviewMap';
 import {
   reportReasonLabels,
   type ReportDecision,

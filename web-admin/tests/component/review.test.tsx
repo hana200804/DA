@@ -11,6 +11,7 @@ import { ReviewMap } from '../../src/reviewMap';
 const mapEvents = vi.hoisted(() => new Map<string, () => void>());
 
 vi.mock('maplibre-gl', () => ({
+  setWorkerUrl: vi.fn(),
   Map: class {
     constructor(readonly options: { container: HTMLElement }) {}
     addControl() {}

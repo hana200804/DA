@@ -15,7 +15,9 @@ node scripts/preview-demo.mjs
 
 Mở <http://127.0.0.1:5173>. Nhấn Ctrl+C trong terminal để dừng. Script này chỉ phục vụ bản demo đã build; để sửa mã hoặc kết nối backend, dùng quy trình bên dưới.
 
-Cần Node.js **22.18 trở lên** và npm. Sao chép `.env.example` thành `.env` trong thư mục này để chọn `VITE_DATA_MODE=demo`. Mở terminal và chạy:
+Cần Node.js **22.18 trở lên** và npm. Để chạy riêng chế độ demo, sao chép
+`.env.example` thành `.env` rồi đổi `VITE_DATA_MODE=api` thành `VITE_DATA_MODE=demo`.
+Mở terminal và chạy:
 
 ```powershell
 npm ci
@@ -110,7 +112,9 @@ Mở **So sánh mô hình**, chọn một ảnh JPEG, PNG hoặc WebP tối đa 
 
 Chế độ Signa yêu cầu `recognition:compare` và gửi một yêu cầu multipart có trường `image` đến `POST /api/v1/admin/recognition/compare`. Phản hồi có kích thước ảnh và mảng `results` để vẽ khung trên cùng ảnh. Bảng đánh giá đọc các mục `modelCard.val` và `modelCard.test` từ `GET /api/v1/recognition/models`, đồng thời hỗ trợ `modelCard.evaluations` của bản cũ.
 
-Khi thiếu kết quả đánh giá YOLOv8 từ máy chủ, bảng dùng số tham khảo từ [thẻ lượt YOLOv8n tham khảo](../ai/experiments/yolov8n-640-v1.1-temp-s0/meta.json) và ghi rõ tập validation. Các mô hình thiếu kết quả được đánh dấu tương ứng.
+Trong chế độ Signa, bảng chỉ hiển thị chỉ số từ thẻ mô hình do máy chủ trả về.
+Mô hình thiếu số liệu hiện **Chưa có kết quả đánh giá**. Chế độ demo có thể
+hiển thị số liệu tham khảo kèm nhãn tương ứng.
 
 ## Thống kê (FR-38)
 

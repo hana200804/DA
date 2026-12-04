@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Images, ScanLine } from 'lucide-react';
 import { comparisonApi, isDemo } from '../api';
 import { Empty, ErrorPanel, Loading, useLoad } from '../components';
-import { referenceEvaluation } from '../compareDemo';
 import {
   boxPercent,
   modelLabels,
@@ -27,11 +26,6 @@ export function ModelComparison({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const evaluation = useLoad(() => comparisonApi.modelEvaluations(), []);
-
-  const evaluationRows = evaluation.data ?? [];
-  const rows = evaluationRows.some((row) => row.model === 'yolov8')
-    ? evaluationRows
-    : [...evaluationRows, referenceEvaluation];
 
   useEffect(() => {
     if (!file) return;
@@ -167,7 +161,7 @@ export function ModelComparison({ token }: { token: string }) {
         {evaluation.error && (
           <ErrorPanel message={evaluation.error} retry={evaluation.refresh} />
         )}
-        <EvaluationTable rows={rows} />
+        <EvaluationTable rows={evaluation.data ?? []} />
       </section>
     </>
   );

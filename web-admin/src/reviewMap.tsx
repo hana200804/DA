@@ -3,9 +3,11 @@ import {
   Map as LibreMap,
   Marker,
   NavigationControl,
+  setWorkerUrl,
   type StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { MapBounds, MapCluster } from './mapTypes';
 import type { Location, NearbySign } from './reviewTypes';
 
@@ -30,7 +32,9 @@ const rasterStyle: StyleSpecification = {
 
 export type MapViewport = { bounds: MapBounds; center: Location; zoom: number };
 
-type MapProps = {
+setWorkerUrl(workerUrl);
+
+export type MapProps = {
   center: Location;
   location?: Location;
   nearby?: NearbySign[];
