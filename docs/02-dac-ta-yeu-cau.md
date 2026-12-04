@@ -38,7 +38,7 @@ Hệ thống cần **nhận diện biển báo từ hình ảnh** bằng học s
 | Không làm | Lý do |
 | --- | --- |
 | Ứng dụng iOS | Tập trung một nền tảng để làm đủ sâu phần nhận diện trên máy |
-| Dẫn đường, tìm tuyến | Không thuộc đề tài; chỉ là tích hợp dịch vụ bên ngoài |
+| Dẫn đường, tìm tuyến | Phần mở rộng ngoài đề tài, tích hợp dịch vụ bên ngoài |
 | Đọc chữ trên biển phụ (khung giờ, loại xe) | Bài toán OCR riêng; biển phụ chỉ được phát hiện vùng |
 | Huấn luyện lại tự động, cập nhật mô hình qua mạng | Cần vận hành lâu dài mới có giá trị; mô hình đóng gói cùng ứng dụng |
 | Vạch kẻ đường, đèn tín hiệu, bảng chỉ dẫn lớn | Bài toán khác (phân đoạn, trạng thái đèn, đọc chữ) |
@@ -267,6 +267,9 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 ### FR-14 · Tìm địa điểm
 
 - [ ] Nhập từ khoá, chọn kết quả thì bản đồ di chuyển tới đó
+
+Android gọi trực tiếp VietMap Search để lấy gợi ý và tọa độ. Dẫn đường sau khi chọn địa điểm thuộc phần mở rộng ngoài đề tài.
+Endpoint trong [hợp đồng API](07-api.md#tìm-địa-điểm) là khung tích hợp của backend.
 
 ### FR-15 · Tải trước vùng
 

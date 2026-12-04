@@ -1,6 +1,6 @@
 # Đánh giá YOLOv8n 640 FP16 v1.1-syn trên Kaggle
 
-Job val so sánh checkpoint v1.1-syn với bản TFLite đang đóng gói trên Android. Cả hai dùng cùng 1.599 ảnh val v1.1, 2 luồng CPU, 5 lần khởi động và cùng bộ chấm. Thời gian tính trung bình của `invoke()` theo ảnh. [Runner Kaggle](../../scripts/kaggle_tflite_yolov8n_syn.py), [Hồ sơ đối chứng](../yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md)
+Job val so sánh checkpoint v1.1-syn với bản TFLite v1.1 đóng gói trên Android tại thời điểm đo. Cả hai dùng cùng 1.599 ảnh val v1.1, 2 luồng CPU, 5 lần khởi động và cùng bộ chấm. Thời gian tính trung bình của `invoke()` theo ảnh. [Runner Kaggle](../../scripts/kaggle_tflite_yolov8n_syn.py), [Hồ sơ đối chứng](../yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md)
 
 ## Cấu hình
 
@@ -33,4 +33,4 @@ Theo NFR-05 cho điện thoại, mAP@0.5 vượt mốc 80% **1,98 điểm phần
 
 ## Bàn giao cho thành viên 3
 
-Dùng tệp `640-fp16/model.tflite` từ output val private v1 ở trên. Đối chiếu SHA-256 trước khi đo. Ngưỡng vận hành đã khóa là `0.05004703998565674`. Cần đo chuỗi nhận diện trên Android tham chiếu để xác nhận NFR-01 (≥ 15 FPS) trước khi chốt triển khai. NFR-06 còn chờ video thực địa có tracker.
+Dùng tệp `640-fp16/model.tflite` từ output val private v1 ở trên. Đối chiếu SHA-256 trước khi đo. Ngưỡng vận hành đã khóa là `0.05004703998565674`. Bản v1.1-syn hiện được đóng gói trong APK. Đo chuỗi nhận diện trên Android tham chiếu sau khi chốt Q7 để xác nhận NFR-01 (≥ 15 FPS). NFR-06 còn chờ video thực địa có tracker.
