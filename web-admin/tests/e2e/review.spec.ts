@@ -168,7 +168,7 @@ async function signIn(
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 }
 
-test('FR-37 chế độ Signa chỉ hiển thị điểm đánh giá do API trả về', async ({
+test('FR-37 hiển thị thẻ do API trả về và nêu cấu hình so sánh 640 px', async ({
   page,
 }) => {
   const moderator = await serveSignaFixture(page, 'MODERATOR');
@@ -186,11 +186,21 @@ test('FR-37 chế độ Signa chỉ hiển thị điểm đánh giá do API tr�
     }),
   );
   await signIn(page, '/#compare', moderator);
+  await expect(page).toHaveTitle('Signa · So sánh mô hình');
+  await expect(
+    page.getByRole('link', { name: 'Signa — Tổng quan' }),
+  ).toBeVisible();
   await expect(page.getByText('88.00%', { exact: true })).toBeVisible();
   await expect(
     page.getByRole('row').filter({ hasText: 'YOLOv8' }),
   ).toContainText('Chưa có kết quả đánh giá.');
   await expect(page.getByText('Chỉ số tham khảo')).toHaveCount(0);
+  await expect(page.getByText(/cấu hình so sánh công bằng/i)).toContainText(
+    /640 px.*v1\.1.*pycocotools.*82,19% với YOLOv5s, 81,11% với YOLOv8s/,
+  );
+  await expect(
+    page.getByText(/YOLOv8s 960-syn là lượt cải tiến riêng/),
+  ).toContainText(/nằm ngoài phép so sánh 640 px/);
 });
 
 test('E2E-W01 kiểm duyệt viên duyệt biển và thấy lịch sử phê duyệt', async ({

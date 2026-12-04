@@ -155,7 +155,18 @@ export function ModelComparison({ token }: { token: string }) {
         <div className="panel-title">
           <div>
             <h2>Chỉ số đánh giá mô hình</h2>
-            <p>Chỉ số theo tập dữ liệu và phiên bản mô hình.</p>
+            <p>
+              Cấu hình so sánh công bằng dùng ảnh đầu vào 640 px, dữ liệu v1.1
+              và cùng bộ chấm <code>pycocotools</code>. Trên tập test, mAP@0.5
+              đạt 82,19% với YOLOv5s, 81,11% với YOLOv8s và 73,65% với DETR-R50.
+            </p>
+            <p>
+              YOLOv8s 960-syn là lượt cải tiến riêng ở 960 px với dữ liệu huấn
+              luyện v1.1-syn, nằm ngoài phép so sánh 640 px.{' '}
+              <a href="https://github.com/hana200804/DA/blob/main/ai/experiments/test-v1.1.md">
+                Hồ sơ chấm test
+              </a>
+            </p>
           </div>
         </div>
         {evaluation.error && (

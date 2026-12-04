@@ -93,7 +93,7 @@ function signaAdmin(session: SignaSession, user: SignaIdentity): Admin {
     throw new ReviewApiError(
       403,
       'FORBIDDEN',
-      'Chỉ tài khoản kiểm duyệt viên hoặc quản trị viên có quyền kiểm duyệt mới được vào VisionMap.',
+      'Chỉ tài khoản kiểm duyệt viên hoặc quản trị viên có quyền kiểm duyệt mới được vào Signa.',
     );
   if (
     typeof user.id !== 'string' ||

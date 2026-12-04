@@ -1,6 +1,6 @@
-# VisionMap — Web quản trị biển báo
+# Signa — Web quản trị biển báo
 
-VisionMap là web quản trị của Signa, viết bằng React, TypeScript và Vite.
+Web quản trị Signa được viết bằng React, TypeScript và Vite.
 Web hỗ trợ chế độ demo dùng dữ liệu mẫu và chế độ API kết nối gateway Signa.
 Xem [đặc tả FR-30 đến FR-38](../docs/02-dac-ta-yeu-cau.md#8-tiêu-chí-chấp-nhận)
 và [hợp đồng API](../docs/07-api.md).
@@ -49,7 +49,7 @@ tới gateway, giữ cùng origin với web. Khi gateway lỗi, web hiển thị
 
 ## Bản đồ nền
 
-VisionMap dùng MapLibre GL JS với ô ảnh OpenStreetMap và dòng ghi công mặc định.
+Signa dùng MapLibre GL JS với ô ảnh OpenStreetMap và dòng ghi công mặc định.
 Có thể chọn nguồn khác trong `.env` của web:
 
 - `VITE_REVIEW_TILE_URL` nhận mẫu URL raster XYZ với `{z}/{x}/{y}`. Có thể dùng
@@ -82,7 +82,7 @@ trong một yêu cầu để Signa cập nhật biển và báo cáo cùng giao 
 
 Mở **Bản đồ biển báo**. Chọn **Thêm biển**, đặt ghim trên bản đồ và chọn mã trong danh mục. Khi chọn một biển đã hiển thị, có thể sửa mã, kéo ghim, đổi hướng từ 0 đến 359 độ hoặc để trống nếu chưa biết. **Gỡ biển** yêu cầu lý do. Có thể kéo bản đồ, cuộn chuột để thu phóng, dùng nút điều hướng hoặc tới một tọa độ cụ thể.
 
-Ở chế độ Signa, VisionMap tải biển theo khung nhìn từ `/api/v1/signs` sau khi bản đồ dừng di chuyển và lấy `version` từ chi tiết quản trị. Các thao tác tạo, sửa và gỡ dùng `/api/v1/admin/signs`. Ứng dụng gửi mã, vị trí và `headingDeg` (hoặc `null`), kèm `version` khi sửa hoặc gỡ. Sau lỗi xung đột, bản đồ và chi tiết được tải lại.
+Ở chế độ Signa, Signa tải biển theo khung nhìn từ `/api/v1/signs` sau khi bản đồ dừng di chuyển và lấy `version` từ chi tiết quản trị. Các thao tác tạo, sửa và gỡ dùng `/api/v1/admin/signs`. Ứng dụng gửi mã, vị trí và `headingDeg` (hoặc `null`), kèm `version` khi sửa hoặc gỡ. Sau lỗi xung đột, bản đồ và chi tiết được tải lại.
 
 Bản demo lưu các thao tác tạo, sửa và gỡ cùng lịch sử mẫu trong bộ nhớ trình duyệt. Backend Signa chịu trách nhiệm ghi lịch sử thật trong cùng giao dịch. Các bản ghi được hiển thị ở mục **Lịch sử xử lý**.
 
@@ -102,7 +102,7 @@ Chế độ Signa tải nhóm biển từ `/api/v1/sign-categories`. Tài khoả
 
 ## Quản lý người dùng (FR-36)
 
-Mở **Quản lý người dùng** để tìm theo email và lọc theo vai trò hoặc trạng thái. Mở chi tiết tài khoản rồi xác nhận đổi vai trò, khóa hoặc mở khóa. VisionMap dùng ID trả từ đăng nhập để nhận biết tài khoản của chính quản trị viên. Phiên cũ thiếu ID sẽ đối chiếu email. Tài khoản đang đăng nhập không có nút tự hạ vai trò hoặc tự khóa.
+Mở **Quản lý người dùng** để tìm theo email và lọc theo vai trò hoặc trạng thái. Mở chi tiết tài khoản rồi xác nhận đổi vai trò, khóa hoặc mở khóa. Signa dùng ID trả từ đăng nhập để nhận biết tài khoản của chính quản trị viên. Phiên cũ thiếu ID sẽ đối chiếu email. Tài khoản đang đăng nhập không có nút tự hạ vai trò hoặc tự khóa.
 
 Chế độ Signa yêu cầu quyền `user:manage` và dùng `GET /api/v1/admin/users?q=&role=&status=` cùng `PATCH /api/v1/admin/users/{id}`. Mỗi thao tác chỉ gửi trường `role` hoặc `status` cần đổi. Backend chịu trách nhiệm kiểm tra quyền, ngăn tự khóa/tự hạ vai trò và thu hồi mọi phiên của tài khoản bị khóa. Demo mô phỏng trạng thái và ghi lịch sử xử lý, không có phiên thật của các tài khoản mẫu.
 
@@ -129,9 +129,9 @@ Demo dùng dữ liệu mẫu và cùng cách hiển thị số liệu.
 
 ## Đăng nhập và phân quyền (FR-30)
 
-Chế độ Signa đăng nhập bằng email với `client: WEB`. Chỉ `MODERATOR` và `ADMIN` có quyền `review:decide` mới vào được web. VisionMap lọc menu, kiểm tra đường dẫn trực tiếp theo quyền và chỉ cho `ADMIN` có quyền tương ứng ghi danh mục hoặc quản lý người dùng. Kiểm duyệt viên vẫn có thể tra cứu danh mục công khai.
+Chế độ Signa đăng nhập bằng email với `client: WEB`. Chỉ `MODERATOR` và `ADMIN` có quyền `review:decide` mới vào được web. Signa lọc menu, kiểm tra đường dẫn trực tiếp theo quyền và chỉ cho `ADMIN` có quyền tương ứng ghi danh mục hoặc quản lý người dùng. Kiểm duyệt viên vẫn có thể tra cứu danh mục công khai.
 
-VisionMap lưu token, email và hạn phiên trong `sessionStorage`. Khi tải lại, web lấy lại danh tính và quyền từ `GET /api/v1/me` trước khi mở màn hình. Lỗi `401` từ yêu cầu có phiên đưa người dùng về đăng nhập. Lỗi `403` tại chức năng được hiển thị mà phiên vẫn giữ. Backend Signa thực thi quyền ở từng API và xử lý thu hồi phiên qua `POST /api/v1/auth/logout`.
+Signa lưu token, email và hạn phiên trong `sessionStorage`. Khi tải lại, web lấy lại danh tính và quyền từ `GET /api/v1/me` trước khi mở màn hình. Lỗi `401` từ yêu cầu có phiên đưa người dùng về đăng nhập. Lỗi `403` tại chức năng được hiển thị mà phiên vẫn giữ. Backend Signa thực thi quyền ở từng API và xử lý thu hồi phiên qua `POST /api/v1/auth/logout`.
 
 **Tổng quan** hiển thị số loại biển và tóm tắt hàng đợi duyệt, báo cáo theo quyền.
 **Người đóng góp** dùng dữ liệu demo. Tài khoản Signa có quyền `user:manage`
@@ -139,11 +139,11 @@ quản trị tài khoản trong **Quản lý người dùng**.
 
 ## Chạy Docker với Signa
 
-Dockerfile mặc định build VisionMap ở chế độ API Signa. Nginx phục vụ giao diện ở cổng 3000 và chuyển nguyên đường dẫn, query và yêu cầu của trình duyệt từ `/api/v1` và `/icons/` đến gateway Signa cùng origin.
+Dockerfile mặc định build Signa ở chế độ API Signa. Nginx phục vụ giao diện ở cổng 3000 và chuyển nguyên đường dẫn, query và yêu cầu của trình duyệt từ `/api/v1` và `/icons/` đến gateway Signa cùng origin.
 
 ```powershell
-docker build -t visionmap-admin:signa .
-docker run --rm --network signa_default -p 127.0.0.1:3000:3000 -e SIGNA_TARGET=http://nginx:80 visionmap-admin:signa
+docker build -t signa-admin:local .
+docker run --rm --network signa_default -p 127.0.0.1:3000:3000 -e SIGNA_TARGET=http://nginx:80 signa-admin:local
 ```
 
 Thay `signa_default` bằng mạng Compose của nhóm. `SIGNA_TARGET` mặc định là `http://nginx:80`. Giá trị này là địa chỉ gateway Signa mà container truy cập được, chỉ gồm giao thức, host và cổng. Gateway phải phục vụ cả API và ảnh MinIO theo thiết kế. Nếu gateway chạy trên máy Windows ở cổng 8080, có thể dùng `http://host.docker.internal:8080` trên mạng Docker do người dùng tạo.
