@@ -27,6 +27,6 @@ flowchart LR
     Q -->|Có mạng theo cài đặt| B[POST /submissions]
 ```
 
-`vision` giữ pipeline ngoài luồng UI. Quy tắc gắn GPS và hướng với khung giữ ảnh cắt (fix ≤ 15 m, cũ tối đa 2 giây, hướng khi ≥ 5 km/h) nằm ở `geo/ObservationLocator.kt`; ViewModel chỉ đưa `CaptureSource` (phiên + vị trí mới nhất), analyzer trả `SignSighting` cho ViewModel. Adapter Compose chiếu tọa độ phân tích sang PreviewView. `LocationRepositoryImpl` cung cấp vị trí và ViewModel gọi `SubmitDetectionUseCase` để đưa biển vào hàng đợi đề xuất. Mô hình camera đọc danh mục nhúng cùng mô hình, nên thiết bị mất mạng vẫn dùng được nhận diện.
+`vision` giữ pipeline ngoài luồng UI. Quy tắc gắn GPS và hướng với khung giữ ảnh cắt (fix ≤ 15 m, cũ tối đa 2 giây, hướng khi ≥ 5 km/h) nằm ở `geo/ObservationLocator.kt`; ViewModel chỉ đưa `CaptureSource` (phiên + vị trí mới nhất), analyzer trả `SignSighting` cho ViewModel. Adapter Compose chiếu tọa độ phân tích sang PreviewView. `LocationRepositoryImpl` cung cấp vị trí và ViewModel gọi `SubmissionRepository.enqueueSighting` để đưa biển vào hàng đợi đề xuất. Mô hình camera đọc danh mục nhúng cùng mô hình, nên thiết bị mất mạng vẫn dùng được nhận diện.
 
 Xem [cách chạy và đối chiếu](../../../../../../../../CAMERA_SETUP.md) và [kiến trúc Android](../../../../../../../../ARCHITECTURE.md).

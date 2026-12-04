@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.signa.app.ui.signdetail.components.SignRemoteImage
+import com.signa.app.ui.components.SignRemoteImage
 
 /**
  * Icon loại biển: ảnh từ danh mục (MinIO) nếu có; chưa có ảnh thì vẽ biển tốc độ hoặc mã biển.

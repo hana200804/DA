@@ -51,7 +51,7 @@ Cảnh báo tốc độ bằng giọng nói là P2 (FR-16); hiện mới có l�
 | Suy luận AI | LiteRT CPU XNNPACK, YOLOv8n 640 FP16 |
 | Bản đồ | VietMap SDK 4.1.1, Autocomplete/Place/Route v4 |
 | Mạng | Retrofit + OkHttp, Kotlinx Serialization |
-| Lưu trữ cục bộ | Room (phiên, danh mục ngoại tuyến, hàng đợi đề xuất), DataStore (cài đặt, bộ lọc bản đồ) |
+| Lưu trữ cục bộ | Room — một database `signa.db` (phiên, danh mục ngoại tuyến, hàng đợi đề xuất), DataStore (cài đặt, bộ lọc bản đồ) |
 | Chạy nền | WorkManager (`SubmissionSyncWorker`) |
 | Bảo mật | Android Keystore AES-GCM cho phiên đăng nhập |
 | Kiến trúc | MVVM + Clean Architecture, Hilt, Coroutines/Flow |
@@ -75,7 +75,6 @@ flowchart TB
     end
     subgraph Domain["domain/"]
         Repos[Interface repository]
-        UseCase[SubmitDetectionUseCase]
     end
     subgraph Data["data/"]
         Impl[RepositoryImpl]
@@ -92,7 +91,7 @@ flowchart TB
     Map & Lookup & Account --> Repos
     Drive --> Pipeline
     Pipeline -->|SignSighting| Drive
-    Drive --> UseCase --> Repos
+    Drive -->|enqueueSighting| Repos
     Repos -.triển khai.- Impl
     Impl --> Room & Store & Api & VietMap
     Impl --> Worker --> Api
@@ -110,7 +109,7 @@ mobile/
 │       ├── main/
 │       │   ├── java/com/signa/app/
 │       │   │   ├── ui/          # Màn hình Compose và ViewModel theo tính năng
-│       │   │   ├── domain/      # Model, interface repository, use case
+│       │   │   ├── domain/      # Model, interface repository
 │       │   │   ├── data/        # API backend/VietMap, Room, DataStore, repository, worker
 │       │   │   ├── vision/      # Camera, nhận diện, tracker, định vị, xử lý ảnh
 │       │   │   └── di/          # Module Hilt
@@ -136,12 +135,12 @@ Mở app chưa có phiên sẽ vào khung xác thực, không có thanh tab. Sau
 | Màn hình | Thư mục | Chức năng chính | Yêu cầu |
 | --- | --- | --- | --- |
 | Đăng nhập, đăng ký, quên mật khẩu | `ui/auth` | Tài khoản, OTP qua email, đặt mật khẩu mới | FR-01, FR-13 |
-| Bản đồ | `ui/map`, `ui/directions` | Tự định vị khi mở; biển và cụm biển theo vùng nhìn; bảng lọc theo nhóm và loại; hộp thoại chi tiết biển; tìm biển hoặc địa chỉ; chọn điểm đầu; xem trước tuyến (khoảng cách, thời gian) | FR-05, FR-06, FR-07, FR-14 |
-| Chi tiết biển | `ui/signdetail` | Thông tin, ảnh, điểm tin cậy, đánh giá, báo cáo biển sai | FR-07, FR-09, FR-10 |
-| Lái xe | `ui/drive` | Camera nhận diện trên máy, lớp phủ khung biển, FPS, gửi đề xuất khi bật đóng góp | FR-03, FR-04 |
-| Tra cứu | `ui/signcatalog`, `ui/recognition` | Danh mục loại biển ngoại tuyến, chạm một loại mở hộp thoại chi tiết và xem loại đó trên bản đồ; chụp hoặc chọn ảnh để nhận diện qua server | FR-08, FR-02 |
-| Đề xuất của tôi | `ui/submission` | Hàng đợi và trạng thái đề xuất đã gửi | FR-11, FR-12 |
-| Báo cáo của tôi | `ui/report` | Danh sách báo cáo và kết quả xử lý | FR-10 |
+| Bản đồ | `ui/map`, `ui/map/directions` | Tự định vị khi mở; biển và cụm biển theo vùng nhìn; bảng lọc theo nhóm và loại; hộp thoại chi tiết biển; tìm biển hoặc địa chỉ; chọn điểm đầu; xem trước tuyến (khoảng cách, thời gian) | FR-05, FR-06, FR-07, FR-14 |
+| Chi tiết biển | `ui/sign/detail` | Thông tin, ảnh, điểm tin cậy, đánh giá, báo cáo biển sai | FR-07, FR-09, FR-10 |
+| Lái xe | `ui/drive` | Camera nhận diện trên máy, lớp phủ khung biển, FPS, gửi đề xuất khi bật đóng góp; bản debug phát lại video (`ui/drive/replay`) | FR-03, FR-04 |
+| Tra cứu | `ui/sign/catalog`, `ui/sign/recognition` | Danh mục loại biển ngoại tuyến, chạm một loại mở hộp thoại chi tiết và xem loại đó trên bản đồ; chụp hoặc chọn ảnh để nhận diện qua server | FR-08, FR-02 |
+| Đề xuất của tôi | `ui/account/submission` | Hàng đợi và trạng thái đề xuất đã gửi | FR-11, FR-12 |
+| Báo cáo của tôi | `ui/account/report` | Danh sách báo cáo và kết quả xử lý | FR-10 |
 | Cài đặt | `ui/settings` | Loại xe, giọng nói, bật đóng góp theo tài khoản, chỉ gửi qua Wi-Fi | FR-04, FR-12 |
 | Tài khoản | `ui/account` | Hồ sơ, sửa tên, đổi mật khẩu, đăng xuất | FR-01 |
 
@@ -188,7 +187,7 @@ URL backend lấy theo thứ tự `-Psigna.apiBaseUrl`, biến môi trường `S
 | Loại | Phạm vi | Lệnh |
 | --- | --- | --- |
 | Unit | ViewModel, phiên, repository, Retrofit/OkHttp qua MockWebServer, tracker, đối chiếu kết quả với Python | `.\gradlew.bat :app:testDebugUnitTest` |
-| Instrumented | Room và migration, DataStore, Keystore, camera, LiteRT | `.\gradlew.bat :app:connectedDebugAndroidTest` |
+| Instrumented | Room và migration 1 → 4, DataStore, Keystore, camera, LiteRT | `.\gradlew.bat :app:connectedDebugAndroidTest` |
 | Build/lint | APK debug và kiểm tra Android | `.\gradlew.bat :app:assembleDebug :app:lintDebug` |
 | Ảnh màn hình | Render preview trong `ScreenPreview.kt` ra PNG bằng Paparazzi, không cần máy ảo | `.\gradlew.bat :app:recordPaparazziDebug --tests "com.signa.app.preview.ScreenSnapshotTest"` |
 | Thực địa | Video gắn trên xe, đo FPS và cảnh báo sai | Xem [kế hoạch kiểm thử](../docs/08-kiem-thu.md) |

@@ -29,17 +29,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.signa.app.BuildConfig
 import com.signa.app.R
-import com.signa.app.domain.model.map.GeoPoint
 import com.signa.app.domain.model.map.distanceTo
-import com.signa.app.ui.directions.DirectionsActions
-import com.signa.app.ui.directions.DirectionsViewModel
-import com.signa.app.ui.directions.MapPanel
-import com.signa.app.ui.directions.MapSearchMode
+import com.signa.app.ui.map.directions.DirectionsActions
+import com.signa.app.ui.map.directions.DirectionsViewModel
+import com.signa.app.ui.map.directions.MapPanel
+import com.signa.app.ui.map.directions.MapSearchMode
 import com.signa.app.ui.map.components.VietMapConfiguration
 import com.signa.app.ui.map.components.VietMapSession
 import com.signa.app.ui.map.components.VietMapView
-import com.signa.app.ui.signcatalog.normalizeSignSearch
-import java.util.Locale
 
 @Composable
 internal fun MapRoute(
@@ -47,22 +44,10 @@ internal fun MapRoute(
     mapSession: VietMapSession? = null,
     viewModel: MapViewModel = hiltViewModel(),
     directionsViewModel: DirectionsViewModel = hiltViewModel(),
-    viewportViewModel: SignViewportViewModel = hiltViewModel(),
     onBackFromType: (() -> Unit)? = null
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trip by directionsViewModel.state.collectAsStateWithLifecycle()
-    val viewport by viewportViewModel.state.collectAsStateWithLifecycle()
-    val activeCategories by viewportViewModel.activeCategories.collectAsStateWithLifecycle()
-    val activeSignType by viewportViewModel.signType.collectAsStateWithLifecycle()
-    val catalog by viewportViewModel.catalog.collectAsStateWithLifecycle()
-    val hiddenTypes by viewportViewModel.hiddenTypes.collectAsStateWithLifecycle()
-    val typeLocations by viewportViewModel.typeLocations.collectAsStateWithLifecycle()
-    // Mở từ danh mục: đưa camera tới biển (hoặc cụm biển) của loại đó gần bạn nhất.
-    val typeFocus = remember(typeLocations) {
-        val here = state.userLocation?.point
-        typeLocations?.minByOrNull { point -> here?.let { point.distanceTo(it) } ?: 0.0 }?.let { MapCameraTarget(it, TYPE_FOCUS_REQUEST) }
-    }
     var detailSignId by rememberSaveable { mutableStateOf<String?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
@@ -106,44 +91,7 @@ internal fun MapRoute(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    val catalogTypes = remember(catalog) { catalog?.types.orEmpty().associateBy { it.code } }
-    val signs = remember(viewport.visible.signs, catalogTypes) {
-        viewport.visible.signs.mapNotNull { item ->
-            val point = item.position ?: return@mapNotNull null
-            val type = catalogTypes[item.signTypeCode]
-            SignMarkerUiState(item.id, item.signTypeCode, type?.name ?: item.signTypeCode, type?.description.orEmpty(),
-                String.format(Locale.ROOT, "%.5f, %.5f", point.latitude, point.longitude), type?.speedKmh, point, type?.iconUrl)
-        }
-    }
-    val matching = remember(signs, state.query, state.speedFilter, hiddenTypes) {
-        val query = normalizeSignSearch(state.query)
-        signs.filter { sign ->
-            sign.code !in hiddenTypes &&
-            (state.speedFilter == null || state.speedFilter == sign.speedLimitKmh) &&
-                (normalizeSignSearch(sign.name).contains(query) || normalizeSignSearch(sign.code).contains(query))
-        }
-    }
-    val signStatuses = remember(viewport.visible.signs) { viewport.visible.signs.associate { it.id to it.status } }
-    val displayed = state.copy(
-        userLocation = listOfNotNull(state.userLocation, trip.originFix).maxByOrNull { it.capturedAtEpochMillis },
-        locationProblem = trip.locationProblem ?: state.locationProblem,
-        isLocating = state.isLocating || trip.isRouting,
-        cameraTarget = state.cameraTarget ?: typeFocus ?: INITIAL_MAP_CAMERA,
-        typeNotFound = activeSignType != null && typeLocations?.isEmpty() == true,
-        signs = matching,
-        selectedSignId = viewport.selectedId,
-        isLoading = viewport.loading,
-        hasError = viewport.hasError,
-        availableSpeedLimits = signs.mapNotNull { it.speedLimitKmh }.distinct().sorted(),
-        clusters = viewport.visible.clusters,
-        signStatuses = signStatuses,
-        categories = catalog?.categories.orEmpty().sortedBy { it.sortOrder },
-        activeCategories = activeCategories.orEmpty(),
-        activeSignType = activeSignType,
-        signTypes = catalog?.types.orEmpty(),
-        hiddenTypes = hiddenTypes,
-        viewportControls = true
-    )
+    val displayed = remember(state, trip) { state.withTrip(trip) }
     val currentLocationLabel = stringResource(R.string.route_origin_current)
     val actions = DirectionsActions(
         onMode = directionsViewModel::setMode,
@@ -183,7 +131,7 @@ internal fun MapRoute(
     val selectSign: (String) -> Unit = { id ->
         directionsViewModel.setMode(MapSearchMode.SIGNS)
         directionsViewModel.clearDestination()
-        viewportViewModel.select(id)
+        viewModel.selectSign(id)
     }
     MapScreen(
         displayed, viewModel::setQuery, onOpenSign, selectSign, viewModel::setSpeedFilter,
@@ -192,19 +140,16 @@ internal fun MapRoute(
         onOpenLocationSettings = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
         directions = trip, directionActions = actions,
         mapContent = { modifier, insets -> VietMapView(displayed, configuration,
-            { id -> viewportViewModel.select(id); detailSignId = id }, viewModel::setMapStatus, modifier,
+            { id -> viewModel.selectSign(id); detailSignId = id }, viewModel::setMapStatus, modifier,
             directions = trip, viewportInsets = insets, onChoosePoint = { point, name -> keyboard?.hide(); focus.clearFocus(); directionsViewModel.selectMapPoint(point, name) },
-            onCameraIdle = viewportViewModel::cameraIdle, session = mapSession) },
-        onToggleCategory = viewportViewModel::toggleCategory,
-        onClearCategories = viewportViewModel::clearCategories,
-        onClearSignType = viewportViewModel::removeSignTypeFilter,
-        onRetrySigns = viewportViewModel::retry,
+            onCameraIdle = viewModel::cameraIdle, session = mapSession) },
+        onToggleCategory = viewModel::toggleCategory,
+        onClearCategories = viewModel::clearCategories,
+        onClearSignType = viewModel::removeSignTypeFilter,
+        onRetrySigns = viewModel::retrySigns,
         onBackFromType = onBackFromType,
-        onApplyFilters = viewportViewModel::applyFilters,
+        onApplyFilters = viewModel::applyFilters,
         detailSignId = detailSignId,
         onShowSignDetail = { detailSignId = it }
     )
 }
-
-private val INITIAL_MAP_CAMERA = MapCameraTarget(GeoPoint(10.80318, 106.71430), 0)
-private const val TYPE_FOCUS_REQUEST = -1L

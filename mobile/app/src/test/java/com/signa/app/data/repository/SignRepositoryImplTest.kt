@@ -26,6 +26,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
@@ -62,7 +63,7 @@ class SignRepositoryImplTest {
 
     @Test fun catalogSendsPersistedEtagAndKeepsTypesOn304() = runTest {
         val store = MemoryCatalog()
-        val repository = SignCatalogRepositoryImpl(api, store, EMPTY_CATALOG, config, json)
+        val repository = SignCatalogRepositoryImpl(api, store, { EMPTY_CATALOG }, config, json, Dispatchers.Unconfined)
         respond("""{"labelMapVersion":1,"items":[$TYPE]}""", etag = "\"catalog-v1\"")
         respond(CATEGORIES)
         repository.refresh()
@@ -78,7 +79,7 @@ class SignRepositoryImplTest {
 
         respond("", status = 304)
         respond(CATEGORIES)
-        SignCatalogRepositoryImpl(api, store, EMPTY_CATALOG, config, json).refresh()
+        SignCatalogRepositoryImpl(api, store, { EMPTY_CATALOG }, config, json, Dispatchers.Unconfined).refresh()
         assertEquals("\"catalog-v1\"", request().getHeader("If-None-Match"))
         assertEquals("/api/v1/sign-categories", request().path)
         assertEquals(saved, store.snapshot)
@@ -87,7 +88,7 @@ class SignRepositoryImplTest {
 
     @Test fun catalogReplacesSnapshotOn200AndUsesCatalogForOfflineDetail() = runTest {
         val store = MemoryCatalog()
-        val repository = SignCatalogRepositoryImpl(api, store, EMPTY_CATALOG, config, json)
+        val repository = SignCatalogRepositoryImpl(api, store, { EMPTY_CATALOG }, config, json, Dispatchers.Unconfined)
         respond("""{"labelMapVersion":1,"items":[$TYPE]}""", etag = "\"old\"")
         respond(CATEGORIES)
         repository.refresh()
@@ -107,7 +108,7 @@ class SignRepositoryImplTest {
 
         val unavailableClient = OkHttpClient.Builder().addInterceptor { throw java.io.IOException("offline") }.build()
         val offlineApi = ApiClientFactory.retrofit(config, unavailableClient, json).create(SignCatalogApi::class.java)
-        val offline = SignCatalogRepositoryImpl(offlineApi, store, EMPTY_CATALOG, config, json)
+        val offline = SignCatalogRepositoryImpl(offlineApi, store, { EMPTY_CATALOG }, config, json, Dispatchers.Unconfined)
         assertEquals("P.127_60", offline.type("P.127_60")?.code)
     }
 

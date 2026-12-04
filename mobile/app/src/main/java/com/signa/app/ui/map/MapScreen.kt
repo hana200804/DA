@@ -2,6 +2,7 @@ package com.signa.app.ui.map
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,16 +11,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -28,24 +30,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.signa.app.R
 import com.signa.app.domain.model.location.LocationProblem
-import com.signa.app.ui.components.MapIllustration
+import com.signa.app.domain.model.map.distanceTo
+import com.signa.app.domain.model.sign.SignType
+import com.signa.app.ui.map.components.MapIllustration
+import com.signa.app.ui.components.SignTypeDetailDialog
 import com.signa.app.ui.components.SignaWordmark
 import com.signa.app.ui.components.SpeedLimitBadge
-import com.signa.app.ui.directions.DirectionsActions
-import com.signa.app.ui.directions.DirectionsUiState
-import com.signa.app.ui.directions.MapSearchMode
-import com.signa.app.ui.directions.MapViewportInsets
-import com.signa.app.ui.directions.RouteField
-import com.signa.app.ui.directions.components.AddressResults
-import com.signa.app.ui.directions.MapPanel
-import com.signa.app.ui.directions.components.NEARBY_SIGN_RADIUS_METERS
-import com.signa.app.ui.directions.components.PlaceInfoCard
-import com.signa.app.ui.directions.components.RouteFieldsCard
-import com.signa.app.ui.directions.components.RouteSummaryCard
-import com.signa.app.domain.model.map.distanceTo
-import androidx.compose.ui.graphics.Color
-import com.signa.app.ui.map.components.SignDetailDialog
 import com.signa.app.ui.map.components.SignFilterSheet
+import com.signa.app.ui.map.directions.DirectionsActions
+import com.signa.app.ui.map.directions.DirectionsUiState
+import com.signa.app.ui.map.directions.MapPanel
+import com.signa.app.ui.map.directions.MapSearchMode
+import com.signa.app.ui.map.directions.MapViewportInsets
+import com.signa.app.ui.map.directions.RouteField
+import com.signa.app.ui.map.directions.components.AddressResults
+import com.signa.app.ui.map.directions.components.NEARBY_SIGN_RADIUS_METERS
+import com.signa.app.ui.map.directions.components.PlaceInfoCard
+import com.signa.app.ui.map.directions.components.RouteFieldsCard
+import com.signa.app.ui.map.directions.components.RouteSummaryCard
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -275,4 +277,20 @@ fun MapScreen(
         SignDetailDialog(sign, type, state.categories.firstOrNull { it.code == type?.categoryCode }?.name,
             onDismiss = { onShowSignDetail(null) }, onOpenFull = { onShowSignDetail(null); onOpenSign(id) })
     }
+}
+
+/** Chi tiết một biển trên bản đồ: dữ liệu loại biển lấy từ danh mục, nút phụ mở trang đánh giá/báo cáo. */
+@Composable
+private fun SignDetailDialog(sign: SignMarkerUiState, type: SignType?, categoryName: String?, onDismiss: () -> Unit, onOpenFull: () -> Unit) {
+    SignTypeDetailDialog(
+        code = sign.code,
+        name = type?.name ?: sign.name,
+        description = type?.description ?: sign.meaning,
+        iconUrl = type?.iconUrl ?: sign.iconUrl,
+        speedKmh = type?.speedKmh ?: sign.speedLimitKmh,
+        categoryName = categoryName,
+        onDismiss = onDismiss,
+        actionLabel = stringResource(R.string.sign_detail_more),
+        onAction = onOpenFull
+    )
 }

@@ -83,6 +83,7 @@ dependencies {
     implementation(libs.vietmap.sdk)
     implementation(libs.vietmap.geojson)
     implementation(libs.vietmap.turf)
+    // VietMap (libmapbox-gl) nạp com.google.gson khi khởi động phần native; thiếu là crash.
     implementation(libs.gson)
     implementation(libs.play.services.location)
     implementation(libs.kotlinx.coroutines.play.services)

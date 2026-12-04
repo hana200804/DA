@@ -15,22 +15,26 @@ app/src/main/java/com/signa/app/
 │   ├── auth/                             # AuthRoute/Screen/UiState/Event/ViewModel
 │   │   └── components/                   # AuthInputField, OtpInput, RecoveryIllustration
 │   ├── account/                          # AccountRoute/Screen/UiState/ViewModel
-│   │   └── components/                   # AccountHeader
-│   ├── map/                              # MapRoute/Screen/UiState/ViewModel, SignViewportViewModel
-│   │   └── components/                   # VietMapView, SignMarker, SignFilterSheet, SignDetailDialog
-│   ├── directions/                       # DirectionsUiState/ViewModel
-│   │   └── components/                   # DirectionsPanel
-│   ├── signcatalog/                      # SignCatalogRoute/Screen/ViewModel: tra cứu loại biển
-│   ├── signdetail/                       # SignDetailRoute/Screen/UiState/ViewModel
-│   │   └── components/                   # SignPhotoGallery
-│   ├── report/                           # ReportRoute/Screen/UiState/ViewModel: báo cáo của tôi
-│   ├── recognition/                      # RecognitionRoute/Screen/UiState/ViewModel: ảnh qua server
-│   ├── drive/                            # DriveRoute/Screen/UiState/ViewModel, VideoReplayRoute
-│   │   └── components/                   # CameraPreview, DetectionOverlay, CameraIllustration
-│   ├── submission/                       # SubmissionRoute/Screen/UiState/ViewModel
+│   │   ├── components/                   # AccountHeader
+│   │   ├── report/                       # ReportRoute/Screen/UiState/ViewModel: báo cáo của tôi
+│   │   └── submission/                   # SubmissionRoute/Screen/UiState/ViewModel: đề xuất của tôi
+│   ├── map/                              # MapRoute/Screen/UiState/ViewModel (MapViewModel giữ SignViewport,
+│   │   │                                 # MapScreen chứa hộp thoại SignDetailDialog)
+│   │   ├── components/                   # VietMapView, SignMarker, SignFilterSheet, MapIllustration
+│   │   └── directions/                   # DirectionsUiState/ViewModel
+│   │       └── components/               # DirectionsPanel
+│   ├── sign/
+│   │   ├── catalog/                      # SignCatalogRoute/Screen/UiState/ViewModel: tra cứu loại biển
+│   │   ├── detail/                       # SignDetailRoute/Screen/UiState/ViewModel
+│   │   │   └── components/               # SignPhotoGallery, SignaStatusLabel
+│   │   └── recognition/                  # RecognitionRoute/Screen/UiState/ViewModel: ảnh qua server
+│   ├── drive/                            # DriveRoute/Screen/UiState/ViewModel
+│   │   ├── components/                   # CameraPreview, DetectionOverlay, CameraIllustration
+│   │   └── replay/                       # VideoReplayRoute/Screen/UiState/ViewModel, VideoReplayRunner
 │   ├── settings/                         # SettingsRoute/Screen/UiState/ViewModel
-│   ├── components/                       # Widget dùng chung (SignaPage, SignaPrimaryButton,
-│   │                                     # SignTypeIcon, SignTypeDetailDialog...)
+│   ├── components/                       # Widget và hàm hiển thị dùng chung (SignaPage, SignaPrimaryButton,
+│   │                                     # SignTypeIcon, SignTypeDetailDialog, SignRemoteImage,
+│   │                                     # SignText, AuthErrorText...)
 │   └── theme/                            # Color, Type, Shape, Theme
 ├── domain/                               # ===== DOMAIN (Kotlin thuần) =====
 │   ├── model/                            # auth/ sign/ map/ report/ recognition/
@@ -38,7 +42,6 @@ app/src/main/java/com/signa/app/
 │   ├── repository/                       # Chỉ interface: Auth, SignCatalog, Sign, Report,
 │   │                                     # Recognition, Submission, Directions, Location,
 │   │                                     # Settings, MapFilter
-│   ├── usecase/                          # SubmitDetectionUseCase
 │   └── vision/                           # PhotoProcessor (interface)
 ├── data/                                 # ===== DATA =====
 │   ├── remote/
@@ -49,17 +52,16 @@ app/src/main/java/com/signa/app/
 │   │   │   │                             # RecognitionDto, SubmissionDto
 │   │   │   ├── client/                   # ApiClientFactory, ApiConfig
 │   │   │   ├── interceptor/              # SessionInterceptor
-│   │   │   └── error/                    # ApiException, ApiCall
+│   │   │   └── error/                    # ApiCall (apiCall + ApiException)
 │   │   └── vietmap/                      # api/DirectionsApi, dto/DirectionsDto,
 │   │                                     # client/VietMapClientFactory, PolylineDecoder
 │   ├── local/
-│   │   ├── database/                     # SignaDatabase, SignCatalogDatabase, SubmissionDatabase,
-│   │   │   │                             # DatabaseMigration
+│   │   ├── database/                     # SignaDatabase, DatabaseMigration
 │   │   │   ├── dao/                      # SessionDao, SignCatalogDao, SubmissionDao
 │   │   │   └── entity/                   # SessionEntity, SignCatalogEntity, SubmissionEntity
 │   │   ├── datastore/                    # SettingsDataStore, MapFilterDataStore
 │   │   ├── security/                     # SessionCipher, KeystoreSessionCipher
-│   │   └── session/                      # SessionManager, SessionStore, SessionStoreImpl
+│   │   └── session/                      # SessionManager, SessionRecord, SessionStore, SessionStoreImpl
 │   ├── mapper/                           # Auth, SignCatalog, Sign, Report, Recognition,
 │   │                                     # Submission, Directions
 │   ├── repository/                       # Chỉ <X>RepositoryImpl
@@ -73,7 +75,7 @@ app/src/main/java/com/signa/app/
 │   ├── photo/                            # PhotoProcessorImpl, PhotoFileProvider
 │   └── replay/                           # VideoReplay
 └── di/                                   # NetworkModule, DatabaseModule, DataStoreModule,
-                                          # RepositoryModule, VisionModule, LocationModule,
+                                          # SessionModule, RepositoryModule, VisionModule,
                                           # WorkerModule, CoroutineModule
 
 app/src/debug/java/com/signa/app/preview/
@@ -104,17 +106,18 @@ Mỗi tính năng gồm `Route` (thu thập state theo lifecycle, xin quyền, �
 | --- | --- |
 | `navigation/` | Khung ứng dụng: chọn khung xác thực hay khung chính theo phiên, khai báo route, bottom bar |
 | `auth/` | Đăng nhập, đăng ký, quên mật khẩu, nhập OTP, đặt mật khẩu mới |
-| `account/` | Hồ sơ, đổi mật khẩu, đăng xuất |
+| `account/` | Hồ sơ, đổi mật khẩu, đăng xuất; các màn mở từ tài khoản nằm trong thư mục con |
+| `account/report/` | Danh sách báo cáo của người dùng |
+| `account/submission/` | Danh sách đề xuất đang chờ gửi, đã gửi hoặc lỗi |
 | `map/` | Bản đồ VietMap, marker và cluster biển theo vùng nhìn, bảng lọc theo nhóm và loại biển, hộp thoại chi tiết biển, định vị |
-| `directions/` | Tìm địa chỉ, thông tin địa điểm, chọn điểm đầu và điểm đến, vẽ tuyến |
-| `signcatalog/` | Tra cứu danh mục loại biển, dùng được khi không có mạng; chạm một loại mở hộp thoại chi tiết có nút xem trên bản đồ |
-| `signdetail/` | Chi tiết một biển: thông tin, ảnh, đánh giá, gửi báo cáo |
-| `report/` | Danh sách báo cáo của người dùng |
-| `recognition/` | Chọn hoặc chụp ảnh, chọn mô hình, gửi server nhận diện, xem kết quả |
-| `drive/` | Chế độ lái xe: camera nhận diện trên máy, lớp phủ khung biển; bản debug phát lại video |
-| `submission/` | Danh sách đề xuất đang chờ gửi, đã gửi hoặc lỗi |
+| `map/directions/` | Tìm địa chỉ, thông tin địa điểm, chọn điểm đầu và điểm đến, vẽ tuyến |
+| `sign/catalog/` | Tra cứu danh mục loại biển, dùng được khi không có mạng; chạm một loại mở hộp thoại chi tiết có nút xem trên bản đồ |
+| `sign/detail/` | Chi tiết một biển: thông tin, ảnh, đánh giá, gửi báo cáo |
+| `sign/recognition/` | Chọn hoặc chụp ảnh, chọn mô hình, gửi server nhận diện, xem kết quả |
+| `drive/` | Chế độ lái xe: camera nhận diện trên máy, lớp phủ khung biển |
+| `drive/replay/` | Bản debug phát lại video qua pipeline nhận diện; `VideoReplayRunner` là interface, bản cài đặt nằm trong `di/VisionModule` |
 | `settings/` | Loại xe, giọng nói, bật đóng góp, chỉ gửi qua Wi-Fi |
-| `components/` | Widget dùng chung nhiều màn |
+| `components/` | Widget và hàm hiển thị dùng chung nhiều màn: ảnh biển từ URL, chuỗi lý do báo cáo/ngày, thông báo lỗi tài khoản |
 | `theme/` | Màu, kiểu chữ, hình dạng, theme sáng/tối |
 
 #### `domain/` — nghiệp vụ
@@ -125,7 +128,6 @@ Kotlin thuần, không phụ thuộc Android, Room, Retrofit hay Hilt.
 | --- | --- |
 | `model/` | Đối tượng nghiệp vụ, chia theo mảng: `auth/`, `sign/`, `map/`, `report/`, `recognition/`, `submission/`, `location/`, `settings/` |
 | `repository/` | Interface mô tả dữ liệu cần lấy hoặc gửi; `data/repository` triển khai |
-| `usecase/` | Nghiệp vụ phối hợp nhiều nguồn; hiện chỉ có `SubmitDetectionUseCase` |
 | `vision/` | Interface xử lý ảnh (`PhotoProcessor`) để ViewModel không gọi thẳng `vision/` |
 
 #### `data/` — nguồn dữ liệu
@@ -136,9 +138,9 @@ Kotlin thuần, không phụ thuộc Android, Room, Retrofit hay Hilt.
 | `remote/signa/dto/` | Dạng JSON gửi và nhận với backend |
 | `remote/signa/client/` | Tạo OkHttp/Retrofit, địa chỉ server, timeout |
 | `remote/signa/interceptor/` | Gắn Bearer token; gặp 401 thì hủy phiên |
-| `remote/signa/error/` | Đổi lỗi HTTP và mạng thành `ApiException` |
+| `remote/signa/error/` | `apiCall` đổi lỗi HTTP thành `ApiException` (mã HTTP, mã lỗi backend, `Retry-After`) |
 | `remote/vietmap/` | Client VietMap riêng: tìm địa chỉ, tính tuyến, giải mã polyline |
-| `local/database/` | Ba Room database: `signa.db` (phiên), `sign-catalog.db` (danh mục ngoại tuyến), `submission.db` (hàng đợi đề xuất) và migration; `dao/` chứa truy vấn, `entity/` là bảng |
+| `local/database/` | Một Room database `signa.db` gồm phiên, danh mục ngoại tuyến, hàng đợi đề xuất, cùng migration; `dao/` chứa truy vấn, `entity/` là bảng |
 | `local/datastore/` | Lưu dạng khóa–giá trị: cài đặt và bộ lọc bản đồ |
 | `local/security/` | Mã hóa nội dung phiên bằng khóa Android Keystore |
 | `local/session/` | Lưu, khôi phục và hủy phiên khi hết hạn |
@@ -163,6 +165,9 @@ Luồng camera: `camera` → `analyzer` → `detector` → `tracker` → `geo`.
 #### `di/` — lắp ghép
 
 Các module Hilt chỉ định bản triển khai cho từng interface và tạo client, database, DataStore, detector, worker, coroutine scope.
+`SessionModule` gắn `SessionCipher`/`SessionStore`; `RepositoryModule` gắn mọi repository, kể cả `LocationRepository`;
+`VisionModule` gắn `PhotoProcessor` và nối `VideoReplayRunner` với `vision/replay`.
+`CoroutineModule` cấp `@ApplicationScope`, `@IoDispatcher`, `@DefaultDispatcher` và `Clock` để test thay được.
 
 #### Ngoài `main/`
 
@@ -175,8 +180,8 @@ Các module Hilt chỉ định bản triển khai cho từng interface và tạo
 | `app/schemas/` | Schema Room xuất theo từng phiên bản, dùng để kiểm thử migration |
 | `src/main/assets/models/` | Mô hình TFLite và nhãn cho nhận diện trên máy |
 
-Chỉ tạo use case khi có nghiệp vụ phối hợp nhiều nguồn; không tạo lớp chỉ để chuyển tiếp một lời gọi repository.
-`SubmitDetectionUseCase` biến một biển camera đã theo dõi xong thành đề xuất trong hàng đợi.
+Hiện không có use case: chỉ tạo `domain/usecase/` khi có nghiệp vụ phối hợp nhiều nguồn, không tạo lớp chỉ để chuyển tiếp một lời gọi repository.
+Biển camera đã theo dõi xong đi thẳng vào hàng đợi qua `SubmissionRepository.enqueueSighting`.
 
 ## Quy tắc đặt tên
 
@@ -191,9 +196,9 @@ Không dùng tiền tố nguồn (`Remote`, `Cached`, `Fake`) trong mã chạy t
 | ui | tên widget trong `components/` | `SignMarker`, `OtpInput` |
 | domain | không hậu tố | `Sign`, `SignDetail`, `Report` |
 | domain | `Error`/`Exception` | `SignError`, `SignException` |
-| domain | `Repository`, `UseCase` | `ReportRepository`, `SubmitDetectionUseCase` |
+| domain | `Repository`, `UseCase` | `ReportRepository` |
 | data | `Api`, `Dto` | `ReportApi`, `ReportDto` |
-| data | `Database`, `Dao`, `Entity` | `SubmissionDatabase`, `SubmissionDao` |
+| data | `Database`, `Dao`, `Entity` | `SignaDatabase`, `SubmissionDao` |
 | data | `DataStore` | `MapFilterDataStore` |
 | data | tệp `<X>Mapper.kt`, hàm `toDomain()`/`toDto()` | `DirectionsMapper.kt` |
 | data | `RepositoryImpl` | `SignRepositoryImpl` |
@@ -240,12 +245,12 @@ ui  ──►  domain  ◄──  data
 | --- | --- | --- |
 | SettingsRepository | SettingsRepositoryImpl | DataStore: loại xe, giọng nói, đóng góp, chỉ Wi-Fi |
 | AuthRepository | AuthRepositoryImpl | Đăng ký, đăng nhập, đăng xuất, OTP, đặt lại/đổi mật khẩu qua backend |
-| SignCatalogRepository | SignCatalogRepositoryImpl | Nhóm/loại biển, ETag/304, cache `sign-catalog.db` |
+| SignCatalogRepository | SignCatalogRepositoryImpl | Nhóm/loại biển, ETag/304, cache bảng `sign_catalog` |
 | SignRepository | SignRepositoryImpl | Biển/cluster theo vùng, chi tiết, đánh giá |
 | ReportRepository | ReportRepositoryImpl | Gửi báo cáo về một biển, danh sách báo cáo của tôi |
 | MapFilterRepository | MapFilterRepositoryImpl | Nhóm biển đang lọc và loại biển bị ẩn, lưu qua MapFilterDataStore |
 | RecognitionRepository | RecognitionRepositoryImpl | Danh sách mô hình và nhận diện ảnh qua server |
-| SubmissionRepository | SubmissionRepositoryImpl | Hàng đợi `submission.db`, lên lịch SubmissionSyncWorker, danh sách đề xuất đã gửi |
+| SubmissionRepository | SubmissionRepositoryImpl | Hàng đợi bảng `submission_queue` (ảnh và biển camera), lên lịch SubmissionSyncWorker, danh sách đề xuất đã gửi |
 | DirectionsRepository | DirectionsRepositoryImpl | Tìm địa chỉ và tuyến qua VietMap |
 | LocationRepository | LocationRepositoryImpl | Vị trí từ Fused Location Provider |
 | PhotoProcessor | PhotoProcessorImpl | Đọc, xoay EXIF, nén và cắt ảnh |
@@ -258,15 +263,22 @@ Tra cứu, chi tiết biển và đề xuất mỗi màn một luồng: `SignCat
 `SignDetailRoute` → danh mục hoặc `SignDetailScreen`, `ReportRoute` → `ReportScreen`,
 `SubmissionRoute` → `SubmissionScreen`.
 
-Room `signa.db` chỉ còn bảng `current_session`. Schema 1–3 được xuất tại `app/schemas/`. Migration 1 → 2 thêm tọa độ nullable;
-migration 2 → 3 xóa `traffic_signs`, `fake_accounts`, `password_resets` của chế độ giả lập và phiên giả lập cũ.
-Danh mục ngoại tuyến nằm trong `sign-catalog.db`, hàng đợi đề xuất nằm trong `submission.db` (bảng `submission_queue`).
-Bản trước lưu hàng đợi trong `signa-photo-queue.db`; `DatabaseModule` xoá file này khi mở `submission.db`,
-nên đề xuất còn chờ gửi trên máy đã cài bản cũ bị bỏ. `SubmissionRepositoryImpl` huỷ hai công việc
-WorkManager cũ (`signa-photo-submissions`, `signa-photo-submissions-recovery`) trước khi lên lịch công việc mới.
+Room chỉ có một database `signa.db` (phiên bản 4) gồm ba bảng: `current_session`, `sign_catalog`, `submission_queue`.
+Schema 1–4 được xuất tại `app/schemas/com.signa.app.data.local.database.SignaDatabase/`.
+
+| Migration | Thay đổi |
+| --- | --- |
+| 1 → 2 | Thêm tọa độ nullable cho `traffic_signs` |
+| 2 → 3 | Xóa `traffic_signs`, `fake_accounts`, `password_resets` và phiên giả lập cũ |
+| 3 → 4 | Tạo `sign_catalog` và `submission_queue`; chép đề xuất chưa gửi từ `submission.db` cũ sang. Danh mục là bộ nhớ đệm nên tải lại |
+
+`Migration3To4` bỏ qua file cũ bị hỏng để app vẫn mở được (chỉ mất đề xuất chưa gửi).
+Sau khi `signa.db` mở thành công, `LegacyDatabaseCleanup` xóa `sign-catalog.db`, `submission.db`, `signa-photo-queue.db`
+cùng file `-wal`/`-shm`/`-journal`. `SubmissionRepositoryImpl` hủy hai công việc WorkManager cũ
+(`signa-photo-submissions`, `signa-photo-submissions-recovery`) trước khi lên lịch công việc mới.
 
 Camera dùng CameraX thật ở màn lái xe đang hoạt động; hình minh họa chỉ ở trang chuẩn bị. Bản đồ dùng VietMap SDK, GeoJSON, tìm địa chỉ/tuyến và định vị một lần qua LocationRepository; khi thiếu key chỉ có nền trống, chưa có đường phố.
-Biển trên bản đồ lấy từ backend theo vùng nhìn qua `SignViewportViewModel`, không lưu vào Room. Bộ lọc loại biển gửi `signTypeCodes` khi số loại đang hiện không quá 50 (giới hạn của backend), vượt thì lọc ở máy. Tìm kiếm lọc các biển đang tải theo tên, mã, vị trí;
+Biển trên bản đồ lấy từ backend theo vùng nhìn qua `SignViewport` (do `MapViewModel` giữ), không lưu vào Room. Bộ lọc loại biển gửi `signTypeCodes` khi số loại đang hiện không quá 50 (giới hạn của backend), vượt thì lọc ở máy. Tìm kiếm lọc các biển đang tải theo tên, mã, vị trí;
 chi tiết nhận `signId` ổn định và có trạng thái không tìm thấy.
 
 ## Tài khoản và phiên
@@ -337,7 +349,7 @@ API tài khoản được kiểm thử với MockWebServer bằng mẫu phản h
 
 Unit test kiểm tra validation, ViewModel, vòng đời phiên và HTTP giả lập
 (serialize DTO, lỗi, timeout, header, 401 và chống xóa phiên mới).
-Instrumented test kiểm tra Room trên file thật và migration, Android Keystore, mở lại/xóa phiên,
+Instrumented test kiểm tra Room trên file thật và migration 1 → 4 (gồm chép hàng đợi cũ), Android Keystore, mở lại/xóa phiên,
 loại phiên hỏng hoặc phiên giả lập cũ và DataStore.
 Kiểm thử lưu trữ chạy trên Android để sử dụng đúng hành vi filesystem của nền tảng.
 
@@ -353,7 +365,7 @@ Thiết kế và hướng dẫn kiểm tra nằm trong [CAMERA_SETUP.md](CAMERA_
 ## Quy tắc tổ chức và nguồn dữ liệu
 
 - Screen chỉ hiển thị và phát callback. Route nối state, điều hướng và quyền Android. ViewModel gọi hợp đồng domain, không giữ Activity/View/camera session.
-- UI chỉ import `domain`, không import `data`. ViewModel cũng không import `vision`: camera trả về `SignSighting`, ảnh chọn từ máy đi qua `PhotoProcessor`, ViewModel chỉ đưa `CaptureSource` (phiên + vị trí mới nhất), còn `vision/geo/ObservationLocator` quyết định vị trí có đủ chính xác để gắn cho khung hình. Chỉ hai adapter được gọi thẳng `vision` vì phải giữ đối tượng Android: `ui/drive/components/CameraPreview.kt` (PreviewView, CameraX) và `ui/drive/VideoReplayRoute.kt` (bitmap từ video debug), giống `VietMapView` gọi SDK bản đồ.
+- UI chỉ import `domain`, không import `data`. ViewModel cũng không import `vision`: camera trả về `SignSighting`, ảnh chọn từ máy đi qua `PhotoProcessor`, ViewModel chỉ đưa `CaptureSource` (phiên + vị trí mới nhất), còn `vision/geo/ObservationLocator` quyết định vị trí có đủ chính xác để gắn cho khung hình. Chỉ `ui/drive/components/CameraPreview.kt` gọi thẳng `vision` vì phải giữ PreviewView và CameraX, giống `VietMapView` gọi SDK bản đồ. Phát lại video đi qua interface `ui/drive/replay/VideoReplayRunner`, bản cài đặt nằm trong `di/VisionModule`.
 - Domain không import Compose, Android framework, Retrofit hoặc Room. Data chịu trách nhiệm API, lưu trữ và mapper. Không đưa DTO backend hoặc Room entity thành state trực tiếp của Screen.
 - Backend và VietMap dùng client riêng; không gắn token tài khoản vào request VietMap.
 - Các màn thiết kế nằm trong src/debug, không được tham chiếu từ navigation hoặc main. Hồ sơ đăng nhập lấy từ phiên, giữ các thao tác làm mới/sửa tên/đổi mật khẩu thật.
@@ -364,7 +376,7 @@ Cấu hình và kiểm chứng tài khoản thật xem [hướng dẫn Android l
 
 Preview và ImageAnalysis cùng ViewPort. Analyzer nhận khung mới nhất và chạy tiền xử lý, TFLite, NMS và tracker trên cùng luồng. Lớp phủ chiếu box sang PreviewView. Chế độ phát lại debug dùng chung pipeline.
 
-`DriveViewModel` lấy vị trí từ LocationRepository và cung cấp `CaptureSource` cho camera. Analyzer dùng `ObservationLocator` gắn GPS cho khung giữ ảnh cắt; khi track kết thúc, analyzer trả `SignSighting` và ViewModel gọi `SubmitDetectionUseCase` để đưa đề xuất vào hàng đợi. [Cấu trúc vision](app/src/main/java/com/signa/app/vision/README.md)
+`DriveViewModel` lấy vị trí từ LocationRepository và cung cấp `CaptureSource` cho camera. Analyzer dùng `ObservationLocator` gắn GPS cho khung giữ ảnh cắt; khi track kết thúc, analyzer trả `SignSighting` và ViewModel gọi `SubmissionRepository.enqueueSighting` để đưa đề xuất vào hàng đợi. [Cấu trúc vision](app/src/main/java/com/signa/app/vision/README.md)
 
 Nguồn đóng gói `assets/sign-catalog-v1.json` phục vụ danh mục tra cứu ban đầu, không phải bộ biển tọa độ
 đã được server công nhận. Offline danh mục không đồng nghĩa tải bản đồ nền offline.

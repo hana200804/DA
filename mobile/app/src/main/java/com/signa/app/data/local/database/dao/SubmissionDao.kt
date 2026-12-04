@@ -37,6 +37,6 @@ abstract class SubmissionDao {
     @Query("DELETE FROM submission_queue WHERE orderId = :orderId")
     abstract suspend fun remove(orderId: Long)
 
-    @Query("UPDATE submission_queue SET state = 'FAILED', error = :message, jpeg = X'', metadataJson = '' WHERE orderId = :orderId")
-    abstract suspend fun fail(orderId: Long, message: String)
+    @Query("UPDATE submission_queue SET state = 'FAILED', error = :failure, jpeg = X'', metadataJson = '' WHERE orderId = :orderId")
+    abstract suspend fun fail(orderId: Long, failure: String)
 }

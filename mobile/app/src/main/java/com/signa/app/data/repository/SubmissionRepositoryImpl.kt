@@ -12,7 +12,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.signa.app.data.local.database.SubmissionDatabase
+import com.signa.app.data.local.database.dao.SubmissionDao
 import com.signa.app.data.local.database.entity.SubmissionEntity
 import com.signa.app.data.local.session.SessionManager
 import com.signa.app.data.mapper.toDomain
@@ -20,15 +20,21 @@ import com.signa.app.data.mapper.toDto
 import com.signa.app.data.remote.signa.api.SubmissionApi
 import com.signa.app.data.remote.signa.api.SubmissionOwner
 import com.signa.app.data.remote.signa.api.upload
+import com.signa.app.data.remote.signa.error.ApiException
+import com.signa.app.data.remote.signa.error.apiCall
 import com.signa.app.data.worker.SubmissionSyncWorker
 import com.signa.app.di.ApplicationScope
 import com.signa.app.domain.model.auth.Session
+import com.signa.app.domain.model.recognition.SignSighting
 import com.signa.app.domain.model.submission.MAX_CROP_BYTES
 import com.signa.app.domain.model.submission.Submission
+import com.signa.app.domain.model.submission.SubmissionFailure
+import com.signa.app.domain.model.submission.SubmissionSource
 import com.signa.app.domain.repository.SettingsRepository
 import com.signa.app.domain.repository.SubmissionRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -43,7 +49,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
-import retrofit2.HttpException
 
 /**
  * Đề xuất mới vào hàng đợi Room rồi [SubmissionSyncWorker] gửi khi có mạng;
@@ -52,7 +57,7 @@ import retrofit2.HttpException
 @Singleton
 class SubmissionRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    database: SubmissionDatabase,
+    private val dao: SubmissionDao,
     private val workManager: WorkManager,
     private val api: SubmissionApi,
     private val json: Json,
@@ -60,7 +65,6 @@ class SubmissionRepositoryImpl @Inject constructor(
     private val sessions: SessionManager,
     @param:ApplicationScope private val scope: CoroutineScope
 ) : SubmissionRepository {
-    private val dao = database.submissions()
     private val started = AtomicBoolean()
     private val syncLock = Mutex()
 
@@ -105,6 +109,22 @@ class SubmissionRepositoryImpl @Inject constructor(
         schedule(preferences.wifiOnly, ExistingWorkPolicy.APPEND_OR_REPLACE)
     }
 
+    override suspend fun enqueueSighting(sighting: SignSighting) {
+        val (owner, geo, capturedAt) = sighting.context
+        val submission = Submission(
+            clientId = UUID.randomUUID().toString(),
+            signTypeCode = sighting.label.code,
+            confidence = sighting.confidence,
+            position = geo.point,
+            headingDeg = geo.headingDeg,
+            source = SubmissionSource.CAMERA,
+            flags = if (sighting.splitVote) listOf(SPLIT_VOTE_FLAG) else emptyList(),
+            model = sighting.model,
+            capturedAt = capturedAt.toString()
+        )
+        enqueue(owner, submission, sighting.jpeg)
+    }
+
     override suspend fun submitted(userId: String, page: Int, size: Int) =
         api.list(SubmissionOwner(userId), page, size).toDomain()
 
@@ -118,21 +138,15 @@ class SubmissionRepositoryImpl @Inject constructor(
             if (preferences.wifiOnly && !isWifiConnected()) return@withLock false
 
             try {
-                api.upload(SubmissionOwner(session.user.id), photo.metadataJson, photo.jpeg)
+                apiCall(json) { api.upload(SubmissionOwner(session.user.id), photo.metadataJson, photo.jpeg) }
                 dao.remove(photo.orderId)
+            } catch (failure: ApiException) {
+                if (failure.status !in PERMANENT_REJECTIONS) return@withLock false
+                dao.fail(photo.orderId, SubmissionFailure.REJECTED.name)
             } catch (_: IOException) {
                 return@withLock false
-            } catch (failure: HttpException) {
-                when (failure.code()) {
-                    401 -> return@withLock false
-                    400, 403, 404, 413, 415, 422 -> dao.fail(
-                        photo.orderId,
-                        "Máy chủ từ chối đề xuất (mã HTTP ${failure.code()})."
-                    )
-                    else -> return@withLock false
-                }
             } catch (_: IllegalArgumentException) {
-                dao.fail(photo.orderId, "Ảnh hoặc dữ liệu đề xuất không hợp lệ.")
+                dao.fail(photo.orderId, SubmissionFailure.INVALID.name)
             } catch (_: IllegalStateException) {
                 return@withLock false
             }
@@ -169,6 +183,10 @@ class SubmissionRepositoryImpl @Inject constructor(
     private companion object {
         const val SYNC_WORK = "signa-submission-sync"
         const val RECOVERY_WORK = "signa-submission-sync-recovery"
+        const val SPLIT_VOTE_FLAG = "SPLIT_VOTE"
+
+        /** Mã HTTP gửi lại cũng không khác; 401 và 5xx thì để WorkManager thử lại. */
+        val PERMANENT_REJECTIONS = setOf(400, 403, 404, 413, 415, 422)
 
         /** Tên công việc của bản trước, trỏ tới lớp worker cũ đã đổi tên. */
         val LEGACY_WORK = listOf("signa-photo-submissions", "signa-photo-submissions-recovery")

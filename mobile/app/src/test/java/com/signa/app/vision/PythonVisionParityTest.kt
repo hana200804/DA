@@ -1,7 +1,13 @@
 package com.signa.app.vision
 
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import com.signa.app.domain.model.recognition.VisionBox
 import com.signa.app.domain.model.recognition.VisionLabel
 import com.signa.app.vision.analyzer.FramePreprocessor
@@ -19,7 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PythonVisionParityTest {
-    private val fixture = open("fixture.json").reader(Charsets.UTF_8).use { JsonParser.parseReader(it).asJsonObject }
+    private val fixture = open("fixture.json").reader(Charsets.UTF_8).use { Json.parseToJsonElement(it.readText()).jsonObject }
     private val size = fixture["size"].asInt
     private val cases = fixture["cases"].asJsonArray.map { it.asJsonObject }
 
@@ -73,10 +79,17 @@ class PythonVisionParityTest {
     }
 
     private fun JsonObject.transform(): Letterbox {
-        val spec = getAsJsonObject("letterbox")
-        return Letterbox(size, spec["width"].asInt, spec["height"].asInt, spec["resized_width"].asInt,
+        val spec = getValue("letterbox").jsonObject
+        return Letterbox(this@PythonVisionParityTest.size, spec["width"].asInt, spec["height"].asInt, spec["resized_width"].asInt,
             spec["resized_height"].asInt, spec["left"].asInt, spec["top"].asInt)
     }
 
     private fun open(name: String): InputStream = checkNotNull(javaClass.getResourceAsStream("/vision/$name"))
 }
+
+// Đọc fixture bằng kotlinx.serialization giống phần còn lại của dự án.
+private val JsonElement?.asInt get() = requireNotNull(this).jsonPrimitive.int
+private val JsonElement?.asFloat get() = requireNotNull(this).jsonPrimitive.float
+private val JsonElement?.asString get() = requireNotNull(this).jsonPrimitive.content
+private val JsonElement?.asJsonArray get() = requireNotNull(this).jsonArray
+private val JsonElement?.asJsonObject get() = requireNotNull(this).jsonObject

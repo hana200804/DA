@@ -21,7 +21,7 @@ import com.signa.app.domain.model.auth.User
 import com.signa.app.domain.model.settings.VehicleType
 import com.signa.app.ui.account.components.AccountHeader
 import com.signa.app.ui.account.components.vehicleLabel
-import com.signa.app.ui.auth.authErrorText
+import com.signa.app.ui.components.authErrorText
 import com.signa.app.ui.components.SignaPage
 
 @Composable

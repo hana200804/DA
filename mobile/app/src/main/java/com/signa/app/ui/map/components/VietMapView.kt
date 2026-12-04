@@ -32,9 +32,9 @@ import com.signa.app.domain.model.map.MapCluster
 import com.signa.app.domain.model.map.MapDestination
 import com.signa.app.domain.model.map.MapViewport
 import com.signa.app.domain.model.map.RoadRoute
-import com.signa.app.ui.directions.DirectionsUiState
-import com.signa.app.ui.directions.MapSearchMode
-import com.signa.app.ui.directions.MapViewportInsets
+import com.signa.app.ui.map.directions.DirectionsUiState
+import com.signa.app.ui.map.directions.MapSearchMode
+import com.signa.app.ui.map.directions.MapViewportInsets
 import com.signa.app.ui.map.MapCameraTarget
 import com.signa.app.ui.map.MapLoadStatus
 import com.signa.app.ui.map.MapUiState

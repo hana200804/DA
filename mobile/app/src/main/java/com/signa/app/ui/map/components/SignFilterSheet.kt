@@ -26,7 +26,7 @@ import com.signa.app.R
 import com.signa.app.domain.model.sign.SignType
 import com.signa.app.ui.components.SignTypeIcon
 import com.signa.app.ui.map.MapUiState
-import com.signa.app.ui.signcatalog.normalizeSignSearch
+import com.signa.app.ui.components.normalizeSignSearch
 
 /**
  * Bảng "Lọc Biển Báo". Chọn/bỏ chọn chỉ là bản nháp; bấm Áp dụng mới lọc bản đồ, đóng bảng là bỏ nháp.

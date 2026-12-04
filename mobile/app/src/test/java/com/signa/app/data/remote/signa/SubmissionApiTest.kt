@@ -47,7 +47,7 @@ class SubmissionApiTest {
         server = MockWebServer().apply { start() }
         val retrofit = ApiClientFactory.retrofit(ApiConfig(server.url("/api/v1/").toString()), OkHttpClient(), json)
         recognitionApi = retrofit.create(RecognitionApi::class.java)
-        recognition = RecognitionRepositoryImpl(recognitionApi, clock)
+        recognition = RecognitionRepositoryImpl(recognitionApi, Json { ignoreUnknownKeys = true }, clock)
         submissions = retrofit.create(SubmissionApi::class.java)
     }
 

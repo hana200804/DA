@@ -49,9 +49,6 @@
   <string name="map_filter_preview">Bản xem trước đang hiển thị nhóm biển tốc độ. Bộ lọc đầy đủ sẽ có khi kết nối dữ liệu biển báo.</string>
   <string name="close">Đóng</string>
   <string name="cancel">Hủy</string>
-  <string name="gps_waiting">Chưa có GPS</string>
-  <string name="camera_preview_label">Minh họa camera</string>
-  <string name="camera_preview_hint">Bấm Bắt đầu lái xe để nhận diện biển báo bằng camera sau, kể cả khi mất mạng.</string>
   <string name="drive_active_title">Camera lái xe</string>
   <string name="end_drive">Kết thúc lái xe</string>
   <string name="camera_live_description">Hình ảnh trực tiếp từ camera sau</string>
@@ -237,4 +234,7 @@
   <string name="sign_detail_code_tag">%1$s</string>
   <string name="sign_detail_speed">Tốc độ tối đa: %1$d km/h</string>
   <string name="map_type_not_found">Chưa có biển %1$s nào được ghi nhận trên bản đồ.</string>
+  <string name="drive_intro_title">Sẵn sàng lái xe</string>
+  <string name="drive_intro_subtitle">Signa nhận diện biển báo qua camera sau ngay trên máy, kể cả khi mất mạng.</string>
+  <string name="drive_intro_offline">Chạy không cần mạng</string>
 </resources>

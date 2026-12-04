@@ -29,13 +29,13 @@ import com.signa.app.ui.drive.DriveUiState
 import com.signa.app.ui.map.MapScreen
 import com.signa.app.ui.navigation.SignaAppContent
 import com.signa.app.ui.navigation.SignaAppUiState
-import com.signa.app.ui.recognition.RecognitionScreen
-import com.signa.app.ui.recognition.RecognitionUiState
+import com.signa.app.ui.sign.recognition.RecognitionScreen
+import com.signa.app.ui.sign.recognition.RecognitionUiState
 import com.signa.app.ui.settings.SettingsScreen
 import com.signa.app.ui.settings.SettingsUiState
-import com.signa.app.ui.submission.SubmissionItemUiState
-import com.signa.app.ui.submission.SubmissionScreen
-import com.signa.app.ui.submission.SubmissionUiState
+import com.signa.app.ui.account.submission.SubmissionItemUiState
+import com.signa.app.ui.account.submission.SubmissionScreen
+import com.signa.app.ui.account.submission.SubmissionUiState
 import com.signa.app.ui.theme.SignaTheme
 
 @Composable

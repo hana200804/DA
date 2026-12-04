@@ -3,6 +3,8 @@ package com.signa.app.data.repository
 import com.signa.app.data.mapper.toDomain
 import com.signa.app.data.remote.signa.api.RecognitionApi
 import com.signa.app.data.remote.signa.client.jpegMediaType
+import com.signa.app.data.remote.signa.error.ApiException
+import com.signa.app.data.remote.signa.error.apiCall
 import com.signa.app.domain.model.recognition.RecognitionError
 import com.signa.app.domain.model.recognition.RecognitionException
 import com.signa.app.domain.model.recognition.RecognitionModelOptions
@@ -13,14 +15,12 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import retrofit2.HttpException
 
 class RecognitionRepositoryImpl @Inject constructor(
     private val api: RecognitionApi,
+    private val json: Json,
     private val clock: Clock
 ) : RecognitionRepository {
     override suspend fun models(): RecognitionModelOptions = request { api.models() }.toDomain()
@@ -32,22 +32,17 @@ class RecognitionRepositoryImpl @Inject constructor(
         )
     }.toDomain()
 
+    /** Lỗi chung của API đi qua [apiCall]; ở đây chỉ đổi các mã riêng của dịch vụ nhận diện sang lỗi domain. */
     private suspend fun <T> request(block: suspend () -> T): T = try {
-        block()
-    } catch (failure: HttpException) {
-        val response = failure.response()
-        val code = runCatching {
-            response?.errorBody()?.use { body ->
-                Json.parseToJsonElement(body.string()).jsonObject["code"]?.jsonPrimitive?.content
-            }
-        }.getOrNull()
+        apiCall(json, block)
+    } catch (failure: ApiException) {
+        val code = failure.error?.code
         throw when {
-            failure.code() == 503 && code == "RECOGNITION_UNAVAILABLE" ->
+            failure.status == 503 && code == "RECOGNITION_UNAVAILABLE" ->
                 RecognitionException(RecognitionError.UNAVAILABLE, cause = failure)
-            failure.code() == 429 && code == "RATE_LIMITED" -> RecognitionException(
-                RecognitionError.RATE_LIMITED, retryAfterSeconds(response?.headers()?.get("Retry-After")), failure
-            )
-            failure.code() == 413 -> RecognitionException(RecognitionError.PHOTO_TOO_LARGE, cause = failure)
+            failure.status == 429 && code == "RATE_LIMITED" ->
+                RecognitionException(RecognitionError.RATE_LIMITED, retryAfterSeconds(failure.retryAfter), failure)
+            failure.status == 413 -> RecognitionException(RecognitionError.PHOTO_TOO_LARGE, cause = failure)
             else -> failure
         }
     }

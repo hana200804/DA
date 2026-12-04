@@ -10,7 +10,7 @@ import com.signa.app.domain.model.recognition.SignSighting
 import com.signa.app.domain.repository.AuthRepository
 import com.signa.app.domain.repository.LocationRepository
 import com.signa.app.domain.repository.SettingsRepository
-import com.signa.app.domain.usecase.SubmitDetectionUseCase
+import com.signa.app.domain.repository.SubmissionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import java.time.Clock
@@ -31,7 +31,7 @@ internal class DriveViewModel @Inject constructor(
     private val auth: AuthRepository,
     settings: SettingsRepository,
     private val locations: LocationRepository,
-    private val submitDetection: SubmitDetectionUseCase,
+    private val submissions: SubmissionRepository,
     private val clock: Clock,
     @param:ApplicationScope private val appScope: CoroutineScope
 ) : ViewModel() {
@@ -61,7 +61,7 @@ internal class DriveViewModel @Inject constructor(
     fun submitSighting(sighting: SignSighting) {
         appScope.launch {
             try {
-                submitDetection(sighting)
+                submissions.enqueueSighting(sighting)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

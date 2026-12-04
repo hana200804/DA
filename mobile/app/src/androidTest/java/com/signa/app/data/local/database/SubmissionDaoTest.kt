@@ -18,7 +18,7 @@ class SubmissionDaoTest {
     @Test
     fun loai_ban_ghi_cu_nhat_va_giu_client_id_khi_thu_lai() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val db = Room.inMemoryDatabaseBuilder(context, SubmissionDatabase::class.java).build()
+        val db = Room.inMemoryDatabaseBuilder(context, SignaDatabase::class.java).build()
         try {
             val dao = db.submissions()
             val ids = List(501) { UUID.randomUUID().toString() }

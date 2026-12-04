@@ -1,35 +1,12 @@
 package com.signa.app.ui.map
 
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import com.signa.app.ui.map.directions.DirectionsUiState
 import com.signa.app.domain.model.location.DeviceLocation
 import com.signa.app.domain.model.location.LocationProblem
 import com.signa.app.domain.model.map.GeoPoint
 import com.signa.app.domain.model.map.MapCluster
-import com.signa.app.domain.model.map.MapViewport
-import com.signa.app.domain.model.map.VisibleSigns
-import com.signa.app.domain.model.sign.SignCatalog
 import com.signa.app.domain.model.sign.SignCategory
 import com.signa.app.domain.model.sign.SignType
-import com.signa.app.domain.repository.MapFilterRepository
-import com.signa.app.domain.repository.SignCatalogRepository
-import com.signa.app.domain.repository.SignRepository
-import com.signa.app.ui.signcatalog.CATALOG_MAP_ARGUMENT
-import com.signa.app.ui.signcatalog.signDataCall
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 enum class MapLoadStatus { Loading, Ready, MissingKey, Failed }
 
@@ -77,9 +54,9 @@ data class SignMarkerUiState(
     val iconUrl: String? = null
 )
 
-data class SignViewportUiState(
-    val visible: VisibleSigns = VisibleSigns(),
-    val selectedId: String? = null,
-    val loading: Boolean = true,
-    val hasError: Boolean = false
+/** Ghép trạng thái chỉ đường vào bản đồ: vị trí mới nhất, lỗi vị trí và trạng thái đang định vị. */
+internal fun MapUiState.withTrip(trip: DirectionsUiState): MapUiState = copy(
+    userLocation = listOfNotNull(userLocation, trip.originFix).maxByOrNull { it.capturedAtEpochMillis },
+    locationProblem = trip.locationProblem ?: locationProblem,
+    isLocating = isLocating || trip.isRouting
 )

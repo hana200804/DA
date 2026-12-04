@@ -8,9 +8,9 @@ import com.signa.app.domain.model.map.MapDestination
 import com.signa.app.domain.model.map.RoadRoute
 import com.signa.app.domain.model.map.RoutingOptions
 import com.signa.app.domain.model.map.RoutingVehicle
-import com.signa.app.ui.directions.DirectionsUiState
-import com.signa.app.ui.directions.MapPanel
-import com.signa.app.ui.directions.MapSearchMode
+import com.signa.app.ui.map.directions.DirectionsUiState
+import com.signa.app.ui.map.directions.MapPanel
+import com.signa.app.ui.map.directions.MapSearchMode
 import com.signa.app.ui.map.components.SignFilterContent
 import com.signa.app.domain.model.sign.SignCategory
 import com.signa.app.domain.model.sign.SignType

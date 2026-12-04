@@ -1,5 +1,10 @@
 package com.signa.app.data.repository
 
+import android.content.Context
+import com.signa.app.di.DefaultDispatcher
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import com.signa.app.data.local.database.dao.SignCatalogDao
 import com.signa.app.data.local.database.entity.SignCatalogEntity
 import com.signa.app.data.mapper.toDomain
@@ -12,7 +17,7 @@ import com.signa.app.data.remote.signa.error.apiCall
 import com.signa.app.domain.model.sign.SignType
 import com.signa.app.domain.repository.SignCatalogRepository
 import java.io.IOException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -22,20 +27,35 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 
-class SignCatalogRepositoryImpl(
+@Singleton
+class SignCatalogRepositoryImpl internal constructor(
     private val api: SignCatalogApi,
     private val dao: SignCatalogDao,
-    bundled: SignCatalogSnapshot,
+    readBundled: () -> SignCatalogSnapshot,
     private val config: ApiConfig,
-    private val json: Json
+    private val json: Json,
+    private val dispatcher: CoroutineDispatcher
 ) : SignCatalogRepository {
+    @Inject constructor(
+        @ApplicationContext context: Context,
+        api: SignCatalogApi,
+        dao: SignCatalogDao,
+        config: ApiConfig,
+        json: Json,
+        @DefaultDispatcher dispatcher: CoroutineDispatcher
+    ) : this(api, dao, {
+        context.assets.open(BUNDLED_CATALOG).bufferedReader().use { json.decodeFromString<SignCatalogSnapshot>(it.readText()) }
+    }, config, json, dispatcher)
+
+    /** Danh mục đóng gói chỉ đọc khi chưa có bản lưu, trên [dispatcher] chứ không ở luồng chính. */
+    private val bundled by lazy(readBundled)
     private val refreshMutex = Mutex()
     private val source = config.baseUrl.toString()
 
     /** Bản lưu gần nhất theo máy chủ; chưa có thì dùng danh mục đóng gói trong assets. */
     private val snapshots = dao.observe(source).map { entity ->
         entity?.let { json.decodeFromString<SignCatalogSnapshot>(it.payload) } ?: bundled
-    }.flowOn(Dispatchers.Default)
+    }.flowOn(dispatcher)
     override val catalog = snapshots.map { it.toDomain() }
 
     override suspend fun refresh() = refreshMutex.withLock {
@@ -71,7 +91,7 @@ class SignCatalogRepositoryImpl(
         return type.toDomain()
     }
 
-    private suspend fun save(snapshot: SignCatalogSnapshot) = withContext(Dispatchers.Default) {
+    private suspend fun save(snapshot: SignCatalogSnapshot) = withContext(dispatcher) {
         dao.save(SignCatalogEntity(source, json.encodeToString(snapshot)))
     }
 
@@ -80,4 +100,8 @@ class SignCatalogRepositoryImpl(
     private fun publicUrl(value: String): String? = config.baseUrl.resolve(value)
         ?.takeIf { it.username.isEmpty() && it.password.isEmpty() }
         ?.toString()
+
+    private companion object {
+        const val BUNDLED_CATALOG = "sign-catalog-v1.json"
+    }
 }

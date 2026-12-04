@@ -3,7 +3,7 @@
 ## Phần đã triển khai
 
 - VietMap Android SDK 4.1.1 trong Compose qua AndroidView, quản lý lifecycle và giữ logo/attribution.
-- Bản đồ nền thật. Khi camera bản đồ dừng, `SignViewportViewModel` gọi backend lấy biển hoặc cụm biển trong vùng nhìn và vẽ bằng GeoJSON + SymbolLayer. Mỗi biển vẽ bằng ảnh loại biển trong danh mục, nhỏ dần khi thu nhỏ bản đồ.
+- Bản đồ nền thật. Khi camera bản đồ dừng, `SignViewport` trong `MapViewModel` gọi backend lấy biển hoặc cụm biển trong vùng nhìn và vẽ bằng GeoJSON + SymbolLayer. Mỗi biển vẽ bằng ảnh loại biển trong danh mục, nhỏ dần khi thu nhỏ bản đồ.
 - Vào tab Bản đồ thì app tự định vị một lần và bay camera tới vị trí của bạn; không còn thẻ "Vị trí hiện tại".
 - Phía trên có logo Signa, ô tìm kiếm, và hàng dưới gồm nút lọc tròn tách riêng cùng các chip Địa chỉ/Biển báo.
 - Bảng **Lọc Biển Báo** cho tìm, lọc theo nhóm và chọn từng loại biển trên lưới 2 cột. Thay đổi chỉ có hiệu lực khi bấm **Áp dụng**. Nhóm và các loại bị ẩn lưu trong DataStore, giữ khi mở lại app.
@@ -49,14 +49,14 @@ Build lại sau khi đổi key:
 | Cấp dependency | `di/NetworkModule.kt` (DirectionsApi), `di/RepositoryModule.kt` |
 | Lấy vị trí thiết bị | `data/repository/LocationRepositoryImpl.kt` |
 | Biển theo vùng, bộ lọc nhóm và loại bị ẩn | `data/repository/SignRepositoryImpl.kt`, `MapFilterRepositoryImpl.kt`, `data/local/datastore/MapFilterDataStore.kt` |
-| Tải biển theo vùng nhìn, lọc nhóm/loại, tìm vùng có một loại biển, chọn biển | `ui/map/SignViewportViewModel.kt` |
+| Tải biển theo vùng nhìn, lọc nhóm/loại, tìm vùng có một loại biển, chọn biển | `ui/map/MapViewModel.kt` (lớp `SignViewport`) |
 | State tìm/lọc biển theo tốc độ và định vị | `ui/map/MapViewModel.kt` |
-| State tìm địa chỉ/chọn điểm/tính tuyến, hủy tác vụ cũ | `ui/directions/DirectionsViewModel.kt` |
+| State tìm địa chỉ/chọn điểm/tính tuyến, hủy tác vụ cũ | `ui/map/directions/DirectionsViewModel.kt` |
 | Xin quyền và nối state với UI | `ui/map/MapRoute.kt` |
-| Compose và thẻ kết quả | `ui/map/MapScreen.kt`, `ui/directions/components/DirectionsPanel.kt` |
+| Compose và thẻ kết quả | `ui/map/MapScreen.kt`, `ui/map/directions/components/DirectionsPanel.kt` |
 | Render SDK, line/marker, camera và lifecycle | `ui/map/components/VietMapView.kt`, `SignMarker.kt` |
 | Bảng Lọc Biển Báo | `ui/map/components/SignFilterSheet.kt` |
-| Hộp thoại chi tiết biển trên bản đồ | `ui/map/components/SignDetailDialog.kt` |
+| Hộp thoại chi tiết biển trên bản đồ | `ui/map/MapScreen.kt` (`SignDetailDialog`) |
 | Hộp thoại chi tiết loại biển và ảnh biển dùng chung | `ui/components/SignTypeDetailDialog.kt`, `ui/components/SignTypeIcon.kt` |
 
 Không gọi Retrofit/GPS bên trong Composable. Bản đồ không lưu biển vào Room; biển luôn lấy từ backend theo vùng nhìn.

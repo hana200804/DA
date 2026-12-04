@@ -1,6 +1,8 @@
 package com.signa.app.ui.drive
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -123,32 +125,54 @@ private fun cameraStatusText(status: CameraStatus) = when (status) {
     CameraStatus.ModelHashError -> R.string.camera_model_integrity_error
 }
 
+/** Trang chuẩn bị lái xe: giới thiệu và hướng dẫn trước khi mở camera. */
 @Composable
 fun DriveIntroScreen(modifier: Modifier = Modifier, onStart: () -> Unit = {}, onReplay: (() -> Unit)? = null) {
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            SignaWordmark()
-            Text(stringResource(R.string.gps_waiting), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("--", style = MaterialTheme.typography.displayLarge)
-                    Text(stringResource(R.string.speed_unit), Modifier.padding(start = 8.dp, bottom = 10.dp))
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(modifier.fillMaxSize().background(colors.background)) {
+        val wide = maxWidth >= 840.dp
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(Modifier.widthIn(max = if (wide) 1080.dp else 640.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    SignaWordmark()
+                    Spacer(Modifier.weight(1f))
+                    IntroPill(stringResource(R.string.drive_intro_offline))
                 }
-                SpeedLimitBadge(null, Modifier.size(64.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.drive_intro_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.drive_intro_subtitle), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                }
+                CameraIllustration(Modifier.fillMaxWidth().aspectRatio(if (wide) 21f / 9f else 16f / 10f))
+                // Nút nằm ngay dưới khung ảnh, cách một khoảng thay vì ghim ở đáy màn hình.
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = onStart, Modifier.widthIn(max = 640.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) {
+                        Icon(painterResource(R.drawable.ic_drive), null, Modifier.size(22.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.start_drive), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    if (onReplay != null) TextButton(onClick = onReplay) { Text(stringResource(R.string.video_replay)) }
+                }
             }
         }
-        CameraIllustration(Modifier.fillMaxWidth().heightIn(min = 280.dp))
-        SignaPrimaryButton(stringResource(R.string.start_drive), onStart, Modifier.fillMaxWidth())
-        if (onReplay != null) {
-            TextButton(onClick = onReplay, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.video_replay))
-            }
-        }
-        Text(stringResource(R.string.camera_preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+@Composable
+private fun IntroPill(text: String) {
+    Surface(shape = CircleShape, color = ReadyGreen.copy(alpha = .12f)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).background(ReadyGreen, CircleShape))
+            Spacer(Modifier.width(6.dp))
+            Text(text, color = ReadyGreen, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+private val ReadyGreen = Color(0xFF15803D)
