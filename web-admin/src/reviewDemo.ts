@@ -225,7 +225,7 @@ export const reviewDemo = {
   async mapSignTypes() {
     return readCatalogTypes()
       .filter((row) => row.active)
-      .map(({ code, name }) => ({ code, name }));
+      .map(({ code, name, iconUrl }) => ({ code, name, iconUrl }));
   },
   async createMapSign(_token: string, input: MapSignInput) {
     const { signTypeCode, location, headingDeg } = validateSignChanges(

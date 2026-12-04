@@ -703,6 +703,20 @@ tbody tr:hover {
   width: 100px;
   height: 100px;
 }
+.sign-code {
+  border: 1px solid #b8bec4;
+  border-radius: 4px;
+  background: #f3f4f5;
+  color: #343a40;
+  font:
+    700 9px/1.1 Consolas,
+    monospace;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sign-graphic.sign-code.large {
+  font-size: 16px;
+}
 .sign-image {
   height: 32px;
   width: 32px;
@@ -1691,7 +1705,7 @@ tbody tr:hover {
   border-radius: 8px;
   overflow: hidden;
 }
-.evidence-empty .sign-graphic {
+.evidence-empty :is(.sign-graphic, .sign-image) {
   z-index: 1;
   filter: drop-shadow(0 6px 8px #6f8d6420);
   margin-bottom: 25px;
@@ -2997,7 +3011,6 @@ tbody tr:hover {
 .review-map-pin[role='img'] {
   pointer-events: none;
 }
-.review-map-sign,
 .review-map-cluster,
 .review-map-density {
   display: grid;
@@ -3013,12 +3026,21 @@ tbody tr:hover {
   line-height: 1;
 }
 .review-map-sign {
-  width: 12px;
-  height: 12px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
 }
-.admin-map .review-map-sign {
-  width: 18px;
-  height: 18px;
+.review-map-sign img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.review-map-sign.sign-code {
+  padding: 2px;
+  border: 1px solid #b8bec4;
+  background: #f3f4f5;
 }
 .review-map-cluster {
   width: 34px;

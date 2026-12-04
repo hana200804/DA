@@ -54,12 +54,6 @@ function catalogError(error: unknown) {
   return errorMessage(error);
 }
 
-function iconSource(url?: string | null) {
-  return url?.startsWith('/icons/')
-    ? new URL(url, location.origin).href
-    : (url ?? undefined);
-}
-
 export function SignaCatalog({ token, canManage, notify }: Props) {
   const categories = useLoad(() => catalogApi.catalogCategories(), [token]);
   const result = useLoad(
@@ -190,10 +184,7 @@ export function SignaCatalog({ token, canManage, notify }: Props) {
                             }
                           >
                             <span className="sign-tile">
-                              <SignImage
-                                code={type.code}
-                                src={iconSource(type.iconUrl)}
-                              />
+                              <SignImage code={type.code} src={type.iconUrl} />
                             </span>
                             <span>
                               <span className="code">{type.code}</span>
@@ -482,11 +473,7 @@ function SignTypeDialog({
         type && (
           <>
             <div className="sign-detail-hero">
-              <SignImage
-                code={type.code}
-                src={iconSource(type.iconUrl)}
-                large
-              />
+              <SignImage code={type.code} src={type.iconUrl} large />
             </div>
             <p>{type.description || 'Chưa có ý nghĩa.'}</p>
             <dl className="details-list">

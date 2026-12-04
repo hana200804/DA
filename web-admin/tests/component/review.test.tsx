@@ -1,4 +1,11 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -69,7 +76,10 @@ vi.mock('maplibre-gl', () => ({
 
 const queue = 'http://localhost/api/v1/admin/review-queue';
 const detail = 'http://localhost/api/v1/admin/signs/sign-1';
-const server = setupServer();
+const catalog = 'http://localhost/api/v1/sign-types';
+const server = setupServer(
+  http.get(catalog, () => HttpResponse.json({ items: [] })),
+);
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
@@ -225,4 +235,77 @@ test('CT-W04 lấy khung nhìn sau moveend và hủy lần tải nếu bản đ�
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('hàng đợi và chi tiết dùng ảnh danh mục, hàng thiếu ảnh hiển thị ô mã', async () => {
+  const oneWay = {
+    ...reviewSign,
+    signTypeCode: 'I.407a',
+    signName: 'Đường một chiều',
+  };
+  const unillustrated = {
+    ...reviewSign,
+    id: 'sign-2',
+    signTypeCode: 'I.409',
+    signName: 'Chỗ quay xe',
+  };
+  server.use(
+    http.get(queue, () =>
+      HttpResponse.json({ items: [oneWay, unillustrated], total: 2 }),
+    ),
+    http.get(detail, () => HttpResponse.json(oneWay)),
+    http.get(catalog, () =>
+      HttpResponse.json({
+        items: [
+          {
+            code: oneWay.signTypeCode,
+            name: oneWay.signName,
+            iconUrl: '/icons/one-way.png',
+          },
+          {
+            code: unillustrated.signTypeCode,
+            name: unillustrated.signName,
+            iconUrl: null,
+          },
+        ],
+      }),
+    ),
+  );
+  const user = renderQueue();
+  const image = await screen.findByRole('img', { name: 'Biển báo I.407a' });
+  expect(image.getAttribute('src')).toBe('/icons/one-way.png');
+  const noImage = screen.getByRole('row', { name: /Chỗ quay xe/ });
+  expect(noImage.querySelector('.sign-tile')?.textContent).toBe('I.409');
+  expect(noImage.querySelector('.sign-tile svg, .sign-tile img')).toBeNull();
+
+  const cell = screen.getByRole('button', { name: /Đường một chiều/ });
+  await user.click(cell);
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(
+    (await dialog.findByRole('img', { name: 'Biển báo I.407a' })).getAttribute(
+      'src',
+    ),
+  ).toBe('/icons/one-way.png');
+  fireEvent.error(image);
+  expect(cell.querySelector('.sign-tile')?.textContent).toBe('I.407a');
+});
+
+test('marker dùng ảnh đúng mã và hiện ô mã khi ảnh vắng hoặc tải lỗi', () => {
+  const { location } = reviewSign;
+  const { container } = render(
+    <ReviewMap
+      center={location}
+      nearby={[
+        { id: 'one-way', signTypeCode: 'I.407a', location },
+        { id: 'turn', signTypeCode: 'I.409', location },
+      ]}
+      icons={new Map([['I.407a', '/icons/one-way.png']])}
+    />,
+  );
+  const [oneWay, turn] = container.querySelectorAll('.review-map-sign');
+  const image = oneWay.querySelector('img')!;
+  expect(image.getAttribute('src')).toBe('/icons/one-way.png');
+  expect(turn.textContent).toBe('I.409');
+  fireEvent.error(image);
+  expect(oneWay.textContent).toBe('I.407a');
 });

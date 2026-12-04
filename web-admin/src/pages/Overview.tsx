@@ -11,15 +11,10 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { catalogApi, demoContributors, isDemo, reviewApi } from '../api';
-import {
-  Empty,
-  ErrorPanel,
-  Loading,
-  SignGraphic,
-  useLoad,
-} from '../components';
+import { Empty, ErrorPanel, Loading, SignImage, useLoad } from '../components';
 import { dateLabel, percentage } from '../domain';
 import { readDemo } from '../demo';
+import { signTypeIcons } from '../mapTypes';
 import { reportReasonLabels } from '../reportTypes';
 import type { PageKey } from '../types';
 
@@ -74,6 +69,7 @@ export function Overview({
     ]);
     return {
       signTypeCount: types.filter((row) => row.active).length,
+      icons: signTypeIcons(types),
       pending,
       users,
     };
@@ -194,7 +190,10 @@ export function Overview({
                         onClick={() => navigate('pending')}
                       >
                         <span className="sign-tile">
-                          <SignGraphic code={row.signTypeCode} />
+                          <SignImage
+                            code={row.signTypeCode}
+                            src={data.icons.get(row.signTypeCode)}
+                          />
                         </span>
                         <span className="queue-info">
                           <strong>{row.signName || row.signTypeCode}</strong>

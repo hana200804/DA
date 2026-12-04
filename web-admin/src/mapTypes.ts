@@ -21,6 +21,12 @@ export type MapResult =
 export interface MapSignType {
   code: string;
   name: string;
+  iconUrl?: string | null;
+}
+export type SignTypeIcons = ReadonlyMap<string, string | null | undefined>;
+
+export function signTypeIcons(types?: MapSignType[] | null): SignTypeIcons {
+  return new Map(types?.map(({ code, iconUrl }) => [code, iconUrl]));
 }
 export interface MapSignInput {
   signTypeCode: string;
