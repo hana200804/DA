@@ -96,5 +96,3 @@ SELECT 'W.245a' AS code, 'Nhắc người lái giảm tốc độ trước đo�
 SET t.description = seed.description, t.updated_at = UTC_TIMESTAMP(3)
 WHERE t.label_map_version = 1 AND t.label_id IS NOT NULL
   AND (t.description IS NULL OR t.description = '');
-
-UPDATE catalog_generation SET generation = generation + 1 WHERE id = 1 AND ROW_COUNT() > 0;

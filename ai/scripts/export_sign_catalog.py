@@ -34,8 +34,6 @@ JOIN (
 SET t.description = seed.description, t.updated_at = UTC_TIMESTAMP(3)
 WHERE t.label_map_version = {version} AND t.label_id IS NOT NULL
   AND (t.description IS NULL OR t.description = '');
-
-UPDATE catalog_generation SET generation = generation + 1 WHERE id = 1 AND ROW_COUNT() > 0;
 """
 
 
@@ -87,6 +85,10 @@ def main() -> None:
     if args.migration:
         with args.migration.open("x", encoding="utf-8") as migration:
             migration.write(sql)
+            migration.write(
+                "\nUPDATE catalog_generation SET generation = generation + 1 "
+                "WHERE id = 1 AND ROW_COUNT() > 0;\n"
+            )
 
 
 if __name__ == "__main__":
