@@ -8,7 +8,8 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import type { MapBounds, MapCluster } from './mapTypes';
+import { normalizedImage } from './domain';
+import type { MapBounds, MapCluster, SignTypeIcons } from './mapTypes';
 import type { Location, NearbySign } from './reviewTypes';
 
 const rasterStyle: StyleSpecification = {
@@ -38,6 +39,7 @@ export type MapProps = {
   center: Location;
   location?: Location;
   nearby?: NearbySign[];
+  icons?: SignTypeIcons;
   clusters?: MapCluster[];
   density?: MapCluster[];
   fitBounds?: MapBounds;
@@ -56,6 +58,7 @@ export function ReviewMap({
   center,
   location,
   nearby,
+  icons,
   clusters,
   density,
   fitBounds,
@@ -218,6 +221,22 @@ export function ReviewMap({
       const element = document.createElement(selectable ? 'button' : 'span');
       element.className = 'review-map-sign';
       element.title = sign.signTypeCode;
+      const showCode = () => {
+        element.classList.add('sign-code');
+        element.textContent = sign.signTypeCode;
+      };
+      const iconUrl = normalizedImage(
+        icons?.get(sign.signTypeCode) ?? undefined,
+      );
+      if (iconUrl) {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.addEventListener('error', showCode, { once: true });
+        image.src = iconUrl;
+        element.append(image);
+      } else {
+        showCode();
+      }
       if (selectable)
         element.setAttribute(
           'aria-label',
@@ -257,7 +276,7 @@ export function ReviewMap({
     }
 
     return () => markers.forEach((marker) => marker.remove());
-  }, [nearby, clusters, density, selectable]);
+  }, [nearby, icons, clusters, density, selectable]);
 
   return (
     <div

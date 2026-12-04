@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,7 +96,7 @@ internal fun SignCatalogContent(
                 color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
                 Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    SpeedLimitBadge(type.speedKmh, Modifier.size(40.dp))
+                    SignTypeIllustration(type, 40.dp)
                     Text("${type.code} · ${type.name}", style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -131,15 +134,29 @@ internal fun SignCatalogTypeDetail(
 
 @Composable
 internal fun SignTypeDescription(type: SignTypeDto, category: String?) {
-    if (type.iconUrl != null) {
-        SignRemoteImage(type.iconUrl, stringResource(R.string.sign_catalog_illustration), Modifier.size(112.dp)) {
-            SpeedLimitBadge(type.speedKmh, Modifier.size(88.dp))
-        }
-    } else {
-        SpeedLimitBadge(type.speedKmh, Modifier.size(88.dp))
-    }
+    SignTypeIllustration(type, 112.dp)
     Text("${type.code} · ${type.name}", style = MaterialTheme.typography.titleLarge)
     Text(category ?: type.categoryCode, style = MaterialTheme.typography.labelLarge)
     Text(stringResource(R.string.sign_meaning_title), style = MaterialTheme.typography.titleMedium)
     Text(type.description ?: stringResource(R.string.sign_catalog_no_description))
+}
+
+@Composable
+private fun SignTypeIllustration(type: SignTypeDto, size: Dp) {
+    val fallback: @Composable () -> Unit = {
+        if (type.speedKmh != null) {
+            SpeedLimitBadge(type.speedKmh, Modifier.size(size))
+        } else {
+            Surface(Modifier.size(size), color = MaterialTheme.colorScheme.surface,
+                shape = MaterialTheme.shapes.small) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(type.code, Modifier.padding(2.dp), textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+    if (type.iconUrl.isNullOrBlank()) fallback()
+    else SignRemoteImage(type.iconUrl, stringResource(R.string.sign_catalog_illustration),
+        Modifier.size(size), fallback)
 }

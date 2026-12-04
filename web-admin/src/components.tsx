@@ -278,39 +278,18 @@ export function SignGraphic({
   type?: string;
   large?: boolean;
 }) {
-  const family = type || code[0];
+  if (code)
+    return (
+      <span className={`sign-graphic sign-code ${large ? 'large' : ''}`}>
+        {code}
+      </span>
+    );
   return (
     <span
       className={`sign-graphic ${large ? 'large' : ''}`}
       aria-label={`Hình minh họa ${code}`}
     >
-      {code === 'P.127' ? (
-        <svg viewBox="0 0 80 80" aria-hidden="true">
-          <circle
-            cx="40"
-            cy="40"
-            r="33"
-            fill="white"
-            stroke="#e14f4e"
-            strokeWidth="7"
-          />
-          <text
-            x="40"
-            y="51"
-            fontSize="31"
-            fontWeight="700"
-            textAnchor="middle"
-            fill="#233338"
-          >
-            50
-          </text>
-        </svg>
-      ) : code === 'P.102' ? (
-        <svg viewBox="0 0 80 80" aria-hidden="true">
-          <circle cx="40" cy="40" r="35" fill="#e14f4e" />
-          <rect x="15" y="34" width="50" height="12" rx="2" fill="white" />
-        </svg>
-      ) : family === 'W' ? (
+      {type === 'W' ? (
         <svg viewBox="0 0 80 80" aria-hidden="true">
           <path
             d="M40 6 76 70H4Z"
@@ -326,7 +305,7 @@ export function SignGraphic({
             strokeLinecap="round"
           />
         </svg>
-      ) : family === 'R' ? (
+      ) : type === 'R' ? (
         <svg viewBox="0 0 80 80" aria-hidden="true">
           <circle cx="40" cy="40" r="35" fill="#4286c7" />
           <path
@@ -337,39 +316,11 @@ export function SignGraphic({
             strokeLinejoin="round"
           />
         </svg>
-      ) : code === 'I.434a' ? (
-        <svg viewBox="0 0 80 80" aria-hidden="true">
-          <rect x="8" y="5" width="64" height="70" rx="5" fill="#4286c7" />
-          <rect x="19" y="14" width="42" height="48" rx="6" fill="white" />
-          <rect x="24" y="21" width="32" height="21" rx="2" fill="#4286c7" />
-          <circle cx="28" cy="52" r="4" fill="#4286c7" />
-          <circle cx="52" cy="52" r="4" fill="#4286c7" />
-          <path d="M25 62v5m30-5v5" stroke="white" strokeWidth="6" />
-        </svg>
-      ) : code === 'I.423a' ? (
-        <svg viewBox="0 0 80 80" aria-hidden="true">
-          <rect x="6" y="5" width="68" height="70" rx="5" fill="#4286c7" />
-          <path d="M40 12 70 65H10Z" fill="white" />
-          <circle cx="42" cy="32" r="4" fill="#233338" />
-          <path
-            d="m39 38-5 12 11 10m-7-15 12 3m-14 1-9 11"
-            fill="none"
-            stroke="#233338"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-        </svg>
-      ) : family === 'I' ? (
+      ) : type === 'I' ? (
         <svg viewBox="0 0 80 80" aria-hidden="true">
           <rect x="8" y="5" width="64" height="70" rx="7" fill="#4286c7" />
-          <path
-            d="M30 58V23h14a11 11 0 0 1 0 22H30"
-            fill="none"
-            stroke="white"
-            strokeWidth="7"
-          />
         </svg>
-      ) : family === 'P' ? (
+      ) : type === 'P' ? (
         <svg viewBox="0 0 80 80" aria-hidden="true">
           <circle
             cx="40"
@@ -381,7 +332,7 @@ export function SignGraphic({
           />
           <path d="m17 17 46 46" stroke="#e14f4e" strokeWidth="7" />
         </svg>
-      ) : family === 'S' ? (
+      ) : type === 'S' ? (
         <svg viewBox="0 0 80 80" aria-hidden="true">
           <rect
             x="5"
@@ -411,19 +362,18 @@ export function SignImage({
   code,
   large = false,
 }: {
-  src?: string;
+  src?: string | null;
   code: string;
   large?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
-  const url = normalizedImage(src);
-  useEffect(() => setFailed(false), [src]);
-  return url && !failed ? (
+  const [failedUrl, setFailedUrl] = useState('');
+  const url = normalizedImage(src ?? undefined);
+  return url && url !== failedUrl ? (
     <img
       className={`sign-image ${large ? 'large' : ''}`}
       src={url}
       alt={`Biển báo ${code}`}
-      onError={() => setFailed(true)}
+      onError={() => setFailedUrl(url)}
     />
   ) : (
     <SignGraphic code={code} large={large} />
@@ -434,11 +384,13 @@ export function Evidence({
   bbox,
   code,
   demo,
+  iconUrl,
 }: {
   src: string;
   bbox?: string | null;
   code: string;
   demo: boolean;
+  iconUrl?: string | null;
 }) {
   const [failed, setFailed] = useState(false);
   const url = normalizedImage(src);
@@ -448,7 +400,7 @@ export function Evidence({
     return (
       <div className="evidence-empty">
         <div className="evidence-grid" />
-        <SignGraphic code={code} large />
+        <SignImage code={code} src={iconUrl} large />
         <span>
           {demo ? 'Ảnh minh họa, không phải ảnh chụp' : 'Chưa có ảnh hợp lệ'}
         </span>

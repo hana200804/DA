@@ -1,15 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { reviewApi } from '../api';
-import {
-  Empty,
-  ErrorPanel,
-  Loading,
-  SignGraphic,
-  useLoad,
-} from '../components';
+import { Empty, ErrorPanel, Loading, SignImage, useLoad } from '../components';
 import { errorMessage, SessionExpiredError } from '../domain';
-import { isPublished, type MapSignInput, type MapSignPatch } from '../mapTypes';
+import {
+  isPublished,
+  signTypeIcons,
+  type MapSignInput,
+  type MapSignPatch,
+} from '../mapTypes';
 import { ReviewApiError } from '../reviewApi';
 import { ReviewMap } from '../lazyReviewMap';
 import type { MapViewport } from '../reviewMap';
@@ -92,6 +91,7 @@ export function MapSigns({
     [token, selectedId],
   );
   const catalog = useLoad(() => reviewApi.mapSignTypes(), [token]);
+  const icons = useMemo(() => signTypeIcons(catalog.data), [catalog.data]);
   const sign = detail.data?.id === selectedId ? detail.data : null;
   const published = sign && isPublished(sign.status) ? sign : null;
   const signs = map.data?.mode === 'SIGNS' ? map.data.items : undefined;
@@ -315,6 +315,7 @@ export function MapSigns({
                 : published?.location
             }
             nearby={signs}
+            icons={icons}
             clusters={clusters}
             onChange={draft && !busy ? changePosition : undefined}
             onViewport={setViewport}
@@ -350,7 +351,10 @@ export function MapSigns({
           {published && !action && (
             <section className="duplicates">
               <div className="review-sign-title">
-                <SignGraphic code={published.signTypeCode} />
+                <SignImage
+                  code={published.signTypeCode}
+                  src={icons.get(published.signTypeCode)}
+                />
                 <div>
                   <span className="code">{published.signTypeCode}</span>
                   <h3>{published.signName || published.signTypeCode}</h3>
