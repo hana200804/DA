@@ -218,7 +218,7 @@ Toạ độ box là số thực theo pixel. `name`, `description`, `iconUrl` là
 | POST | `/submissions` | `submission:create` | Gửi một đề xuất | FR-04, FR-12 |
 | GET | `/me/submissions` | Đăng nhập | Đề xuất của tôi | FR-11 |
 | GET | `/me/reports` | Đăng nhập | Báo cáo của tôi và kết quả | FR-10 |
-| GET | `/places/search?q=` | Công khai | Tìm địa điểm, kết quả có toạ độ | FR-14 |
+| GET | `/places/search?q=` | Công khai | Khung tìm địa điểm phía backend | FR-14 |
 
 Chi tiết biển công khai áp dụng cùng trạng thái hiển thị như bản đồ. API trả `404` khi ID không tồn tại hoặc biển chưa công bố, đã bị từ chối hay đã gỡ.
 
@@ -226,7 +226,9 @@ Chi tiết biển công khai áp dụng cùng trạng thái hiển thị như b�
 
 `GET /places/search` nhận `q` dài 2–100 ký tự sau khi bỏ khoảng trắng hai đầu. Thiếu `q` hoặc độ dài không hợp lệ trả `400 VALIDATION_ERROR`. Mỗi IP được tối đa 30 truy vấn hợp lệ trong một cửa sổ 60 giây. Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
 
-Với cấu hình mặc định `signa.places.provider=none`, API trả `200` và `{ "items": [] }`. Khi có nhà cung cấp, mỗi mục có dạng `{ name, location: { lat, lng } }`. Nhà cung cấp thực tế sẽ được bổ sung sau khi chốt Q6.
+`PlacesController` và `NoopPlaceSearch` là khung tích hợp phía backend. Với `signa.places.provider=none`, API trả `200` và `{ "items": [] }`. Hợp đồng khi có nhà cung cấp trả các mục dạng `{ name, location: { lat, lng } }`.
+
+Ứng dụng Android thực hiện FR-14 bằng cách gọi trực tiếp VietMap Search để lấy gợi ý và tọa độ.
 
 ### Biển trong vùng
 

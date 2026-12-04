@@ -35,7 +35,7 @@ Mọi quyết định phải truy được về các ý trên; phần ngoài đ�
 ## Việc còn mở
 
 - Hỏi GVHD Q3 về giấy phép dữ liệu. Kết luận Q1, Q2 và cập nhật GPU Q4 nằm trong [Đặc tả §11](docs/02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ).
-- Chốt thiết bị Android và server tham chiếu (Q7) để hoàn tất AI-04 và nghiệm thu NFR-01, NFR-02.
+- Chốt thiết bị Android và server tham chiếu (Q7) để đo hiệu năng và nghiệm thu NFR-01, NFR-02.
 - Duyệt [ADR-0008](docs/adr/0008-huan-luyen-tren-colab-va-kaggle.md) về việc dùng Colab và Kaggle cho các lượt huấn luyện sau.
 - Chưa chọn hướng mở rộng nào để đưa vào tài liệu. Đề xuất đang chờ quyết định:
   - P1: kết hợp 3 mô hình bằng Weighted Boxes Fusion + hiệu chỉnh độ tin cậy (ECE); bản đồ và hàng đợi duyệt cập nhật thời gian thực bằng SSE.

@@ -63,4 +63,6 @@ Notebook ở commit `ec5171e` chấm trên Colab Tesla T4 với `SIGNA_GROUP=yol
 | Recall | 86,56% | 87,61% | +1,05 |
 | Recall biển cấm | 86,79% | 87,07% | +0,28 |
 
-**960-syn chưa đạt NFR-05.** Test mAP@0.5 thiếu 0,10 điểm phần trăm so với mốc 85%. Ứng viên giữ nguyên theo val, không chọn lại theo test. Phiên chấm không đo thời gian nên **NFR-02 chưa đo**. Chấm lại trên CPU cho kết quả trùng từng giá trị với số liệu Colab trên test và val tái tạo. [Hồ sơ test v1.1](../test-v1.1.md#chấm-yolov8s-960-syn-trên-colab), [Số liệu test](evaluation/metrics-test.json), [Nguồn và SHA-256](evaluation/provenance.json)
+**960-syn chưa đạt NFR-05.** Test mAP@0.5 thiếu 0,10 điểm phần trăm so với mốc 85%. Cấu hình triển khai giữ theo quyết định trên val. Phiên chấm không đo thời gian nên **NFR-02 chưa đo**. Chấm lại trên CPU cho kết quả trùng từng giá trị với số liệu Colab trên test và val tái tạo. [Hồ sơ test v1.1](../test-v1.1.md#chấm-yolov8s-960-syn-trên-colab), [Số liệu test](evaluation/metrics-test.json), [Nguồn và SHA-256](evaluation/provenance.json)
+
+Tệp `best.pt` đang chạy có kích thước 22.632.362 byte và SHA-256 khớp thẻ mô hình. Kích thước trong thẻ dùng MB thập phân. [Thẻ mô hình](model_card.json)

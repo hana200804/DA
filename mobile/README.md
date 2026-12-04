@@ -1,6 +1,6 @@
 # Signa — Ứng dụng di động
 
-Ứng dụng Android cho người lái: nhận diện biển báo ngay trên điện thoại, cảnh báo bằng giọng nói, xem bản đồ biển báo và dẫn đường.
+Ứng dụng Android Signa cho người lái, hỗ trợ nhận diện biển báo, tra cứu danh mục và xem biển trên bản đồ.
 
 > **Trạng thái tuần 2:** khung MVVM + Hilt + Flow; điều hướng, DataStore, Room, Retrofit/OkHttp và đầy đủ tài khoản giả lập có lưu/khôi phục/hết hạn phiên. API client đã kiểm thử bằng MockWebServer; chưa nối backend thật. Xem [ARCHITECTURE.md](ARCHITECTURE.md) để biết cấu trúc hiện tại, cách thử tài khoản và giới hạn nghiệm thu.
 
@@ -40,7 +40,7 @@ Kết quả build và kiểm thử: [Nghiệm thu tuần 2](WEEK2_ACCEPTANCE.md)
 | Nhận diện biển báo trên thiết bị (TFLite) theo luồng camera | Huấn luyện mô hình (thuộc [`ai/`](../ai/)) |
 | Theo dõi biển qua nhiều khung, bỏ phiếu nhãn | iOS |
 | Cảnh báo giọng nói (vượt tốc độ, biển cấm sắp tới) | Điều khiển phương tiện |
-| Bản đồ biển báo, tải trước theo tuyến, dẫn đường | Chế độ xe máy |
+| Bản đồ biển báo và tìm địa điểm (FR-14) | Dẫn đường và tìm tuyến (phần mở rộng ngoài đề tài) |
 | Gửi quan sát (kết quả + ảnh cắt) lên server khi có mạng | Gửi toàn bộ khung hình |
 | Nhận và thay mô hình mới qua mạng | |
 
@@ -122,12 +122,15 @@ mobile/
 | --- | --- | --- |
 | Lái xe | Camera + khung biển nhận diện, tốc độ hiện tại, giới hạn hiện hành, cảnh báo | FR-01 → FR-05 |
 | Bản đồ | Biển báo quanh vị trí, lọc theo nhóm/điểm tin cậy, chi tiết biển | FR-06 → FR-08 |
-| Dẫn đường | Tìm địa chỉ, chỉ đường, bật nhận diện tự động khi dẫn đường | FR-09 |
+| Tìm địa điểm | Gọi trực tiếp VietMap Search. Chọn gợi ý để di chuyển bản đồ | FR-14 |
 | Tra cứu biển | Chụp ảnh → mã biển, ý nghĩa theo QCVN 41 | FR-10 |
 | Đóng góp của tôi | Thống kê quan sát đã gửi, trạng thái | FR-11 |
 | Tài khoản / Cài đặt | Đăng nhập, loại xe, bật/tắt giọng nói, chỉ gửi qua Wi-Fi | FR-12, FR-13 |
 
 Mã yêu cầu tham chiếu [Đặc tả yêu cầu](../docs/02-dac-ta-yeu-cau.md).
+
+Backend giữ `PlacesController` và `NoopPlaceSearch` làm khung tích hợp cho `GET /api/v1/places/search`.
+Chức năng chỉ đường sau khi chọn địa điểm là phần mở rộng ngoài đề tài.
 
 ## Yêu cầu hiệu năng
 
