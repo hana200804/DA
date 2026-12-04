@@ -64,7 +64,10 @@ def main() -> None:
         item["recognizable"] = True
         items.append(item)
 
-    catalog = {"categories": categories, "types": {"labelMapVersion": labels.version, "items": items}}
+    catalog = {
+        "categories": categories,
+        "types": {"labelMapVersion": labels.version, "items": items},
+    }
     assets = ROOT / "mobile/app/src/main/assets"
     write_catalog(assets / f"sign-catalog-v{labels.version}.json", catalog)
     write_catalog(ROOT / "web-admin/src/catalogDefaults.json", catalog)

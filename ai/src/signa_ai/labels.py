@@ -106,7 +106,9 @@ def parse_label_map(raw: Any) -> LabelMap:
         if speed is not None and (not isinstance(speed, int) or speed <= 0):
             raise LabelMapError(f"{where} ({code}): `speed_kmh` phải là số nguyên dương")
         description = item.get("description")
-        if description is not None and (not isinstance(description, str) or not description.strip()):
+        if description is not None and (
+            not isinstance(description, str) or not description.strip()
+        ):
             raise LabelMapError(f"{where} ({code}): `description` phải là chuỗi không rỗng")
 
         if class_id in by_id:
