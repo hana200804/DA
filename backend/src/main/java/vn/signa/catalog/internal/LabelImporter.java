@@ -154,7 +154,7 @@ public class LabelImporter {
                 c.code(),
                 categoryCode,
                 c.name(),
-                null,
+                c.description(),
                 c.speedKmh(),
                 null,
                 c.id(),

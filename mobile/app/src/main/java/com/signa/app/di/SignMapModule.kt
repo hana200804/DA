@@ -39,11 +39,11 @@ object SignMapModule {
         config: ApiConfig,
         json: Json
     ): SignCatalogRepository {
-        if (BuildConfig.USE_FAKE_BACKEND) return FakeSignCatalogRepository()
-        val database = Room.databaseBuilder(context, SignCatalogDatabase::class.java, "sign-catalog.db").build()
         val bundled = context.assets.open("sign-catalog-v1.json").bufferedReader().use {
             json.decodeFromString<SignCatalogSnapshot>(it.readText())
         }
+        if (BuildConfig.USE_FAKE_BACKEND) return FakeSignCatalogRepository(bundled)
+        val database = Room.databaseBuilder(context, SignCatalogDatabase::class.java, "sign-catalog.db").build()
         val store = RoomSignCatalogStore(database.catalog(), json, config.baseUrl.toString(), bundled)
         return RemoteSignCatalogRepository(api, store, config, json)
     }
