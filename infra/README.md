@@ -23,6 +23,9 @@ docker compose -f infra/compose.yaml --profile dev up -d --build
 Mở `http://localhost:8080`. Xem [HTTP local](#http-local) để kiểm tra gateway
 và các dịch vụ.
 
+Để chạy trên Windows với MySQL mới và tách khỏi stack đang có, xem
+[Dựng Signa với volume mới trên Windows](windows-volume-moi.md).
+
 ## Cấu hình
 
 Máy chạy Compose, kể cả demo, cần có `ai/data/labels.yaml` từ repo. Compose
