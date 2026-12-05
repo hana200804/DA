@@ -617,7 +617,7 @@ Tải ảnh minh hoạ dùng multipart part `icon`. Backend xác thực cấu tr
 
 Mã loại biển mới dài từ 1 đến 30 ký tự và khớp `[A-Za-z0-9][A-Za-z0-9._~-]{0,29}`. Khi đổi nhóm của loại, nhóm lưu trên các biển cùng mã cũng đổi trong giao dịch đó.
 
-Mỗi thay đổi danh mục ghi lịch sử `SIGN_CATEGORY` hoặc `SIGN_TYPE` trong cùng giao dịch, với người thực hiện và giá trị trước, sau. Backend xoá `cache:sign-types` sau khi commit.
+Mỗi thay đổi danh mục ghi lịch sử `SIGN_CATEGORY` hoặc `SIGN_TYPE` trong cùng giao dịch, với người thực hiện và giá trị trước, sau. Các thay đổi loại biển tăng `catalog_generation` để lần đọc tiếp theo dùng khoá Redis mới. Khoá cũ tự hết hạn theo TTL.
 
 Người dùng trong danh sách có dạng `{ id, email, displayName, role, status, createdAt, lastLoginAt }`. `q` tìm theo một phần email, không phân biệt hoa thường; `%` và `_` trong `q` được hiểu là ký tự thường. `role` là `USER`, `MODERATOR` hoặc `ADMIN`; `status` là `ACTIVE` hoặc `LOCKED`. Trang mặc định `page = 0`, `size = 20`, sắp theo ngày tạo mới nhất. Quản trị viên tự hạ vai trò hoặc tự khoá chính mình thì nhận `422 BUSINESS_RULE`.
 
