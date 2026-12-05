@@ -12,7 +12,8 @@ và tạo cấu hình local.
 cp infra/.env.example infra/.env
 ```
 
-Đổi các mật khẩu và khoá truy cập mẫu trong `infra/.env`. Đặt
+Đổi các mật khẩu và khoá truy cập mẫu trong `infra/.env`. Tạo bí mật bằng
+`openssl rand -hex 32` và lưu vào `SIGNA_OTP_SECRET` để backend khởi động. Đặt
 `SIGNA_BOOTSTRAP_ADMIN_EMAIL` và `SIGNA_BOOTSTRAP_ADMIN_PASSWORD` nếu cần tạo
 quản trị viên đầu tiên. Giữ `infra/.env` ngoài Git.
 
@@ -45,7 +46,9 @@ Khi khởi tạo volume MySQL, script dùng `SIGNA_DB_MIGRATOR_USER` và
 khác `root` và có 1–32 ký tự trong tập `A–Z`, `a–z`, `0–9`, `_`, `.`, `-`.
 Với volume đã tạo, cần đổi tài khoản trong MySQL trước khi đổi cấu hình kết nối.
 
-Mặc định Compose dùng checkpoint và thẻ mô hình trong `ai/models/`. Để dùng
+Mặc định Compose dùng checkpoint và thẻ mô hình trong `ai/models/`. Script
+tải từng thẻ mô hình cập nhật từ Release `models-v1.1` và kiểm SHA-256 theo
+manifest trong repo. Nếu trọng số đã khớp, script chỉ tải thẻ mô hình. Để dùng
 thư mục khác, truyền đường dẫn cho `./ai/scripts/download_models.sh` và đặt
 `SIGNA_RECOGNITION_MODELS_DIR` trong `infra/.env` trỏ tới thư mục đó.
 Đường dẫn tương đối tính từ `infra/`. Compose mount thư mục ở chế độ chỉ

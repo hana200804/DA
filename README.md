@@ -20,7 +20,8 @@ Từ gốc repo, dùng Bash (Git Bash trên Windows) và Docker Compose 2.24.4 t
 cp infra/.env.example infra/.env
 ```
 
-Đổi các mật khẩu và khoá truy cập mẫu trong `infra/.env`, rồi chạy.
+Đổi các mật khẩu và khoá truy cập mẫu trong `infra/.env`. Tạo bí mật bằng
+`openssl rand -hex 32` và lưu vào `SIGNA_OTP_SECRET` trong tệp này trước khi chạy.
 
 ```sh
 docker compose -f infra/compose.yaml --profile dev up -d --build

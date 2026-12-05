@@ -100,7 +100,7 @@ classes:
     code: P.130
     category: prohibitory
     name: Cấm dừng xe và đỗ xe
-    description: "Cấm xe cơ giới dừng và đỗ ở phía đường có biển, trừ xe được quyền ưu tiên. Lệnh cấm bắt đầu tại biển và kéo dài đến nút giao kế tiếp hoặc vị trí kết thúc theo báo hiệu. Biển phụ có thể quy định thời gian áp dụng."
+    description: "Cấm xe cơ giới dừng và đỗ ở phía đường có biển, trừ xe được quyền ưu tiên. Xe buýt theo tuyến dừng ở vị trí được hướng dẫn. Lệnh cấm kéo dài từ biển đến nút giao tiếp giáp hoặc vị trí kết thúc theo báo hiệu. Biển phụ có thể quy định giờ áp dụng."
   - id: 17
     code: P.131a
     category: prohibitory
@@ -135,7 +135,7 @@ classes:
     code: R.415a
     category: mandatory
     name: Biển gộp làn đường theo phương tiện
-    description: "Cho biết số làn và loại xe được phép lưu thông trên từng làn. Khi cần chuyển làn để ra vào hoặc dừng, đỗ bên đường, thực hiện theo vạch kẻ và tổ chức giao thông tại chỗ."
+    description: "Cho biết số làn và loại xe được phép đi trên từng làn. Hiệu lệnh phân làn này không áp dụng khi xe chuyển làn để ra, vào hoặc dừng, đỗ bên đường. Khi chuyển làn, phải theo vạch kẻ và quy định tại chỗ."
   - id: 24
     code: R.420
     category: mandatory
@@ -190,7 +190,7 @@ classes:
     code: W.210
     category: warning
     name: Giao nhau với đường sắt có rào chắn
-    description: "Báo trước chỗ đường bộ giao với đường sắt có rào chắn kín hoặc nửa kín và có nhân viên đường sắt điều khiển giao thông."
+    description: "Báo trước chỗ giao nhau giữa đường bộ và đường sắt có rào chắn, chẳng hạn cần chắn hoặc giàn chắn."
   - id: 35
     code: W.220
     category: warning
@@ -210,7 +210,7 @@ classes:
     code: W.239b
     category: warning
     name: Chiều cao tĩnh không thực tế
-    description: "Cảnh báo vị trí có chiều cao tĩnh không bị giới hạn. Trị số thể hiện khoảng cách thực tế từ điểm cao nhất của mặt đường đến điểm thấp nhất của chướng ngại vật phía trên."
+    description: "Cảnh báo chướng ngại vật phía trên làm giới hạn khoảng trống theo chiều cao. Số trên biển chỉ khoảng cách thực tế từ điểm cao nhất của mặt đường đến điểm thấp nhất của chướng ngại vật."
   - id: 39
     code: W.245a
     category: warning
@@ -240,7 +240,7 @@ classes:
     code: I.434a
     category: other
     name: Bến xe buýt
-    description: "Chỉ dẫn nơi xe buýt dừng, đỗ để đón và trả khách. Biển phụ có thể ghi thông tin tuyến và lộ trình."
+    description: "Chỉ dẫn nơi dừng, đỗ để hành khách lên xuống xe buýt. Biển phụ cung cấp thông tin tuyến. Nếu vị trí chỉ là điểm dừng, biển ghi Điểm dừng xe buýt."
   - id: 45
     code: other_indication
     category: other
