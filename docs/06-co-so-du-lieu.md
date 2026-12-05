@@ -223,6 +223,10 @@ Chỉ mục: `INDEX(category_code, active)`. Danh mục chỉ vài trăm dòng n
 
 ### signs
 
+Cột `source` nhận `FIELD` (mặc định cho biển nhập tay và biển gom từ đề xuất)
+hoặc `OSM_DEMO` cho biển minh hoạ. Bộ gom đề xuất chỉ tìm biển cùng nguồn
+`FIELD`. Xem [nguồn dữ liệu demo](05-du-lieu.md#biển-minh-hoạ-trên-bản-đồ-demo).
+
 | Cột | Kiểu | Ràng buộc | Mô tả |
 | --- | --- | --- | --- |
 | `id` | CHAR(36) | PK | |

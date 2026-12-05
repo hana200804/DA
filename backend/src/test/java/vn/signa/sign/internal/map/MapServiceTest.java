@@ -16,6 +16,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import vn.signa.shared.storage.Bucket;
 import vn.signa.shared.storage.ObjectStorage;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.internal.map.MapResult.LatLng;
 import vn.signa.sign.internal.map.MapResult.MapCluster;
 import vn.signa.sign.internal.map.MapResult.MapSign;
@@ -85,7 +86,15 @@ class MapServiceTest {
 
   private static List<MapSign> signs(int n) {
     MapSign sign =
-        new MapSign("id", "P.123a", "PROHIBITORY", new LatLng(0.5, 0.5), null, "APPROVED", 0.9);
+        new MapSign(
+            "id",
+            "P.123a",
+            "PROHIBITORY",
+            new LatLng(0.5, 0.5),
+            null,
+            "APPROVED",
+            0.9,
+            SignSource.FIELD);
     return Collections.nCopies(n, sign);
   }
 
@@ -101,6 +110,7 @@ class MapServiceTest {
         3,
         1,
         Instant.parse("2026-01-15T08:30:12.345Z"),
-        coverKey);
+        coverKey,
+        SignSource.FIELD);
   }
 }

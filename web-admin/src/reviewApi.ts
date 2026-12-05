@@ -356,7 +356,8 @@ export function createReviewApi(base = '/api/v1') {
         !data.decisions ||
         !data.processingTime ||
         !Array.isArray(data.signsByCategory) ||
-        !Array.isArray(data.densityCells)
+        !Array.isArray(data.densityCells) ||
+        !data.signSourceCounts
       )
         throw new Error(
           'Backend Signa chưa trả về dữ liệu thống kê theo định dạng dự kiến.',

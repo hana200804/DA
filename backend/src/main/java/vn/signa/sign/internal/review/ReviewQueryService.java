@@ -77,7 +77,8 @@ public class ReviewQueryService {
                     row.suggestion(),
                     row.distinctSubmitters(),
                     row.flags(),
-                    row.createdAt()))
+                    row.createdAt(),
+                    row.source()))
             .toList();
     return new QueuePage(items, query.page(), query.size(), repository.count(query));
   }
@@ -95,7 +96,9 @@ public class ReviewQueryService {
     List<SubmissionRow> submissions = repository.submissions(row.id());
     List<NearbySign> nearby =
         repository.nearby(row.id(), row.location(), NEARBY_RADIUS_M, NEARBY_LIMIT).stream()
-            .map(n -> new NearbySign(n.id(), n.signTypeCode(), latLng(n.location()), n.status()))
+            .map(n ->
+                new NearbySign(
+                    n.id(), n.signTypeCode(), latLng(n.location()), n.status(), n.source()))
             .toList();
     return new DetailSnapshot(row, signName, weights, submissions, nearby);
   }
@@ -123,7 +126,8 @@ public class ReviewQueryService {
         row.denyCount(),
         snapshot.weights(),
         snapshot.submissions().stream().map(this::submission).toList(),
-        snapshot.nearby());
+        snapshot.nearby(),
+        row.source());
   }
 
   private record DetailSnapshot(

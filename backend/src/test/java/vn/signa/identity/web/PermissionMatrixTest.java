@@ -61,6 +61,7 @@ import vn.signa.recognition.internal.CompareResult;
 import vn.signa.recognition.internal.DetectResult;
 import vn.signa.recognition.internal.ModelList;
 import vn.signa.recognition.internal.RecognitionService;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.SubmissionStatus;
 import vn.signa.sign.internal.SubmissionService;
 import vn.signa.sign.internal.feedback.RatingService;
@@ -410,7 +411,8 @@ class PermissionMatrixTest {
                 new StatisticsView.Decisions(0, 0),
                 new StatisticsView.ProcessingTime(null, 0),
                 List.of(),
-                List.of()));
+                List.of(),
+                new StatisticsView.SignSourceCounts(0, 0)));
     when(recognition.compare(any(), anyString()))
         .thenReturn(new CompareResult(new DetectResult.ImageSize(8, 8), List.of()));
     when(places.search("Hanoi")).thenReturn(new PlaceSearch.Result(List.of()));
@@ -437,7 +439,8 @@ class PermissionMatrixTest {
                     0,
                     0,
                     Instant.parse("2026-01-15T08:30:12.345Z"),
-                    null)));
+                    null,
+                    SignSource.FIELD)));
     when(map.detail(anyString(), anyString()))
         .thenAnswer(call ->
             map.detail(call.getArgument(0, String.class))

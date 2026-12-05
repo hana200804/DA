@@ -1,8 +1,11 @@
 package vn.signa.sign.internal.map;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
+import vn.signa.sign.api.SignSource;
 
 /** Kết quả {@code GET /signs}: từng biển, hoặc điểm gộp theo ô lưới khi quá 500 biển. */
+@Schema(oneOf = {MapResult.Signs.class, MapResult.Clusters.class})
 public sealed interface MapResult {
 
   Mode mode();
@@ -21,7 +24,8 @@ public sealed interface MapResult {
       LatLng location,
       Integer headingDeg,
       String status,
-      double confidence) {}
+      double confidence,
+      SignSource source) {}
 
   record MapCluster(LatLng location, long count) {}
 

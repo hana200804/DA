@@ -3,6 +3,7 @@ package vn.signa.sign.internal.review;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.internal.review.ReviewViews.Detail;
 import vn.signa.sign.internal.review.ReviewViews.LatLng;
 import vn.signa.sign.internal.review.ReviewViews.NearbySign;
@@ -50,6 +51,9 @@ public final class ReviewDetails {
                 CREATED.plusMillis(657),
                 "GROUPED",
                 "https://minio/sub-1.jpg")),
-        List.of(new NearbySign("near-1", "P.123b", new LatLng(21.0286, 105.8049), "APPROVED")));
+        List.of(
+            new NearbySign(
+                "near-1", "P.123b", new LatLng(21.0286, 105.8049), "APPROVED", SignSource.FIELD)),
+        SignSource.FIELD);
   }
 }

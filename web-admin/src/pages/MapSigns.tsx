@@ -12,7 +12,7 @@ import {
 import { ReviewApiError } from '../reviewApi';
 import { ReviewMap } from '../lazyReviewMap';
 import type { MapViewport } from '../reviewMap';
-import type { Location, ReviewDetail } from '../reviewTypes';
+import { osmDemoLabel, type Location, type ReviewDetail } from '../reviewTypes';
 
 const initialCenter = { lat: 21.019, lng: 105.811 };
 const initialZoom = 14;
@@ -70,6 +70,7 @@ export function MapSigns({
     zoom: initialZoom,
   });
   const [viewport, setViewport] = useState<MapViewport | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -321,6 +322,43 @@ export function MapSigns({
             onViewport={setViewport}
             onSelect={!action ? (marker) => select(marker.id) : undefined}
           />
+          <div className="map-osm-legend">
+            <span>● {osmDemoLabel}</span>
+            <a href="https://www.openstreetmap.org/copyright">
+              © OpenStreetMap contributors (ODbL)
+            </a>
+          </div>
+          {!!signs?.length && !action && (
+            <details
+              onToggle={(event) => setListOpen(event.currentTarget.open)}
+            >
+              <summary>Danh sách biển trong vùng ({signs.length})</summary>
+              {listOpen && (
+                <label className="field">
+                  Chọn biển trong vùng
+                  <select
+                    value={
+                      signs.some((item) => item.id === selectedId)
+                        ? (selectedId ?? '')
+                        : ''
+                    }
+                    onChange={(event) => {
+                      if (event.target.value) select(event.target.value);
+                    }}
+                  >
+                    <option value="">Chọn biển</option>
+                    {signs.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.signTypeCode} · {item.location.lat.toFixed(5)},{' '}
+                        {item.location.lng.toFixed(5)}
+                        {item.source === 'OSM_DEMO' ? ` · ${osmDemoLabel}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </details>
+          )}
           {map.loading && (
             <p className="muted" role="status">
               Đang tải biển trong vùng…
@@ -364,9 +402,11 @@ export function MapSigns({
                 <div>
                   <dt>Trạng thái</dt>
                   <dd>
-                    {published.status === 'APPROVED'
-                      ? 'Đã duyệt'
-                      : 'Đang rà soát'}
+                    {published.source === 'OSM_DEMO'
+                      ? osmDemoLabel
+                      : published.status === 'APPROVED'
+                        ? 'Đã duyệt'
+                        : 'Đang rà soát'}
                   </dd>
                 </div>
                 <div>
@@ -385,6 +425,12 @@ export function MapSigns({
                   </dd>
                 </div>
               </dl>
+              {published.source === 'OSM_DEMO' && (
+                <p className="muted">
+                  Vị trí suy từ thuộc tính đường của OpenStreetMap, chưa khảo
+                  sát thực địa.
+                </p>
+              )}
               {(canReadAudit || canEdit) && (
                 <div className="modal-actions">
                   {canReadAudit && (

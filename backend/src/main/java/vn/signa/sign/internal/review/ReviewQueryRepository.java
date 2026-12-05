@@ -11,6 +11,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.Geo;
 import vn.signa.sign.clustering.GeoPoint;
 import vn.signa.sign.internal.map.BoundingBoxSql;
@@ -24,7 +25,7 @@ class ReviewQueryRepository {
       """
       SELECT id, sign_type_code, category_code, heading_deg, status, confidence, suggestion,
              distinct_submitters, flags, created_at, version, location_locked, related_sign_id,
-             cover_crop_key, confirm_count, deny_count,
+             cover_crop_key, confirm_count, deny_count, source,
              ST_Latitude(location) AS lat, ST_Longitude(location) AS lng
       FROM signs
       """;
@@ -61,7 +62,8 @@ class ReviewQueryRepository {
       String relatedSignId,
       String coverCropKey,
       int confirmCount,
-      int denyCount) {}
+      int denyCount,
+      SignSource source) {}
 
   record SubmissionRow(
       String id,
@@ -76,7 +78,8 @@ class ReviewQueryRepository {
       String status,
       String cropKey) {}
 
-  record NearbyRow(String id, String signTypeCode, GeoPoint location, String status) {}
+  record NearbyRow(
+      String id, String signTypeCode, GeoPoint location, String status, SignSource source) {}
 
   List<SignRow> queue(QueueQuery query) {
     return bind(SIGN_COLUMNS + where(query) + QUEUE_ORDER + " LIMIT :size OFFSET :offset", query)
@@ -153,7 +156,7 @@ class ReviewQueryRepository {
             + " :earthRadius)";
     JdbcClient.StatementSpec spec =
         jdbc.sql(
-                "SELECT id, sign_type_code, status, ST_Latitude(location) AS lat,"
+                "SELECT id, sign_type_code, status, source, ST_Latitude(location) AS lat,"
                     + " ST_Longitude(location) AS lng FROM signs"
                     + " WHERE id <> :id AND status IN ('APPROVED', 'UNDER_REVIEW') AND "
                     + bounds
@@ -176,7 +179,8 @@ class ReviewQueryRepository {
                 rs.getString("id"),
                 rs.getString("sign_type_code"),
                 ReviewSql.location(rs),
-                rs.getString("status")))
+                rs.getString("status"),
+                SignSource.valueOf(rs.getString("source"))))
         .list();
   }
 
@@ -240,6 +244,7 @@ class ReviewQueryRepository {
         rs.getString("related_sign_id"),
         rs.getString("cover_crop_key"),
         rs.getInt("confirm_count"),
-        rs.getInt("deny_count"));
+        rs.getInt("deny_count"),
+        SignSource.valueOf(rs.getString("source")));
   }
 }

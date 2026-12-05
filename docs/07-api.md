@@ -247,11 +247,15 @@ GET /api/v1/signs?bbox=105.79,21.02,105.82,21.05&zoom=14&categories=PROHIBITORY
       "location": { "lat": 21.0285, "lng": 105.8048 },
       "headingDeg": 92,
       "status": "APPROVED",
-      "confidence": 0.91
+      "confidence": 0.91,
+      "source": "FIELD"
     }
   ]
 }
 ```
+
+Mỗi biển trong `GET /signs` và các API chi tiết có `source` là `FIELD` hoặc
+`OSM_DEMO`. `OSM_DEMO` là biển minh hoạ suy từ dữ liệu đường OpenStreetMap.
 
 `bbox` bắt buộc và phải có cận dưới nhỏ hơn cận trên ở cả hai trục. Tách vùng
 vắt qua kinh tuyến 180° thành hai truy vấn. `categories` và `signTypeCodes`
@@ -459,6 +463,8 @@ Các thao tác ghi khác trả `204`.
 
 `GET /admin/review-queue` nhận `status` (`PENDING` hoặc `UNDER_REVIEW`, bỏ trống thì lấy cả hai), `suggestion`, `categories` (danh sách mã nhóm cách nhau bởi dấu phẩy), `bbox` (như `GET /signs`), `page` tính từ 0 và `size` mặc định 20, tối đa 100. Thứ tự là "Nên duyệt" trước, rồi `confidence` giảm dần, rồi `createdAt` tăng dần, cuối cùng theo `id`.
 
+`POST /admin/signs` nhận `source` tùy chọn, mặc định `FIELD`. Hàng đợi, chi tiết và biển lân cận trả `source`.
+
 `GET /admin/signs/{id}` trả biển ở mọi trạng thái, `404` nếu không có. `submissions` sắp theo `receivedAt` tăng dần, mỗi đề xuất có thêm `status`. `codeWeights` gồm cả mã có trọng số 0. `nearbySigns` không gồm chính biển đang xem, biển gần nhất đứng trước.
 
 Trạng thái áp dụng của từng thao tác:
@@ -555,14 +561,16 @@ API trả đối tượng sau.
   "decisions": { "approved": 30, "rejected": 4 },
   "processingTime": { "averageMs": 5400000, "samples": 34 },
   "signsByCategory": [{ "categoryCode": "PROHIBITORY", "name": "Biển cấm", "count": 120 }],
-  "densityCells": [{ "location": { "lat": 21.03, "lng": 105.80 }, "count": 18 }]
+  "densityCells": [{ "location": { "lat": 21.03, "lng": 105.80 }, "count": 18 }],
+  "signSourceCounts": { "communityApproved": 118, "osmDemo": 500 }
 }
 ```
 
 - `submissionsByDay` đếm đề xuất theo `received_at` và ngày UTC. Danh sách theo thứ tự ngày tăng dần, gồm cả ngày có số đếm 0.
-- `decisions` đếm biển ở trạng thái `APPROVED` hoặc `REJECTED` có `reviewed_at` trong khoảng.
+- `decisions` đếm biển nguồn `FIELD` ở trạng thái `APPROVED` hoặc `REJECTED` có `reviewed_at` trong khoảng.
 - `processingTime` đo mili-giây từ đề xuất đầu tiên của biển tới `reviewed_at` cho các biển được đếm trong `decisions`. Chỉ biển đã có đề xuất tại thời điểm quyết định mới góp mẫu. `averageMs` là `null` khi `samples` bằng 0.
-- `signsByCategory` đếm toàn bộ biển `APPROVED` theo nhóm và trả tên nhóm từ danh mục. `densityCells` gom cùng tập biển theo ô lưới của bản đồ ở zoom 12. Hai trường này phản ánh độ phủ tại thời điểm truy vấn.
+- `signsByCategory` đếm toàn bộ biển `FIELD` ở trạng thái `APPROVED` theo nhóm và trả tên nhóm từ danh mục. `densityCells` gom cùng tập biển theo ô lưới của bản đồ ở zoom 12. Hai trường này phản ánh độ phủ tại thời điểm truy vấn.
+- `signSourceCounts.communityApproved` đếm biển `FIELD` đã duyệt có đề xuất. `osmDemo` đếm biển `OSM_DEMO` đang công bố trên bản đồ. Hai số đếm theo trạng thái hiện tại và độc lập với bộ lọc ngày.
 
 `/admin/recognition/compare` nhận multipart `image` và dùng cùng quy tắc kiểm tra ảnh với `/recognition/detect`. Mỗi tài khoản được tối đa 10 lượt so sánh trong một cửa sổ 60 giây, với bộ đếm riêng. Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
 

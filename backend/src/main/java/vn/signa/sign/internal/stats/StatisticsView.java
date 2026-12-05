@@ -11,7 +11,10 @@ public record StatisticsView(
     Decisions decisions,
     ProcessingTime processingTime,
     List<CategoryCount> signsByCategory,
-    List<MapCluster> densityCells) {
+    List<MapCluster> densityCells,
+    SignSourceCounts signSourceCounts) {
+
+  public record SignSourceCounts(long communityApproved, long osmDemo) {}
 
   public record DailySubmissions(LocalDate date, long count) {}
 

@@ -5,6 +5,7 @@ import static vn.signa.sign.internal.ReviewItSupport.ADMIN;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -61,6 +62,38 @@ class StatisticsIT extends IntegrationTest {
     setReceivedAt(it.member(approved, it.submitter(), code, "0.9", at), "2015-01-15T12:00");
     setReceivedAt(it.member(rejected, it.submitter(), code, "0.9", at), "2015-01-17T22:00");
 
+    var osm =
+        it.body(
+                it.send(
+                    "POST",
+                    ADMIN + "/signs",
+                    admin.token(),
+                    Map.of(
+                        "signTypeCode",
+                        code,
+                        "location",
+                        Map.of("lat", at.lat(), "lng", at.lng()),
+                        "source",
+                        "OSM_DEMO")),
+                201)
+            .get("id")
+            .asString();
+    jdbc.update("UPDATE signs SET reviewed_at = '2015-01-16 00:00:00' WHERE id = ?", osm);
+    assertThat(it.detail(admin, osm).path("source").asString()).isEqualTo("OSM_DEMO");
+    assertThat(
+            it.body(it.send("GET", "/api/v1/signs/" + osm, null, null), 200)
+                .path("source")
+                .asString())
+        .isEqualTo("OSM_DEMO");
+    var map =
+        it.body(
+            it.send("GET", "/api/v1/signs?bbox=-169.12,78.12,-169.11,78.13&zoom=18", null, null),
+            200);
+    assertThat(map.path("items"))
+        .filteredOn(item -> item.path("id").asString().equals(osm))
+        .singleElement()
+        .satisfies(item -> assertThat(item.path("source").asString()).isEqualTo("OSM_DEMO"));
+
     var result =
         it.body(
             it.send(
@@ -73,6 +106,8 @@ class StatisticsIT extends IntegrationTest {
     assertThat(result.get("submissionsByDay"))
         .extracting(day -> day.get("date").asString() + "=" + day.get("count").asInt())
         .containsExactly("2015-01-15=1", "2015-01-16=0", "2015-01-17=1", "2015-01-18=0");
+    assertThat(result.at("/signSourceCounts/osmDemo").asLong()).isEqualTo(1);
+    assertThat(result.at("/signSourceCounts/communityApproved").asLong()).isGreaterThanOrEqualTo(1);
     assertThat(result.at("/decisions/approved").asLong()).isEqualTo(2);
     assertThat(result.at("/decisions/rejected").asLong()).isEqualTo(1);
     assertThat(result.at("/processingTime/samples").asLong()).isEqualTo(2);

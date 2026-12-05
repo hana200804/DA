@@ -32,6 +32,7 @@ import vn.signa.catalog.api.SignCatalog;
 import vn.signa.catalog.api.SignTypeView;
 import vn.signa.shared.error.ApiException;
 import vn.signa.shared.error.ErrorCode;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.CodeWeight;
 import vn.signa.sign.clustering.GeoPoint;
 import vn.signa.sign.clustering.MemberSubmission;
@@ -132,8 +133,10 @@ class ReviewServiceTest {
           .isInstanceOfSatisfying(
               ApiException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.BUSINESS_RULE));
     }
-    assertThatThrownBy(
-            () -> service.create(ACTOR, new NewSign("P.old", new LocationInput(21.0, 105.0), null)))
+    assertThatThrownBy(() ->
+            service.create(
+                ACTOR,
+                new NewSign("P.old", new LocationInput(21.0, 105.0), null, SignSource.FIELD)))
         .isInstanceOf(ApiException.class);
     verifyNoInteractions(signs, audit);
   }
@@ -179,11 +182,12 @@ class ReviewServiceTest {
   @Test
   void createInsertsApprovedSignAndHistory() {
     Created created =
-        service.create(ACTOR, new NewSign("P.123b", new LocationInput(21.0, 105.0), 45));
+        service.create(
+            ACTOR, new NewSign("P.123b", new LocationInput(21.0, 105.0), 45, SignSource.FIELD));
 
     ArgumentCaptor<SignState> inserted = ArgumentCaptor.forClass(SignState.class);
     InOrder order = inOrder(signs, audit);
-    order.verify(signs).insert(inserted.capture(), eq(ACTOR), eq(NOW));
+    order.verify(signs).insert(inserted.capture(), eq(SignSource.FIELD), eq(ACTOR), eq(NOW));
     order.verify(audit).record(any());
     assertThat(created.version()).isZero();
     assertThat(created.id()).isEqualTo(inserted.getValue().id()).hasSize(36);

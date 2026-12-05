@@ -1,0 +1,3 @@
+ALTER TABLE signs
+  ADD COLUMN source VARCHAR(8) NOT NULL DEFAULT 'FIELD',
+  ADD CONSTRAINT ck_signs_source CHECK (source IN ('FIELD', 'OSM_DEMO'));
