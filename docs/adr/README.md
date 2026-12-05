@@ -14,6 +14,7 @@ Mỗi quyết định ảnh hưởng nhiều thành phần được ghi thành m
 | [0006](0006-luu-anh-cat-tren-minio.md) | Chỉ lưu ảnh cắt vùng biển trên MinIO, tải lên qua backend | Accepted | 2026-11-30 |
 | [0007](0007-gom-cum-tuan-tu-qua-redis-stream.md) | Gom cụm đề xuất tuần tự qua Redis Stream | Accepted | 2026-11-30 |
 | [0008](0008-huan-luyen-tren-colab-va-kaggle.md) | Huấn luyện trên Colab và Kaggle | Proposed | 2026-11-30 |
+| [0009](0009-bootstrap-va-hieu-chinh-do-tin-cay.md) | Mở rộng bootstrap và hiệu chỉnh độ tin cậy của phát hiện | Accepted | 2026-12-05 |
 
 ## Quy trình
 
