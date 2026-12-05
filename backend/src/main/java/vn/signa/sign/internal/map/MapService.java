@@ -14,8 +14,9 @@ import vn.signa.sign.internal.map.MapSignRepository.DetailRow;
 @Service
 public class MapService {
 
-  /** Quá số này thì trả điểm gộp theo ô lưới (FR-05, docs/06 §9). */
-  public static final int MAX_SIGNS = 500;
+  static final int MAX_SIGNS_BEFORE_CLUSTERING = 500;
+  static final int DETAIL_ZOOM = 17;
+  static final int MAX_DETAIL_SIGNS = 2_000;
 
   /** Hạn URL ký ảnh cắt đại diện (docs/backend/thiet-ke-trien-khai.md §5.1). */
   static final Duration COVER_URL_TTL = Duration.ofMinutes(10);
@@ -28,15 +29,18 @@ public class MapService {
     this.storage = storage;
   }
 
-  /**
-   * Đọc tối đa 501 biển. Được 501 thì gom ô trên toàn vùng bằng truy vấn riêng, để tổng số đếm gồm
-   * cả biển nằm ngoài 501 dòng đầu (IT-B07).
-   */
+  /** Từ zoom chi tiết trả biển riêng lẻ, có cờ báo khi số biển trong vùng vượt mức trả về. */
   public MapResult find(MapQuery query) {
-    List<MapSign> signs = repository.findSigns(query, MAX_SIGNS + 1);
-    if (signs.size() <= MAX_SIGNS) {
-      return new MapResult.Signs(signs);
+    boolean detail = query.zoom() >= DETAIL_ZOOM;
+    int limit = detail ? MAX_DETAIL_SIGNS : MAX_SIGNS_BEFORE_CLUSTERING;
+    List<MapSign> signs = repository.findSigns(query, limit + 1);
+    if (signs.size() <= limit) {
+      return new MapResult.Signs(signs, false);
     }
+    if (detail) {
+      return new MapResult.Signs(signs.subList(0, limit), true);
+    }
+    // Đếm cả các biển nằm ngoài giới hạn của lần đọc đầu tiên.
     return new MapResult.Clusters(
         repository.countByCell(query, GridCell.sizeDeg(query.zoom(), query.bbox())));
   }

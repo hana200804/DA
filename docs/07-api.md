@@ -239,6 +239,7 @@ GET /api/v1/signs?bbox=105.79,21.02,105.82,21.05&zoom=14&categories=PROHIBITORY
 ```json
 {
   "mode": "SIGNS",
+  "truncated": false,
   "items": [
     {
       "id": "c1a9…",
@@ -264,7 +265,10 @@ mã sau khi loại trùng. Nếu gửi cả hai, mỗi biển phải khớp cả
 Tham số không hợp lệ trả `400 VALIDATION_ERROR` với tên tham số trong
 `details[].field`.
 
-Khi còn hơn 500 biển sau khi lọc, API trả `"mode": "CLUSTERS"` theo ô lưới.
+Ở zoom dưới 17, nếu còn hơn 500 biển sau khi lọc thì API trả `"mode": "CLUSTERS"`
+theo ô lưới. Từ zoom 17, API trả `"mode": "SIGNS"` với tối đa 2.000 biển và
+`truncated: true` nếu vùng còn biển ngoài danh sách. Thu hẹp vùng xem để
+lấy các biển còn lại.
 
 ```json
 {

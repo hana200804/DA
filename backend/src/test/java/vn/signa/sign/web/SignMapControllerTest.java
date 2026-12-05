@@ -66,7 +66,8 @@ class SignMapControllerTest {
                         92,
                         "APPROVED",
                         0.91,
-                        SignSource.FIELD))));
+                        SignSource.FIELD)),
+                false));
 
     mvc.perform(
             get("/api/v1/signs")
@@ -75,6 +76,7 @@ class SignMapControllerTest {
                 .param("signTypeCodes", "P.123a"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.mode").value("SIGNS"))
+        .andExpect(jsonPath("$.truncated").value(false))
         .andExpect(jsonPath("$.items[0].id").value("c1a9"))
         .andExpect(jsonPath("$.items[0].signTypeCode").value("P.123a"))
         .andExpect(jsonPath("$.items[0].categoryCode").value("PROHIBITORY"))

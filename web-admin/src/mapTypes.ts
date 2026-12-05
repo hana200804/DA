@@ -16,7 +16,7 @@ export interface MapCluster {
   count: number;
 }
 export type MapResult =
-  | { mode: 'SIGNS'; items: MapSign[] }
+  | { mode: 'SIGNS'; items: MapSign[]; truncated?: boolean }
   | { mode: 'CLUSTERS'; items: MapCluster[] };
 export interface MapSignType {
   code: string;

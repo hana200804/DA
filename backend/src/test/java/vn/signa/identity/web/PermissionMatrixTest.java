@@ -424,7 +424,7 @@ class PermissionMatrixTest {
                 new DetectResult.ImageSize(8, 8),
                 1,
                 List.of()));
-    when(map.find(any())).thenReturn(new MapResult.Signs(List.of()));
+    when(map.find(any())).thenReturn(new MapResult.Signs(List.of(), false));
     when(map.detail("s-1"))
         .thenReturn(
             Optional.of(

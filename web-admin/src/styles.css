@@ -3025,28 +3025,6 @@ tbody tr:hover {
   font-weight: 700;
   line-height: 1;
 }
-.review-map-sign {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.review-map-sign img {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-}
-.review-map-sign.sign-code {
-  padding: 2px;
-  border: 1px solid #b8bec4;
-  background: #f3f4f5;
-}
-.review-map-sign-osm {
-  border-radius: 50%;
-  outline: 2px solid #6755ad;
-  background: #eee9ff;
-}
 .map-osm-legend {
   color: #503e94;
   display: flex;
@@ -3066,11 +3044,9 @@ tbody tr:hover {
 .review-map-density {
   color: #162c23;
 }
-button.review-map-sign,
 button.review-map-cluster {
   cursor: pointer;
 }
-button.review-map-sign:focus-visible,
 button.review-map-cluster:focus-visible {
   outline: 2px solid #0b392b;
 }
