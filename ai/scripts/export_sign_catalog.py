@@ -87,7 +87,7 @@ def main() -> None:
             migration.write(sql)
             migration.write(
                 "\nUPDATE catalog_generation SET generation = generation + 1 "
-                "WHERE id = 1 AND ROW_COUNT() > 0;\n"
+                "WHERE id = 1;\n"
             )
 
 

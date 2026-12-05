@@ -188,6 +188,9 @@ Khi bật nạp danh mục lúc khởi động, backend khoá hàng `catalog_gen
 CSDL chưa có phiên bản hoặc YAML mới hơn thì đồng bộ như lệnh nhập.
 Cùng phiên bản thì chỉ chèn nhóm và loại còn thiếu, với audit `CREATED`
 và tăng bộ đếm khi có chèn. YAML cũ hơn thì bỏ qua và ghi cảnh báo.
+Khi sửa nội dung loại biển có sẵn mà giữ phiên bản nhãn, cần migration dữ liệu
+để cập nhật cơ sở dữ liệu. Migration thay đổi danh mục phải tăng bộ đếm
+`catalog_generation` vô điều kiện sau câu lệnh cập nhật.
 
 ### sign_categories
 
