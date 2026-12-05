@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> PENDING: đề xuất đầu tiên
+    [*] --> APPROVED: kiểm duyệt viên thêm trực tiếp
+    PENDING --> APPROVED: duyệt / tự duyệt
+    PENDING --> REJECTED: từ chối
+    APPROVED --> UNDER_REVIEW: điểm thấp hoặc ≥ 3 đánh giá sai
+    UNDER_REVIEW --> APPROVED: giữ hoặc sửa
+    UNDER_REVIEW --> REMOVED: gỡ
+    APPROVED --> REMOVED: chấp nhận báo cáo / gỡ trực tiếp

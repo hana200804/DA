@@ -1,0 +1,655 @@
+{
+ "toc": [
+  {
+   "lvl": 1,
+   "text": "MỞ ĐẦU"
+  },
+  {
+   "lvl": 2,
+   "text": "1. Tính cấp thiết của đề tài"
+  },
+  {
+   "lvl": 2,
+   "text": "2. Mục tiêu của đồ án"
+  },
+  {
+   "lvl": 2,
+   "text": "3. Đối tượng và phạm vi nghiên cứu"
+  },
+  {
+   "lvl": 2,
+   "text": "4. Phương pháp nghiên cứu"
+  },
+  {
+   "lvl": 2,
+   "text": "5. Đóng góp chính"
+  },
+  {
+   "lvl": 2,
+   "text": "6. Bố cục của đồ án"
+  },
+  {
+   "lvl": 1,
+   "text": "CHƯƠNG 1. TỔNG QUAN VÀ CƠ SỞ LÝ THUYẾT"
+  },
+  {
+   "lvl": 2,
+   "text": "1.1. Bài toán nhận diện biển báo giao thông Việt Nam"
+  },
+  {
+   "lvl": 3,
+   "text": "1.1.1. Hệ thống biển báo theo QCVN 41:2024/BGTVT"
+  },
+  {
+   "lvl": 3,
+   "text": "1.1.2. Đặc thù của bài toán"
+  },
+  {
+   "lvl": 2,
+   "text": "1.2. Các nghiên cứu và sản phẩm liên quan"
+  },
+  {
+   "lvl": 2,
+   "text": "1.3. Phát hiện đối tượng bằng học sâu"
+  },
+  {
+   "lvl": 3,
+   "text": "1.3.1. Bộ phát hiện hai giai đoạn và một giai đoạn"
+  },
+  {
+   "lvl": 3,
+   "text": "1.3.2. Các khái niệm đánh giá"
+  },
+  {
+   "lvl": 2,
+   "text": "1.4. Mô hình YOLOv5"
+  },
+  {
+   "lvl": 2,
+   "text": "1.5. Mô hình YOLOv8"
+  },
+  {
+   "lvl": 2,
+   "text": "1.6. Mô hình DETR"
+  },
+  {
+   "lvl": 2,
+   "text": "1.7. Suy luận mô hình trên thiết bị di động"
+  },
+  {
+   "lvl": 2,
+   "text": "1.8. Ước lượng Bayes với phân phối Beta"
+  },
+  {
+   "lvl": 2,
+   "text": "1.9. Công nghệ xây dựng hệ thống"
+  },
+  {
+   "lvl": 2,
+   "text": "1.10. Kết luận chương 1"
+  },
+  {
+   "lvl": 1,
+   "text": "CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG"
+  },
+  {
+   "lvl": 2,
+   "text": "2.1. Phát biểu bài toán và quy trình nghiệp vụ"
+  },
+  {
+   "lvl": 2,
+   "text": "2.2. Tác nhân và phân quyền"
+  },
+  {
+   "lvl": 2,
+   "text": "2.3. Biểu đồ use case và đặc tả use case"
+  },
+  {
+   "lvl": 3,
+   "text": "2.3.1. Biểu đồ use case"
+  },
+  {
+   "lvl": 3,
+   "text": "2.3.2. Đặc tả một số use case chính"
+  },
+  {
+   "lvl": 2,
+   "text": "2.4. Yêu cầu chức năng"
+  },
+  {
+   "lvl": 2,
+   "text": "2.5. Yêu cầu phi chức năng"
+  },
+  {
+   "lvl": 2,
+   "text": "2.6. Thiết kế kiến trúc"
+  },
+  {
+   "lvl": 3,
+   "text": "2.6.1. Yêu cầu chi phối và nguyên tắc thiết kế"
+  },
+  {
+   "lvl": 3,
+   "text": "2.6.2. Sơ đồ ngữ cảnh và sơ đồ thành phần"
+  },
+  {
+   "lvl": 3,
+   "text": "2.6.3. Các luồng xử lý chính"
+  },
+  {
+   "lvl": 3,
+   "text": "2.6.4. Các quyết định kiến trúc"
+  },
+  {
+   "lvl": 3,
+   "text": "2.6.5. Kiến trúc triển khai"
+  },
+  {
+   "lvl": 2,
+   "text": "2.7. Thiết kế cơ sở dữ liệu"
+  },
+  {
+   "lvl": 3,
+   "text": "2.7.1. Đối chiếu với nhóm dữ liệu của đề tài"
+  },
+  {
+   "lvl": 3,
+   "text": "2.7.2. Sơ đồ quan hệ thực thể"
+  },
+  {
+   "lvl": 3,
+   "text": "2.7.3. Các bảng chính"
+  },
+  {
+   "lvl": 3,
+   "text": "2.7.4. Truy vấn không gian"
+  },
+  {
+   "lvl": 3,
+   "text": "2.7.5. Redis và MinIO"
+  },
+  {
+   "lvl": 2,
+   "text": "2.8. Thiết kế API"
+  },
+  {
+   "lvl": 2,
+   "text": "2.9. Thiết kế thuật toán gom cụm và điểm tin cậy"
+  },
+  {
+   "lvl": 3,
+   "text": "2.9.1. Gán đề xuất vào biển"
+  },
+  {
+   "lvl": 3,
+   "text": "2.9.2. Trọng số đề xuất"
+  },
+  {
+   "lvl": 3,
+   "text": "2.9.3. Điểm tin cậy"
+  },
+  {
+   "lvl": 3,
+   "text": "2.9.4. Gợi ý, tự duyệt và rà soát lại"
+  },
+  {
+   "lvl": 3,
+   "text": "2.9.5. Vòng đời của biển"
+  },
+  {
+   "lvl": 2,
+   "text": "2.10. Thiết kế bảo mật"
+  },
+  {
+   "lvl": 2,
+   "text": "2.11. Kết luận chương 2"
+  },
+  {
+   "lvl": 1,
+   "text": "CHƯƠNG 3. XÂY DỰNG VÀ ĐÁNH GIÁ MÔ HÌNH NHẬN DIỆN"
+  },
+  {
+   "lvl": 2,
+   "text": "3.1. Dữ liệu"
+  },
+  {
+   "lvl": 3,
+   "text": "3.1.1. Nguồn dữ liệu và danh mục nhãn"
+  },
+  {
+   "lvl": 3,
+   "text": "3.1.2. Chia tập dữ liệu chống rò rỉ"
+  },
+  {
+   "lvl": 3,
+   "text": "3.1.3. Dữ liệu tổng hợp cho lớp hiếm (v1.1-syn)"
+  },
+  {
+   "lvl": 2,
+   "text": "3.2. Giao thức huấn luyện"
+  },
+  {
+   "lvl": 2,
+   "text": "3.3. Giao thức đánh giá"
+  },
+  {
+   "lvl": 2,
+   "text": "3.4. Kết quả so sánh trên tập val"
+  },
+  {
+   "lvl": 2,
+   "text": "3.5. Chi phí tính toán"
+  },
+  {
+   "lvl": 2,
+   "text": "3.6. Phân tích lỗi"
+  },
+  {
+   "lvl": 3,
+   "text": "3.6.1. Độ chính xác theo kích thước biển"
+  },
+  {
+   "lvl": 3,
+   "text": "3.6.2. Các cặp mã hay nhầm"
+  },
+  {
+   "lvl": 2,
+   "text": "3.7. Kết quả trên tập test"
+  },
+  {
+   "lvl": 2,
+   "text": "3.8. Thí nghiệm bổ sung"
+  },
+  {
+   "lvl": 3,
+   "text": "3.8.1. Tăng độ phân giải ảnh lên 960"
+  },
+  {
+   "lvl": 3,
+   "text": "3.8.2. Dữ liệu tổng hợp"
+  },
+  {
+   "lvl": 3,
+   "text": "3.8.3. Lượng tử hoá cho điện thoại"
+  },
+  {
+   "lvl": 2,
+   "text": "3.9. Thời gian suy luận"
+  },
+  {
+   "lvl": 2,
+   "text": "3.10. Chọn mô hình triển khai"
+  },
+  {
+   "lvl": 2,
+   "text": "3.11. Thảo luận và hạn chế"
+  },
+  {
+   "lvl": 2,
+   "text": "3.12. Kết luận chương 3"
+  },
+  {
+   "lvl": 1,
+   "text": "CHƯƠNG 4. TRIỂN KHAI HỆ THỐNG VÀ KIỂM THỬ"
+  },
+  {
+   "lvl": 2,
+   "text": "4.1. Môi trường và quy trình phát triển"
+  },
+  {
+   "lvl": 3,
+   "text": "4.1.1. Tổ chức mã nguồn"
+  },
+  {
+   "lvl": 3,
+   "text": "4.1.2. Quy trình làm việc"
+  },
+  {
+   "lvl": 2,
+   "text": "4.2. Backend"
+  },
+  {
+   "lvl": 2,
+   "text": "4.3. Dịch vụ nhận diện"
+  },
+  {
+   "lvl": 2,
+   "text": "4.4. Ứng dụng Android"
+  },
+  {
+   "lvl": 3,
+   "text": "4.4.1. Kiến trúc ứng dụng"
+  },
+  {
+   "lvl": 3,
+   "text": "4.4.2. Chuỗi nhận diện qua camera"
+  },
+  {
+   "lvl": 3,
+   "text": "4.4.3. Tracker bỏ phiếu đa khung"
+  },
+  {
+   "lvl": 3,
+   "text": "4.4.4. Giao diện"
+  },
+  {
+   "lvl": 2,
+   "text": "4.5. Web quản trị"
+  },
+  {
+   "lvl": 2,
+   "text": "4.6. Triển khai"
+  },
+  {
+   "lvl": 2,
+   "text": "4.7. Kiểm thử"
+  },
+  {
+   "lvl": 3,
+   "text": "4.7.1. Chiến lược kiểm thử"
+  },
+  {
+   "lvl": 3,
+   "text": "4.7.2. Kiểm thử tự động"
+  },
+  {
+   "lvl": 3,
+   "text": "4.7.3. Kiểm thử luồng nghiệp vụ đầu–cuối"
+  },
+  {
+   "lvl": 3,
+   "text": "4.7.4. Kiểm thử bảo mật"
+  },
+  {
+   "lvl": 3,
+   "text": "4.7.5. Kiểm thử ứng dụng Android"
+  },
+  {
+   "lvl": 3,
+   "text": "4.7.6. Kiểm thử tải"
+  },
+  {
+   "lvl": 2,
+   "text": "4.8. Đánh giá mức độ đáp ứng"
+  },
+  {
+   "lvl": 2,
+   "text": "4.9. Tiến độ thực hiện"
+  },
+  {
+   "lvl": 2,
+   "text": "4.10. Kết luận chương 4"
+  },
+  {
+   "lvl": 1,
+   "text": "KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN"
+  },
+  {
+   "lvl": 2,
+   "text": "1. Kết quả đạt được"
+  },
+  {
+   "lvl": 2,
+   "text": "2. Hạn chế"
+  },
+  {
+   "lvl": 2,
+   "text": "3. Hướng phát triển"
+  },
+  {
+   "lvl": 1,
+   "text": "TÀI LIỆU THAM KHẢO"
+  },
+  {
+   "lvl": 1,
+   "text": "PHỤ LỤC"
+  },
+  {
+   "lvl": 2,
+   "text": "Phụ lục A. Danh mục nhãn v1"
+  },
+  {
+   "lvl": 2,
+   "text": "Phụ lục B. Ma trận truy vết yêu cầu"
+  },
+  {
+   "lvl": 2,
+   "text": "Phụ lục C. Hướng dẫn cài đặt và chạy thử"
+  }
+ ],
+ "figList": [
+  {
+   "text": "Hình 2.1. Chuỗi nghiệp vụ khép kín của hệ thống Signa"
+  },
+  {
+   "text": "Hình 2.2. Biểu đồ use case của ứng dụng di động"
+  },
+  {
+   "text": "Hình 2.3. Biểu đồ use case của web quản trị"
+  },
+  {
+   "text": "Hình 2.4. Sơ đồ ngữ cảnh của hệ thống Signa"
+  },
+  {
+   "text": "Hình 2.5. Sơ đồ thành phần của hệ thống Signa"
+  },
+  {
+   "text": "Hình 2.6. Biểu đồ tuần tự nhận diện ảnh trên server"
+  },
+  {
+   "text": "Hình 2.7. Biểu đồ tuần tự nhận diện qua camera trên thiết bị"
+  },
+  {
+   "text": "Hình 2.8. Biểu đồ tuần tự gửi đề xuất và gom cụm"
+  },
+  {
+   "text": "Hình 2.9. Biểu đồ tuần tự phê duyệt biển với khoá lạc quan"
+  },
+  {
+   "text": "Hình 2.10. Biểu đồ tuần tự đăng nhập và kiểm tra phiên"
+  },
+  {
+   "text": "Hình 2.11. Sơ đồ triển khai bằng Docker Compose"
+  },
+  {
+   "text": "Hình 2.12. Sơ đồ quan hệ thực thể (rút gọn)"
+  },
+  {
+   "text": "Hình 2.13. Lưu đồ gán đề xuất vào biển"
+  },
+  {
+   "text": "Hình 2.14. Biểu đồ trạng thái của biển"
+  },
+  {
+   "text": "Hình 3.1. Đường học mAP@0.5:0.95 trên val của năm lượt chính"
+  },
+  {
+   "text": "Hình 3.2. Độ chính xác trên test so với chi phí tính toán (kích thước bong bóng tỉ lệ với số tham số)"
+  },
+  {
+   "text": "Hình 3.3. AP@0.5:0.95 trên val theo kích thước box"
+  },
+  {
+   "text": "Hình 3.4. mAP trên tập test của bảy cấu hình, so với mốc NFR-05 cho server"
+  },
+  {
+   "text": "Hình 3.5. Độ chính xác và thời gian của tám cấu hình TFLite"
+  },
+  {
+   "text": "Hình 4.1. Kiến trúc các tầng của ứng dụng Android"
+  },
+  {
+   "text": "Hình 4.2. Chuỗi nhận diện qua camera trên điện thoại"
+  },
+  {
+   "text": "Hình 4.3. Biểu đồ trạng thái của một track"
+  },
+  {
+   "text": "Hình 4.4. Màn hình bản đồ biển báo và chi tiết biển"
+  },
+  {
+   "text": "Hình 4.5. Màn hình kết quả nhận diện ảnh trên server"
+  },
+  {
+   "text": "Hình 4.6. Màn hình nhận diện qua camera ở chế độ lái xe"
+  },
+  {
+   "text": "Hình 4.7. Trang phê duyệt biển của web quản trị"
+  },
+  {
+   "text": "Hình 4.8. Trang so sánh ba mô hình trên cùng một ảnh"
+  },
+  {
+   "text": "Hình 4.9. Kế hoạch 16 tuần theo các cột mốc"
+  }
+ ],
+ "tabList": [
+  {
+   "text": "Bảng 0.1. Mục tiêu đo được của đồ án"
+  },
+  {
+   "text": "Bảng 0.2. Các đóng góp chính của đồ án"
+  },
+  {
+   "text": "Bảng 1.1. Các nhóm biển báo chính theo QCVN 41:2024/BGTVT"
+  },
+  {
+   "text": "Bảng 1.2. So sánh hướng thiết kế của ba mô hình"
+  },
+  {
+   "text": "Bảng 1.3. Công nghệ dùng trong hệ thống Signa"
+  },
+  {
+   "text": "Bảng 2.1. Các tác nhân của hệ thống"
+  },
+  {
+   "text": "Bảng 2.2. Ma trận quyền theo vai trò"
+  },
+  {
+   "text": "Bảng 2.3. Đặc tả use case “Nhận diện ảnh qua server” (FR-02)"
+  },
+  {
+   "text": "Bảng 2.4. Đặc tả use case “Nhận diện qua camera và gửi đề xuất” (FR-03, FR-04)"
+  },
+  {
+   "text": "Bảng 2.5. Đặc tả use case “Phê duyệt biển chờ duyệt” (FR-31)"
+  },
+  {
+   "text": "Bảng 2.6. Đặc tả use case “Đánh giá và báo cáo biển” (FR-09, FR-10, FR-22)"
+  },
+  {
+   "text": "Bảng 2.7. Yêu cầu chức năng của ứng dụng di động"
+  },
+  {
+   "text": "Bảng 2.8. Yêu cầu chức năng của backend"
+  },
+  {
+   "text": "Bảng 2.9. Yêu cầu chức năng của web quản trị"
+  },
+  {
+   "text": "Bảng 2.10. Yêu cầu về mô hình nhận diện"
+  },
+  {
+   "text": "Bảng 2.11. Yêu cầu phi chức năng"
+  },
+  {
+   "text": "Bảng 2.12. Yêu cầu chi phối kiến trúc và hệ quả"
+  },
+  {
+   "text": "Bảng 2.13. Trách nhiệm và dữ liệu sở hữu của từng thành phần"
+  },
+  {
+   "text": "Bảng 2.14. Các quyết định kiến trúc (ADR) của dự án"
+  },
+  {
+   "text": "Bảng 2.15. Đối chiếu nhóm dữ liệu của đề tài với các bảng"
+  },
+  {
+   "text": "Bảng 2.16. Bảng signs – biển báo trên bản đồ"
+  },
+  {
+   "text": "Bảng 2.17. Bảng submissions – đề xuất của người dùng"
+  },
+  {
+   "text": "Bảng 2.18. Các khoá Redis"
+  },
+  {
+   "text": "Bảng 2.19. Tóm tắt các nhóm endpoint của API"
+  },
+  {
+   "text": "Bảng 2.20. Quy tắc gợi ý cho kiểm duyệt viên"
+  },
+  {
+   "text": "Bảng 3.1. Phân bố 46 lớp của danh mục nhãn v1 theo nhóm biển"
+  },
+  {
+   "text": "Bảng 3.2. Bộ dữ liệu v1.1 sau khi chia theo nhóm cảnh"
+  },
+  {
+   "text": "Bảng 3.3. Giao thức huấn luyện chung cho ba mô hình"
+  },
+  {
+   "text": "Bảng 3.4. Bảng tăng cường dữ liệu dùng chung"
+  },
+  {
+   "text": "Bảng 3.5. Kết quả năm lượt chính trên tập val v1.1 (1.599 ảnh, 2.685 box)"
+  },
+  {
+   "text": "Bảng 3.6. Chi phí của năm checkpoint"
+  },
+  {
+   "text": "Bảng 3.7. Các cặp mã hay nhầm trên val (số lượt nhầm theo mô hình)"
+  },
+  {
+   "text": "Bảng 3.8. Kết quả trên tập test v1.1 (1.700 ảnh, 2.664 box)"
+  },
+  {
+   "text": "Bảng 3.9. Tám cấu hình TFLite trên val"
+  },
+  {
+   "text": "Bảng 3.10. Thời gian p95 của chuỗi suy luận trên các máy sẵn có"
+  },
+  {
+   "text": "Bảng 3.11. Đối chiếu mô hình được chọn với NFR-05"
+  },
+  {
+   "text": "Bảng 4.1. Cấu trúc kho mã nguồn"
+  },
+  {
+   "text": "Bảng 4.2. Các workflow CI"
+  },
+  {
+   "text": "Bảng 4.3. Các trang của web quản trị"
+  },
+  {
+   "text": "Bảng 4.4. Kết quả các bộ kiểm thử tự động"
+  },
+  {
+   "text": "Bảng 4.5. Kết quả kiểm thử luồng đầu–cuối M6"
+  },
+  {
+   "text": "Bảng 4.6. Kết quả kiểm thử bảo mật"
+  },
+  {
+   "text": "Bảng 4.7. Kết quả nghiệm thu ứng dụng Android trên máy ảo"
+  },
+  {
+   "text": "Bảng 4.8. Kết quả kiểm thử tải bằng k6 trên laptop"
+  },
+  {
+   "text": "Bảng 4.9. Mức độ đáp ứng các mục tiêu của đồ án"
+  },
+  {
+   "text": "Bảng 4.10. Mức độ đáp ứng các yêu cầu phi chức năng"
+  },
+  {
+   "text": "Bảng 4.11. Các hạng mục còn mở theo cột mốc"
+  },
+  {
+   "text": "Bảng PL.1. Danh mục 46 lớp biển báo của danh mục nhãn v1"
+  },
+  {
+   "text": "Bảng PL.2. Truy vết yêu cầu của đề tài tới hiện thực và kiểm thử"
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+erDiagram
+    roles ||--o{ users : "có"
+    roles ||--o{ role_permissions : ""
+    permissions ||--o{ role_permissions : ""
+    sign_categories ||--o{ sign_types : "gồm"
+    sign_types ||--o{ signs : "mã của"
+    sign_types ||--o{ submissions : "mã đề xuất"
+    signs ||--o{ sign_code_weights : "trọng số theo mã"
+    signs ||--o{ submissions : "gồm"
+    users ||--o{ submissions : "gửi"
+    signs ||--o{ sign_ratings : "được đánh giá"
+    users ||--o{ sign_ratings : "đánh giá"
+    signs ||--o{ sign_reports : "bị báo cáo"
+    users ||--o{ sign_reports : "báo cáo"
+    users ||--o{ audit_logs : "thực hiện"
+    users {
+        char id PK
+        varchar email UK
+        varchar role_code FK
+        enum status
+        int credential_version
+    }
+    sign_types {
+        varchar code PK
+        varchar category_code FK
+        smallint label_id
+        boolean active
+    }
+    signs {
+        char id PK
+        varchar sign_type_code FK
+        point location
+        enum status
+        decimal confidence
+        enum suggestion
+        int version
+    }
+    sign_code_weights {
+        char sign_id PK
+        varchar sign_type_code PK
+        decimal weight
+    }
+    submissions {
+        char id PK
+        char user_id FK
+        char client_id
+        char sign_id FK
+        point location
+        enum status
+    }
+    sign_ratings {
+        char sign_id PK
+        char user_id PK
+        enum value
+    }
+    sign_reports {
+        char id PK
+        char sign_id FK
+        enum reason
+        enum status
+    }
+    audit_logs {
+        bigint id PK
+        enum entity_type
+        varchar action
+        json before_value
+        json after_value
+    }

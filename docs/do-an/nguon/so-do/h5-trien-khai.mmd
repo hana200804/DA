@@ -1,0 +1,13 @@
+flowchart LR
+    Phone["Điện thoại Android"] -->|HTTPS| Nginx
+    Browser["Trình duyệt"] -->|HTTPS| Nginx
+    subgraph Host["Máy chủ · Docker Compose · mạng nội bộ"]
+        Nginx["nginx<br/>reverse proxy + TLS"]
+        Nginx -->|/api/v1/*| BE[backend]
+        Nginx -->|/icons/*| MinIO[(MinIO)]
+        Nginx -->|/| WebAdmin["web-admin<br/>tệp tĩnh"]
+        BE --> AI[recognition]
+        BE --> MySQL[(MySQL)]
+        BE --> Redis[(Redis)]
+        BE --> MinIO
+    end

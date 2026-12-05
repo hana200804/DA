@@ -1,0 +1,12 @@
+stateDiagram-v2
+    state "Tạm thời" as Tentative
+    state "Đã xác nhận" as Confirmed
+    state "Tạm mất" as Lost
+    state "Kết thúc" as Ended
+    [*] --> Tentative: phát hiện mới
+    Tentative --> Confirmed: khớp ≥ 3 trong 5 khung
+    Tentative --> Ended: không đủ khớp
+    Confirmed --> Lost: không khớp ở khung hiện tại
+    Lost --> Confirmed: khớp lại
+    Lost --> Ended: mất quá 10 khung
+    Ended --> [*]: sinh đề xuất nếu đã từng xác nhận

@@ -1,0 +1,31 @@
+flowchart TB
+    subgraph Client["Client"]
+        App["Ứng dụng di động<br/>Kotlin · Compose · CameraX · LiteRT · Room"]
+        Web["Web quản trị<br/>React · TypeScript · MapLibre"]
+    end
+    subgraph Server["Máy chủ · Docker Compose"]
+        Nginx["nginx<br/>TLS · định tuyến"]
+        subgraph BE["Backend Spring Boot · một khối chia module"]
+            Identity["identity<br/>tài khoản · phân quyền"]
+            Catalog["catalog<br/>nhóm · loại biển"]
+            Sign["sign<br/>biển · đề xuất · phê duyệt<br/>đánh giá · báo cáo"]
+            Recog["recognition<br/>proxy nhận diện"]
+            Audit["audit<br/>lịch sử xử lý"]
+            Worker["clustering worker"]
+        end
+        AI["Dịch vụ nhận diện<br/>Python · FastAPI · PyTorch<br/>YOLOv5 · YOLOv8 · DETR"]
+        MySQL[("MySQL 8")]
+        Redis[("Redis 7<br/>phiên · rate limit · stream")]
+        MinIO[("MinIO<br/>ảnh cắt · ảnh báo cáo · biểu tượng")]
+    end
+    App --> Nginx
+    Web --> Nginx
+    Nginx --> BE
+    Nginx -->|/icons/| MinIO
+    Recog -->|HTTP nội bộ| AI
+    Sign -->|XADD| Redis
+    Redis -->|XREADGROUP| Worker
+    Worker --> Sign
+    BE --> MySQL
+    BE --> Redis
+    BE --> MinIO

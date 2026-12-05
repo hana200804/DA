@@ -1,0 +1,8 @@
+flowchart LR
+    Guest([Khách / Người dùng]) -->|sử dụng| App[Ứng dụng di động Android]
+    Mod([Kiểm duyệt viên / Quản trị viên]) -->|sử dụng| Web[Web quản trị]
+    App -->|HTTPS REST| Sys[[Hệ thống Signa]]
+    Web -->|HTTPS REST| Sys
+    App -->|ô bản đồ nền, tìm địa điểm| Tiles[(VietMap)]
+    Web -->|ô bản đồ nền| OSM[(Bản đồ nền OSM)]
+    Sys -->|SMTP gửi OTP| Mail[(Máy chủ email)]

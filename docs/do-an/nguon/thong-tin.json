@@ -1,0 +1,14 @@
+{
+  "khoa": "Khoa Công nghệ Thông tin 1",
+  "deTai": "Xây dựng hệ thống hỗ trợ nhận diện và hiển thị biển báo giao thông trên bản đồ số",
+  "gvhd": "TS. Đào Thị Thúy Quỳnh",
+  "sinhVien": [
+    { "ten": "[Họ và tên sinh viên 1]", "msv": "[B22DCCN…]" },
+    { "ten": "[Họ và tên sinh viên 2]", "msv": "[B22DCCN…]" },
+    { "ten": "[Họ và tên sinh viên 3]", "msv": "[B22DCCN…]" }
+  ],
+  "lop": "[D22CQCN…-B]",
+  "khoaHoc": "[2022 – 2027]",
+  "he": "Đại học chính quy",
+  "thoiGian": "tháng 12/2026"
+}

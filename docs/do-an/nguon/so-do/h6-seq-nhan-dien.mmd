@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant App as Ứng dụng
+    participant BE as Backend · recognition
+    participant R as Redis
+    participant AI as Dịch vụ nhận diện
+    App->>BE: POST /recognition/detect (ảnh, model)
+    BE->>R: INCR rl:recognize:{ip|user}
+    alt vượt giới hạn
+        BE-->>App: 429 RATE_LIMITED
+    else trong hạn mức
+        BE->>BE: kiểm tra định dạng, kích thước, thu nhỏ cạnh dài về 1280 px
+        BE->>AI: POST /v1/detect (ảnh, model), timeout 5 s
+        AI-->>BE: box, mã, độ tin cậy, thời gian suy luận
+        BE->>BE: bổ sung tên, ý nghĩa từ catalog, quy đổi box về ảnh gốc
+        BE-->>App: 200 kết quả
+    end
+    Note over BE: ảnh chỉ nằm trong bộ nhớ, không ghi MinIO

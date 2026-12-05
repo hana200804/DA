@@ -1,0 +1,8 @@
+flowchart LR
+    F[Khung hình<br/>CameraX] --> P[Tiền xử lý<br/>YUV → RGB, letterbox]
+    P --> D[Detector<br/>YOLOv8n · LiteRT FP16]
+    D --> N[NMS]
+    N --> T[Tracker<br/>bỏ phiếu đa khung]
+    T -->|đã xác nhận| UI[Hiển thị<br/>mã · tên]
+    T -->|kết thúc| S[Đề xuất<br/>ảnh cắt · vị trí · hướng]
+    G[GPS] --> S

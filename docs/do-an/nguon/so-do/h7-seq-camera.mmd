@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Cam as CameraX
+    participant An as FrameAnalyzer
+    participant Det as Detector LiteRT
+    participant Trk as Tracker
+    participant UI as Màn hình camera
+    participant Q as Hàng đợi đề xuất
+    Cam->>An: khung hình mới nhất
+    An->>Det: ảnh đã letterbox 640×640
+    Det-->>An: box + mã + độ tin cậy (sau NMS)
+    An->>Trk: phát hiện của khung
+    Trk-->>UI: track đã xác nhận
+    Trk-->>Q: track kết thúc → một đề xuất (ảnh cắt, GPS, hướng)
