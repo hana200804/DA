@@ -19,6 +19,8 @@ Toàn bộ tài liệu thiết kế của dự án. Tài liệu được viết 
 
 ## Bàn giao triển khai
 
+- [Nghiệm thu web quản trị trên Windows](nghiem-thu/2026-12-05-web-windows-volume-moi.md) ghi kết quả FR-30 đến FR-38 trên stack khởi tạo từ volume mới.
+- [Dựng Signa với volume mới trên Windows](../infra/windows-volume-moi.md) hướng dẫn chuẩn bị LF, nạp ba mô hình và chạy một stack Compose riêng.
 - [Ngữ cảnh Android từ dự án cũ](ban-giao-android-tu-du-an-cu.md): tiến độ lịch sử, khác biệt bản đã chuyển và điểm nối backend/AI.
 
 ## Quy ước
