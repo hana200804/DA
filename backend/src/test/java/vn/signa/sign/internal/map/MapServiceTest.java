@@ -28,7 +28,7 @@ class MapServiceTest {
   private final ObjectStorage storage = mock(ObjectStorage.class);
   private final MapService service = new MapService(repository, storage);
   private final MapQuery query =
-      new MapQuery(new BoundingBox(0, 0, 1, 1), List.of(), List.of(), 10);
+      new MapQuery(new BoundingBox(0, 0, 1, 1), List.of(), List.of(), 16);
 
   @Test
   void upTo500SignsAreReturnedAsSigns() {
@@ -46,13 +46,31 @@ class MapServiceTest {
   void the501stSignSwitchesToClustersOverTheWholeBox() {
     var clusters = List.of(new MapCluster(new LatLng(0.5, 0.5), 700));
     when(repository.findSigns(query, 501)).thenReturn(signs(501));
-    when(repository.countByCell(query, GridCell.sizeDeg(10))).thenReturn(clusters);
-    assertThat(GridCell.sizeDeg(10, query.bbox())).isEqualTo(GridCell.sizeDeg(10));
+    when(repository.countByCell(query, GridCell.sizeDeg(16, query.bbox()))).thenReturn(clusters);
 
     MapResult result = service.find(query);
 
     assertThat(result.mode()).isEqualTo(MapResult.Mode.CLUSTERS);
     assertThat(result).isEqualTo(new MapResult.Clusters(clusters));
+  }
+
+  @Test
+  void zoom17ReturnsIndividualSignsAboveTheClusteringThreshold() {
+    var detail = new MapQuery(query.bbox(), List.of(), List.of(), 17);
+    when(repository.findSigns(detail, 2_001)).thenReturn(signs(750));
+
+    assertThat(service.find(detail)).isEqualTo(new MapResult.Signs(signs(750), false));
+    verify(repository, never()).countByCell(any(), anyDouble());
+  }
+
+  @Test
+  void zoom18CapsResultsAndReportsTruncation() {
+    var detail = new MapQuery(query.bbox(), List.of(), List.of(), 18);
+    when(repository.findSigns(detail, 2_001)).thenReturn(signs(2_000), signs(2_001));
+
+    assertThat(service.find(detail)).isEqualTo(new MapResult.Signs(signs(2_000), false));
+    assertThat(service.find(detail)).isEqualTo(new MapResult.Signs(signs(2_000), true));
+    verify(repository, never()).countByCell(any(), anyDouble());
   }
 
   @Test

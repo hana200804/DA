@@ -211,7 +211,7 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
   **khi** bản đồ hiển thị một vùng,
   **thì** các biển `APPROVED` và `UNDER_REVIEW` trong vùng được hiển thị bằng biểu tượng của mã biển.
 - [ ] Kéo hoặc phóng bản đồ thì tải biển của vùng mới
-- [ ] Khi vùng có hơn 500 biển sau khi lọc, các biển được gộp theo ô lưới phù hợp mức zoom, mỗi ô có số đếm
+- [ ] Ở zoom dưới 17, vùng có hơn 500 biển sau khi lọc được gộp theo ô lưới, mỗi ô có số đếm. Từ zoom 17, trả tối đa 2.000 biển lẻ và báo nếu còn biển trong vùng.
 - [ ] Biển `UNDER_REVIEW` có dấu hiệu "đang rà soát"
 - [ ] Web quản trị ghi nguồn OSM và nhận diện biển minh hoạ trên bản đồ, danh sách và chi tiết.
 - [ ] Biển `PENDING`, `REJECTED`, `REMOVED` không hiển thị

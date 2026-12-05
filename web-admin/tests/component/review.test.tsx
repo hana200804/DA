@@ -16,19 +16,57 @@ import { reviewSign } from '../fixtures/review';
 import { ReviewMap } from '../../src/reviewMap';
 
 const mapEvents = vi.hoisted(() => new Map<string, () => void>());
+const mapSource = vi.hoisted(() => ({ setData: vi.fn() }));
 
 vi.mock('maplibre-gl', () => ({
   setWorkerUrl: vi.fn(),
   Map: class {
     constructor(readonly options: { container: HTMLElement }) {}
+    private readonly canvas = document.createElement('canvas');
+    private readonly layers = new Set<string>();
+    private readonly sources = new Set<string>();
     addControl() {}
+    getCanvas() {
+      return this.canvas;
+    }
+    getLayer(id: string) {
+      return this.layers.has(id);
+    }
+    addLayer({ id }: { id: string }) {
+      this.layers.add(id);
+    }
+    isStyleLoaded() {
+      return true;
+    }
+    getSource(id: string) {
+      return this.sources.has(id) ? mapSource : undefined;
+    }
+    addSource(id: string, { data }: { data: unknown }) {
+      this.sources.add(id);
+      mapSource.setData(data);
+    }
+    hasImage() {
+      return false;
+    }
+    addImage() {}
     jumpTo() {}
     remove() {
       mapEvents.clear();
     }
-    on(type: string, callback: () => void) {
-      mapEvents.set(type, callback);
-      return { unsubscribe: () => this.off(type) };
+    on(
+      type: string,
+      layerOrCallback: string | (() => void),
+      listener?: () => void,
+    ) {
+      const key =
+        typeof layerOrCallback === 'string'
+          ? `${type}:${layerOrCallback}`
+          : type;
+      mapEvents.set(
+        key,
+        typeof layerOrCallback === 'string' ? listener! : layerOrCallback,
+      );
+      return { unsubscribe: () => this.off(key) };
     }
     off(type: string) {
       mapEvents.delete(type);
@@ -290,22 +328,56 @@ test('hàng đợi và chi tiết dùng ảnh danh mục, hàng thiếu ảnh hi
   expect(cell.querySelector('.sign-tile')?.textContent).toBe('I.407a');
 });
 
-test('marker dùng ảnh đúng mã và hiện ô mã khi ảnh vắng hoặc tải lỗi', () => {
+test('biển lẻ dùng GeoJSON với kiểu hiển thị theo nguồn', () => {
   const { location } = reviewSign;
-  const { container } = render(
-    <ReviewMap
-      center={location}
-      nearby={[
-        { id: 'one-way', signTypeCode: 'I.407a', location },
-        { id: 'turn', signTypeCode: 'I.409', location },
-      ]}
-      icons={new Map([['I.407a', '/icons/one-way.png']])}
-    />,
-  );
-  const [oneWay, turn] = container.querySelectorAll('.review-map-sign');
-  const image = oneWay.querySelector('img')!;
-  expect(image.getAttribute('src')).toBe('/icons/one-way.png');
-  expect(turn.textContent).toBe('I.409');
-  fireEvent.error(image);
-  expect(oneWay.textContent).toBe('I.407a');
+  const canvas = vi
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue(null);
+  try {
+    const { container, rerender } = render(
+      <ReviewMap
+        center={location}
+        nearby={[
+          {
+            id: 'one-way',
+            signTypeCode: 'I.407a',
+            location,
+            source: 'OSM_DEMO',
+          },
+          { id: 'turn', signTypeCode: 'I.409', location },
+        ]}
+      />,
+    );
+    expect(container.querySelectorAll('.maplibregl-marker')).toHaveLength(0);
+    expect(mapSource.setData).toHaveBeenLastCalledWith({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: [location.lng, location.lat],
+          },
+          properties: { id: 'one-way', sprite: 'sign-code-I.407a', osm: true },
+        },
+        {
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: [location.lng, location.lat],
+          },
+          properties: { id: 'turn', sprite: 'sign-code-I.409', osm: false },
+        },
+      ],
+    });
+    rerender(
+      <ReviewMap center={location} clusters={[{ location, count: 501 }]} />,
+    );
+    expect(mapSource.setData).toHaveBeenLastCalledWith({
+      type: 'FeatureCollection',
+      features: [],
+    });
+  } finally {
+    canvas.mockRestore();
+  }
 });

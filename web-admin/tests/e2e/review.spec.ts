@@ -278,10 +278,20 @@ test('E2E-W04 kéo, cuộn để zoom, chọn cụm và chọn biển', async ({
   await signIn(page, '/#map', fixture);
   const map = page.getByRole('group', { name: 'Bản đồ quản lý biển báo' });
   const canvas = map.locator('canvas');
-  const sign = map.getByRole('button', {
-    name: 'Chọn biển P.123a · Minh hoạ từ OSM · published-1',
-  });
-  await expect(sign).toBeVisible();
+  await canvas.scrollIntoViewIfNeeded();
+  const area = (await canvas.boundingBox())!;
+  const x = area.x + area.width / 2;
+  const centerY = area.y + area.height / 2;
+  async function expectSignAt(px: number) {
+    await expect
+      .poll(async () => {
+        await page.mouse.move(px, centerY - 24);
+        await page.mouse.move(px, centerY);
+        return canvas.getAttribute('title');
+      })
+      .toBe('P.123a · Minh hoạ từ OSM');
+  }
+  await expectSignAt(x);
   await expect(
     page.getByRole('link', { name: '© OpenStreetMap contributors (ODbL)' }),
   ).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
@@ -293,17 +303,10 @@ test('E2E-W04 kéo, cuộn để zoom, chọn cụm và chọn biển', async ({
   await expect(
     map.getByRole('button', { name: 'Phóng to bản đồ' }),
   ).toBeVisible();
-  await canvas.scrollIntoViewIfNeeded();
-  const area = (await canvas.boundingBox())!;
-  const x = area.x + area.width / 2;
-  const y = area.y + area.height / 2 + 65;
-  const before = (await sign.boundingBox())!.x;
+  const y = centerY + 65;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + 90, y, { steps: 9 });
-  await expect
-    .poll(async () => (await sign.boundingBox())!.x)
-    .toBeGreaterThan(before + 50);
   expect(fixture.viewports).toHaveLength(1);
   await page.mouse.up();
   await expect.poll(() => fixture.viewports.length).toBe(2);
@@ -311,6 +314,7 @@ test('E2E-W04 kéo, cuộn để zoom, chọn cụm và chọn biển', async ({
     fixture.viewports[0].bbox[0],
   );
   expect(fixture.viewports[1].zoom).toBe(14);
+  await expectSignAt(x + 90);
 
   await page.mouse.move(x, y);
   await page.mouse.wheel(0, 370);
@@ -318,8 +322,8 @@ test('E2E-W04 kéo, cuộn để zoom, chọn cụm và chọn biển', async ({
   await expect(cluster).toBeVisible();
   expect(fixture.viewports.at(-1)!.zoom).toBeLessThan(14);
   await cluster.click();
-  await expect(sign).toBeVisible();
-  await sign.click();
+  await expectSignAt(x);
+  await page.mouse.click(x, centerY);
   await expect(
     page.getByRole('heading', { name: publishedSign.signName }),
   ).toBeVisible();
@@ -385,7 +389,9 @@ test('E2E-W06 kéo ghim trong hàng đợi và gửi tọa độ đã sửa', as
   await dialog.getByRole('button', { name: 'Sửa rồi duyệt' }).click();
   const map = dialog.getByRole('group', { name: 'Bản đồ chỉnh vị trí biển' });
   const pin = map.getByRole('button', { name: 'Ghim vị trí biển' });
-  await expect(map.getByTitle(publishedSign.signTypeCode)).toBeVisible();
+  await expect(
+    dialog.getByText('Minh hoạ từ OSM', { exact: true }),
+  ).toBeVisible();
   await pin.scrollIntoViewIfNeeded();
   const pinBox = (await pin.boundingBox())!;
   const x = pinBox.x + pinBox.width / 2;

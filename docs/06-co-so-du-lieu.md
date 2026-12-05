@@ -365,7 +365,7 @@ WHERE MBRContains(ST_GeomFromText(:bboxPolygon, 4326, 'axis-order=long-lat'), lo
 LIMIT 501;
 ```
 
-Truy vấn áp dụng các bộ lọc nhóm và mã biển khi có tham số. Nếu tìm được 501 dòng, backend chạy truy vấn gom theo ô lưới với cùng bộ lọc trên toàn vùng. Số đếm mỗi ô lấy từ toàn bộ kết quả, kể cả các biển nằm ngoài 501 dòng đầu.
+Truy vấn áp dụng các bộ lọc nhóm và mã biển khi có tham số. Nếu tìm được 501 dòng, backend chạy truy vấn gom theo ô lưới với cùng bộ lọc trên toàn vùng. Số đếm mỗi ô lấy từ toàn bộ kết quả, kể cả các biển nằm ngoài 501 dòng đầu. Luồng gom chỉ áp dụng ở zoom dưới 17. Từ zoom 17, API đọc tối đa 2.001 dòng để trả tối đa 2.000 biển lẻ và cờ `truncated`.
 
 **Biển gần một đề xuất** (gom cụm, bán kính 20 m): lọc thô bằng `MBRContains` với nửa cạnh `Δlat = 20 / 111 320` và `Δlng = 20 / (111 320 · cos(lat))` độ, mở biên nhỏ theo hình cầu. Qua kinh tuyến đổi ngày thì tách khung và xét cả biên. Nếu vòng tròn chạm cực, chỉ lọc thô theo vĩ độ. Lọc chính xác bằng `ST_Distance_Sphere(location, :p, 6370986) <= 20` để cùng bán kính Trái Đất với lõi gom cụm.
 

@@ -368,6 +368,12 @@ export function MapSigns({
           {map.data?.mode === 'CLUSTERS' && (
             <p className="muted">Chọn một cụm để phóng to và xem từng biển.</p>
           )}
+          {map.data?.mode === 'SIGNS' && map.data.truncated && (
+            <p className="muted" role="status">
+              Vùng có nhiều biển hơn giới hạn hiển thị. Hãy phóng to hoặc thu
+              hẹp vùng xem.
+            </p>
+          )}
           {signs?.length === 0 && (
             <p className="muted">Chưa có biển trong vùng đang xem.</p>
           )}
