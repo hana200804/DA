@@ -138,6 +138,9 @@ CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ V
 - [ ] Nghiệm thu trên điện thoại sau khi chốt Q7. Đo FPS camera (NFR-01), thử GPU delegate và dự phòng CPU trên hai phân khúc (NFR-12), đo chuỗi camera, tracker và GPS trên tuyến thực địa (NFR-06).
 - [x] P1: Android gọi trực tiếp VietMap Search, chọn kết quả và di chuyển bản đồ (FR-14). Đã kiểm chứng trên máy ảo. Backend giữ khung `PlacesController` và `NoopPlaceSearch` cho `GET /places/search`. [Hồ sơ nghiệm thu](nghiem-thu/2026-12-03-android-may-ao.md)
 - [ ] P2: tải trước vùng, cảnh báo tốc độ (FR-15, FR-16)
+- Công tắc cảnh báo giọng nói và hồ sơ loại xe (gồm tải trọng) là phần mở rộng
+  chưa hoạt động. Bản hiện tại lưu tuỳ chọn trên thiết bị. Luồng lái xe chưa
+  phát giọng nói hoặc áp dụng quy tắc theo hồ sơ loại xe.
 
 [PR #70](https://github.com/hana200804/DA/pull/70) đã tích hợp cả bốn lát trên cùng nhánh Android. Lượt CI Android đã qua build, kiểm thử đơn vị, lint và kiểm thử trên emulator, gồm phát lại đủ 48 khung. Nghiệm thu hiệu năng vẫn chờ thiết bị tham chiếu Q7 và dữ liệu thực địa. [Workflow Android](../.github/workflows/mobile.yml)
 

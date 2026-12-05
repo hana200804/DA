@@ -46,6 +46,15 @@ class CatalogCacheMigrationIT {
     importer.importFrom(LabelImportIT.LABELS);
     jdbc.sql("UPDATE sign_types SET description = NULL WHERE code = 'P.102'").update();
 
+    jdbc.sql("UPDATE sign_types SET description = :description WHERE code = 'W.239b'")
+        .param(
+            "description",
+            "Cảnh báo vị trí có chiều cao tĩnh không bị giới hạn. Trị số thể hiện khoảng cách thực tế từ điểm cao nhất của mặt đường đến điểm thấp nhất của chướng ngại vật phía trên.")
+        .update();
+    jdbc.sql(
+            "UPDATE sign_types SET description = 'Mô tả do quản trị viên sửa' WHERE code = 'W.210'")
+        .update();
+
     long beforeV112 = generation();
     var old = getSignTypes(null);
     assertThat(old.statusCode()).isEqualTo(200);
@@ -76,6 +85,15 @@ class CatalogCacheMigrationIT {
         .hasValueSatisfying(etag -> assertThat(etag).isNotEqualTo(oldEtag));
     assertThat(redis.opsForValue().get(staleKey)).isEqualTo(old.body());
     assertThat(generation()).isEqualTo(afterV112 + 1);
+
+    migrate("115");
+    var revised = getSignTypes(updated.headers().firstValue("ETag").orElseThrow());
+    assertThat(revised.statusCode()).isEqualTo(200);
+    assertThat(revised.body())
+        .contains(
+            "Cảnh báo chướng ngại vật phía trên làm giới hạn khoảng trống",
+            "Mô tả do quản trị viên sửa")
+        .doesNotContain("Cảnh báo vị trí có chiều cao tĩnh không bị giới hạn");
   }
 
   private void migrate(String target) {
