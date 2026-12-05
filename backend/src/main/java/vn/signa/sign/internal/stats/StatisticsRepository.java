@@ -46,7 +46,8 @@ class StatisticsRepository {
                        DIV 1000 AS elapsed_ms
               FROM signs s
               LEFT JOIN submissions p ON p.sign_id = s.id AND p.received_at <= s.reviewed_at
-              WHERE s.status IN ('APPROVED', 'REJECTED') AND s.reviewed_at BETWEEN :from AND :to
+              WHERE s.source = 'FIELD' AND s.status IN ('APPROVED', 'REJECTED')
+                AND s.reviewed_at BETWEEN :from AND :to
               GROUP BY s.id, s.status, s.reviewed_at
             ) AS decided
             """,
@@ -62,11 +63,27 @@ class StatisticsRepository {
     return jdbc.sql(
             """
             SELECT category_code, COUNT(*) AS n FROM signs
-            WHERE status = 'APPROVED'
+            WHERE status = 'APPROVED' AND source = 'FIELD'
             GROUP BY category_code ORDER BY category_code
             """)
         .query((rs, row) -> new CategoryTotal(rs.getString("category_code"), rs.getLong("n")))
         .list();
+  }
+
+  StatisticsView.SignSourceCounts signSourceCounts() {
+    return jdbc.sql(
+            """
+            SELECT COUNT(CASE WHEN s.source = 'OSM_DEMO'
+                       AND s.status IN ('APPROVED', 'UNDER_REVIEW') THEN 1 END) AS osm,
+                   COUNT(CASE WHEN s.source = 'FIELD' AND s.status = 'APPROVED'
+                       AND EXISTS (SELECT 1 FROM submissions p WHERE p.sign_id = s.id)
+                       THEN 1 END) AS community
+            FROM signs s
+            WHERE s.status IN ('APPROVED', 'UNDER_REVIEW')
+            """)
+        .query((rs, row) ->
+            new StatisticsView.SignSourceCounts(rs.getLong("community"), rs.getLong("osm")))
+        .single();
   }
 
   private JdbcClient.StatementSpec within(String sql, StatisticsRange range) {

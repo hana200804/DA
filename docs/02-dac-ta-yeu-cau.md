@@ -213,6 +213,7 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 - [ ] Kéo hoặc phóng bản đồ thì tải biển của vùng mới
 - [ ] Khi vùng có hơn 500 biển sau khi lọc, các biển được gộp theo ô lưới phù hợp mức zoom, mỗi ô có số đếm
 - [ ] Biển `UNDER_REVIEW` có dấu hiệu "đang rà soát"
+- [ ] Web quản trị ghi nguồn OSM và nhận diện biển minh hoạ trên bản đồ, danh sách và chi tiết.
 - [ ] Biển `PENDING`, `REJECTED`, `REMOVED` không hiển thị
 - [ ] Chạm vào biển thì mở chi tiết (FR-07)
 
@@ -374,6 +375,7 @@ Endpoint trong [hợp đồng API](07-api.md#tìm-địa-điểm) là khung tíc
 ### FR-38 · Thống kê
 
 - [ ] Số đề xuất theo ngày, tỉ lệ duyệt/từ chối, thời gian từ đề xuất tới quyết định, số biển theo nhóm, bản đồ mật độ biển
+- [ ] Tách số biển OSM minh hoạ khỏi số biển do người dùng gửi đã duyệt và các chỉ số kiểm duyệt thực địa.
 
 ## 9. Yêu cầu phi chức năng
 

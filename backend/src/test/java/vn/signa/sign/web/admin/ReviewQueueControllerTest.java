@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.signa.identity.web.WithApiSecurity;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.internal.review.ReviewDetails;
 import vn.signa.sign.internal.review.ReviewQueries;
 import vn.signa.sign.internal.review.ReviewQueryService;
@@ -50,7 +51,8 @@ class ReviewQueueControllerTest {
             "APPROVE",
             2,
             List.of(),
-            ReviewDetails.CREATED);
+            ReviewDetails.CREATED,
+            SignSource.FIELD);
     when(queries.queue(any())).thenReturn(new QueuePage(List.of(item), 0, 20, 1));
 
     mvc.perform(get(QUEUE).with(as("review:decide")))

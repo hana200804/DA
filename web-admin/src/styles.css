@@ -3042,6 +3042,23 @@ tbody tr:hover {
   border: 1px solid #b8bec4;
   background: #f3f4f5;
 }
+.review-map-sign-osm {
+  border-radius: 50%;
+  outline: 2px solid #6755ad;
+  background: #eee9ff;
+}
+.map-osm-legend {
+  color: #503e94;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: space-between;
+  margin-block: 8px;
+}
+.map-osm-legend a {
+  color: inherit;
+  text-decoration: underline;
+}
 .review-map-cluster {
   width: 34px;
   height: 34px;

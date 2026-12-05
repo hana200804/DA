@@ -1,6 +1,7 @@
 package vn.signa.sign.internal.map;
 
 import java.time.Instant;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.internal.map.MapResult.LatLng;
 
 /**
@@ -18,4 +19,5 @@ public record SignDetail(
     int confirmCount,
     int denyCount,
     Instant updatedAt,
-    String coverCropUrl) {}
+    String coverCropUrl,
+    SignSource source) {}

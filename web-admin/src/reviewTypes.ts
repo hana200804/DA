@@ -4,6 +4,9 @@ export type ReviewStatus =
   | 'APPROVED'
   | 'REJECTED'
   | 'REMOVED';
+export type SignSource = 'FIELD' | 'OSM_DEMO';
+export const osmDemoLabel = 'Minh hoạ từ OSM';
+
 export type ReviewSuggestion = 'APPROVE' | 'INSPECT' | 'WAIT';
 
 export interface Location {
@@ -15,6 +18,7 @@ export interface NearbySign {
   signTypeCode: string;
   location: Location;
   status?: ReviewStatus;
+  source?: SignSource;
 }
 export interface ReviewSign extends NearbySign {
   status: ReviewStatus;

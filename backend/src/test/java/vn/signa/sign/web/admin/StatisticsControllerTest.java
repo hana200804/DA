@@ -64,7 +64,12 @@ class StatisticsControllerTest {
     when(statistics.statistics(null, null))
         .thenReturn(
             new StatisticsView(
-                List.of(), new Decisions(0, 0), new ProcessingTime(null, 0), List.of(), List.of()));
+                List.of(),
+                new Decisions(0, 0),
+                new ProcessingTime(null, 0),
+                List.of(),
+                List.of(),
+                new StatisticsView.SignSourceCounts(0, 0)));
 
     mvc.perform(get(PATH).header("Authorization", "Bearer " + moderatorToken))
         .andExpect(status().isOk())
@@ -84,7 +89,8 @@ class StatisticsControllerTest {
                 new Decisions(2, 1),
                 new ProcessingTime(null, 0),
                 List.of(),
-                List.of()));
+                List.of(),
+                new StatisticsView.SignSourceCounts(0, 0)));
 
     mvc.perform(
             get(PATH)

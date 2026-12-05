@@ -70,6 +70,7 @@ public class MapService {
         row.confirmCount(),
         row.denyCount(),
         row.updatedAt(),
-        coverUrl);
+        coverUrl,
+        row.source());
   }
 }

@@ -15,6 +15,7 @@ export interface Statistics {
   processingTime: { averageMs: number | null; samples: number };
   signsByCategory: { categoryCode: string; name: string; count: number }[];
   densityCells: MapCluster[];
+  signSourceCounts: { communityApproved: number; osmDemo: number };
 }
 
 export function statisticsRange(filters: StatisticsFilters) {

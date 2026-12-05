@@ -567,7 +567,11 @@ function ReviewForm({
                   <b>{row.signTypeCode}</b>
                   <p>{position(row.location)}</p>
                   <p>
-                    {row.status ? labels[row.status] : 'Chưa có trạng thái'}
+                    {row.source === 'OSM_DEMO'
+                      ? 'Minh hoạ từ OSM'
+                      : row.status
+                        ? labels[row.status]
+                        : 'Chưa có trạng thái'}
                   </p>
                 </div>
               </div>

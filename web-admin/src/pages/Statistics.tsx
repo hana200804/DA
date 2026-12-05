@@ -165,6 +165,26 @@ export function StatisticsPage({ token }: { token: string }) {
             <section className="panel statistics-panel">
               <div className="panel-title">
                 <div>
+                  <h2>Nguồn biển trên bản đồ</h2>
+                  <p>Số biển theo nguồn tại thời điểm truy vấn.</p>
+                </div>
+              </div>
+              <dl className="details-list">
+                <div>
+                  <dt>Biển người dùng gửi đã duyệt</dt>
+                  <dd>
+                    {formatCount(data.signSourceCounts.communityApproved)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Minh hoạ từ OSM</dt>
+                  <dd>{formatCount(data.signSourceCounts.osmDemo)}</dd>
+                </div>
+              </dl>
+            </section>
+            <section className="panel statistics-panel">
+              <div className="panel-title">
+                <div>
                   <h2>Số đề xuất theo ngày</h2>
                   <p>
                     Ngày theo UTC. Tỉ lệ duyệt và từ chối tính trên số biển có
@@ -181,8 +201,8 @@ export function StatisticsPage({ token }: { token: string }) {
                 <div>
                   <h2>Số biển theo nhóm</h2>
                   <p>
-                    Toàn bộ {formatCount(categoryTotal)} biển đã duyệt, chia
-                    theo nhóm, bất kể khoảng ngày đã chọn.
+                    Toàn bộ {formatCount(categoryTotal)} biển thực địa đã duyệt,
+                    chia theo nhóm, bất kể khoảng ngày đã chọn.
                   </p>
                 </div>
               </div>
@@ -213,8 +233,8 @@ export function StatisticsPage({ token }: { token: string }) {
                 <div>
                   <h2>Bản đồ mật độ biển báo</h2>
                   <p>
-                    Mỗi ô đếm số biển đã duyệt tại đó, bất kể khoảng ngày đã
-                    chọn.
+                    Mỗi ô đếm số biển thực địa đã duyệt tại đó, bất kể khoảng
+                    ngày đã chọn.
                   </p>
                 </div>
                 <MapPinned size={20} />

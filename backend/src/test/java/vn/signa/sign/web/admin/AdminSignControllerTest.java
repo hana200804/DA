@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import vn.signa.identity.web.WithApiSecurity;
 import vn.signa.shared.error.ApiException;
 import vn.signa.shared.error.ErrorCode;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.internal.review.ReviewDetails;
 import vn.signa.sign.internal.review.ReviewQueryService;
 import vn.signa.sign.internal.review.ReviewRequests.Approve;
@@ -161,7 +162,9 @@ class AdminSignControllerTest {
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.id").value("new-1"))
         .andExpect(jsonPath("$.version").value(0));
-    verify(reviews).create(ACTOR, new NewSign("P.102", new LocationInput(21.0, 105.8), null));
+    verify(reviews)
+        .create(
+            ACTOR, new NewSign("P.102", new LocationInput(21.0, 105.8), null, SignSource.FIELD));
   }
 
   @Test

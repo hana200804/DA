@@ -66,6 +66,7 @@ export function demoStatistics(
     ]),
   );
   for (const sign of signs) {
+    if (sign.source === 'OSM_DEMO') continue;
     statuses.set(sign.id, sign.status);
   }
 
@@ -102,8 +103,15 @@ export function demoStatistics(
   );
   const categoryCounts = new Map<string, number>();
   const grid = new Map<string, Statistics['densityCells'][number]>();
+  const signSourceCounts = { communityApproved: 0, osmDemo: 0 };
   for (const sign of signs) {
+    if (sign.source === 'OSM_DEMO') {
+      if (sign.status === 'APPROVED' || sign.status === 'UNDER_REVIEW')
+        signSourceCounts.osmDemo++;
+      continue;
+    }
     if (sign.status !== 'APPROVED') continue;
+    if (sign.submissions.length) signSourceCounts.communityApproved++;
     const category = typeCategory.get(sign.signTypeCode) ?? 'OTHER';
     categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
     const { lat, lng } = sign.location;
@@ -139,5 +147,6 @@ export function demoStatistics(
           b.count - a.count || a.categoryCode.localeCompare(b.categoryCode),
       ),
     densityCells: [...grid.values()],
+    signSourceCounts,
   };
 }

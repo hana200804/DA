@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.CodeWeight;
 import vn.signa.sign.clustering.MemberSubmission;
 import vn.signa.sign.clustering.MemberUpdate;
@@ -95,20 +96,21 @@ class ReviewSignRepository {
         == 1;
   }
 
-  void insert(SignState sign, String reviewedBy, Instant now) {
+  void insert(SignState sign, SignSource source, String reviewedBy, Instant now) {
     jdbc.sql(
             """
             INSERT INTO signs
               (id, status, sign_type_code, category_code, location, heading_deg, location_locked,
                deny_since_review, moderator_boost, confidence, suggestion, reviewed_at, reviewed_by,
-               version, created_at, updated_at)
+               version, created_at, updated_at, source)
             VALUES (:id, :status, :code, :category,
                     ST_GeomFromText(:location, 4326, 'axis-order=long-lat'), :heading, :locked,
                     :deniesSinceReview, :boost, :confidence, :suggestion, :reviewedAt, :reviewedBy,
-                    :version, :now, :now)
+                    :version, :now, :now, :source)
             """)
         .params(values(sign, reviewedBy, now))
         .param("version", sign.version())
+        .param("source", source.name())
         .update();
   }
 

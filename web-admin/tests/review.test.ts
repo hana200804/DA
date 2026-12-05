@@ -1458,6 +1458,7 @@ test('FR-38 gọi thống kê với quyền Bearer và ngày UTC, giữ dữ li�
       { categoryCode: 'PROHIBITORY', name: 'Biển cấm', count: 2 },
     ],
     densityCells: [{ location: { lat: 21.03, lng: 105.8 }, count: 2 }],
+    signSourceCounts: { communityApproved: 2, osmDemo: 5 },
   };
   await mockFetch([Response.json(statistics)], async (calls) => {
     assert.deepEqual(

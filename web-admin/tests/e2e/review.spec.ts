@@ -6,6 +6,7 @@ const publishedSign = {
   id: 'published-1',
   location: { lat: 21.019, lng: 105.811 },
   status: 'APPROVED',
+  source: 'OSM_DEMO',
 };
 
 async function serveSignaFixture(
@@ -278,9 +279,17 @@ test('E2E-W04 kéo, cuộn để zoom, chọn cụm và chọn biển', async ({
   const map = page.getByRole('group', { name: 'Bản đồ quản lý biển báo' });
   const canvas = map.locator('canvas');
   const sign = map.getByRole('button', {
-    name: 'Chọn biển P.123a · published-1',
+    name: 'Chọn biển P.123a · Minh hoạ từ OSM · published-1',
   });
   await expect(sign).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: '© OpenStreetMap contributors (ODbL)' }),
+  ).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+  await page.getByText('Danh sách biển trong vùng', { exact: false }).click();
+  await expect(
+    page.getByRole('option', { name: /P\.123a.*Minh hoạ từ OSM/ }),
+  ).toHaveCount(1);
+  await page.getByText('Danh sách biển trong vùng', { exact: false }).click();
   await expect(
     map.getByRole('button', { name: 'Phóng to bản đồ' }),
   ).toBeVisible();
@@ -314,6 +323,10 @@ test('E2E-W04 kéo, cuộn để zoom, chọn cụm và chọn biển', async ({
   await expect(
     page.getByRole('heading', { name: publishedSign.signName }),
   ).toBeVisible();
+  await expect(
+    page.getByText('Minh hoạ từ OSM', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Đã duyệt', { exact: true })).toHaveCount(0);
 
   await page.getByText('Tới tọa độ').click();
   await page.getByLabel('Vĩ độ bản đồ').fill('21.019');

@@ -10,7 +10,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { normalizedImage } from './domain';
 import type { MapBounds, MapCluster, SignTypeIcons } from './mapTypes';
-import type { Location, NearbySign } from './reviewTypes';
+import { osmDemoLabel, type Location, type NearbySign } from './reviewTypes';
 
 const rasterStyle: StyleSpecification = {
   version: 8,
@@ -220,7 +220,12 @@ export function ReviewMap({
     for (const sign of nearby ?? []) {
       const element = document.createElement(selectable ? 'button' : 'span');
       element.className = 'review-map-sign';
-      element.title = sign.signTypeCode;
+      const isDemo = sign.source === 'OSM_DEMO';
+      element.classList.toggle('review-map-sign-osm', isDemo);
+      const label = isDemo
+        ? `${sign.signTypeCode} · ${osmDemoLabel}`
+        : sign.signTypeCode;
+      element.title = label;
       const showCode = () => {
         element.classList.add('sign-code');
         element.textContent = sign.signTypeCode;
@@ -238,10 +243,7 @@ export function ReviewMap({
         showCode();
       }
       if (selectable)
-        element.setAttribute(
-          'aria-label',
-          `Chọn biển ${sign.signTypeCode} · ${sign.id}`,
-        );
+        element.setAttribute('aria-label', `Chọn biển ${label} · ${sign.id}`);
       add(
         element,
         sign.location,

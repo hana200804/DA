@@ -89,6 +89,16 @@ truyền thêm `--migration` với đường dẫn migration Flyway mới.
 PYTHONPATH=ai/src python3 ai/scripts/export_sign_catalog.py
 ```
 
+### Biển minh hoạ trên bản đồ demo
+
+Các biển có nguồn `OSM_DEMO` là dữ liệu minh hoạ suy từ thuộc tính đường của
+OpenStreetMap, không phải kết quả khảo sát thực địa. Vị trí, loại biển và hướng
+suy ra có thể khác hiện trường. Web quản trị gắn nhãn cho các mục này và
+tách chúng khỏi thống kê kiểm duyệt thực địa (FR-05, FR-38).
+
+© OpenStreetMap contributors. Dữ liệu theo
+[Open Database License (ODbL)](https://www.openstreetmap.org/copyright).
+
 ## 3. Hướng dẫn gán nhãn
 
 Công cụ: CVAT (tự cài bằng Docker) hoặc Label Studio, xuất định dạng YOLO.
