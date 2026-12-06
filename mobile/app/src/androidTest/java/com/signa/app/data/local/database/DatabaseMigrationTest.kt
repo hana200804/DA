@@ -2,6 +2,7 @@ package com.signa.app.data.local.database
 
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -84,8 +85,7 @@ class DatabaseMigrationTest {
         }
 
         repeat(2) {
-            buildSignaDatabase(context, target).use { room ->
-                val db = room.openHelper.writableDatabase
+            withRoom { db ->
                 db.query(
                     "SELECT clientId, owner, signTypeCode, capturedAt, metadataJson, jpeg, state, error " +
                         "FROM submission_queue ORDER BY orderId"
@@ -123,8 +123,7 @@ class DatabaseMigrationTest {
             )
         }
 
-        buildSignaDatabase(context, target).use { room ->
-            val db = room.openHelper.writableDatabase
+        withRoom { db ->
             db.query("SELECT clientId FROM submission_queue").use { assertEquals(0, it.count) }
             db.query("SELECT name FROM imported_queue").use { assertEquals(0, it.count) }
             assertTrue(source.exists())
@@ -134,8 +133,8 @@ class DatabaseMigrationTest {
             db.execSQL("DROP TRIGGER reject_second")
         }
 
-        buildSignaDatabase(context, target).use { room ->
-            room.openHelper.writableDatabase.query("SELECT clientId FROM submission_queue ORDER BY orderId").use {
+        withRoom { db ->
+            db.query("SELECT clientId FROM submission_queue ORDER BY orderId").use {
                 assertEquals(2, it.count)
                 assertTrue(it.moveToNext())
                 assertEquals("first", it.getString(0))
@@ -148,10 +147,19 @@ class DatabaseMigrationTest {
 
     @Test fun migrationWithoutLegacyFilesCreatesEmptyTables() {
         helper.createDatabase(target, 3).close()
-        buildSignaDatabase(context, target).use { room ->
-            room.openHelper.writableDatabase.query("SELECT clientId FROM submission_queue").use {
+        withRoom { db ->
+            db.query("SELECT clientId FROM submission_queue").use {
                 assertEquals(0, it.count)
             }
+        }
+    }
+
+    private fun withRoom(test: (SupportSQLiteDatabase) -> Unit) {
+        val room = buildSignaDatabase(context, target)
+        try {
+            test(room.openHelper.writableDatabase)
+        } finally {
+            room.close()
         }
     }
 

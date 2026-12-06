@@ -1,6 +1,7 @@
 package com.signa.app.ui.navigation
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,7 +15,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.rule.GrantPermissionRule
 import com.signa.app.MainActivity
 import com.signa.app.R
 import com.signa.app.domain.model.auth.Session
@@ -26,16 +26,25 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SessionExpiryUiTest {
     @get:Rule(order = 0)
-    val permissions: GrantPermissionRule = GrantPermissionRule.grant(
-        Manifest.permission.ACCESS_COARSE_LOCATION,
-        Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.CAMERA
-    )
+    val permissions: ExternalResource = object : ExternalResource() {
+        override fun before() {
+            val app = InstrumentationRegistry.getInstrumentation().targetContext
+            listOf(
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.CAMERA
+            ).forEach { permission ->
+                shell("pm grant ${app.packageName} $permission")
+                assertEquals(PackageManager.PERMISSION_GRANTED, app.checkSelfPermission(permission))
+            }
+        }
+    }
 
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
