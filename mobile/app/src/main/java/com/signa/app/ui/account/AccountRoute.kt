@@ -7,19 +7,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun AccountRoute(
-    onLogin: () -> Unit,
     onContributions: () -> Unit,
     onChangePassword: () -> Unit,
+    onSignIn: () -> Unit,
     viewModel: AccountViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     AccountScreen(
         state = state,
-        onLogin = onLogin,
         onLogout = viewModel::logout,
         onContributions = onContributions,
         onChangePassword = onChangePassword,
         onOpenProfile = viewModel::refreshProfile,
-        onUpdateProfile = viewModel::updateProfile
+        onUpdateProfile = viewModel::updateProfile,
+        onSignIn = onSignIn
     )
 }

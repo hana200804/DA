@@ -1,3 +1,5 @@
+import com.android.build.api.variant.BuildConfigField
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -6,18 +8,25 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.paparazzi)
 }
 
 val signaLocalProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val signaApiBaseUrl = providers.gradleProperty("signa.apiBaseUrl")
+val explicitApiBaseUrl = providers.gradleProperty("signa.apiBaseUrl")
     .orElse(providers.environmentVariable("SIGNA_API_BASE_URL"))
+val signaApiBaseUrl = explicitApiBaseUrl
     .getOrElse(signaLocalProperties.getProperty("API_BASE_URL", "http://10.0.2.2:8080/api/v1/"))
-val signaUseFakeBackend = providers.gradleProperty("signa.useFakeBackend")
-    .map { it.toBooleanStrict() }
-    .getOrElse(signaLocalProperties.getProperty("USE_FAKE_BACKEND", "true").trim().toBooleanStrict())
+val releaseApiBaseUrl = explicitApiBaseUrl.orElse("").map { value ->
+    val url = runCatching { URI(value) }.getOrNull()
+    require(url != null && url.scheme.equals("https", ignoreCase = true) &&
+        url.host != null && url.rawUserInfo == null && url.rawFragment == null && url.rawQuery == null) {
+        "Bản release yêu cầu URL API HTTPS qua -Psigna.apiBaseUrl hoặc SIGNA_API_BASE_URL."
+    }
+    BuildConfigField("String", "\"$value\"", "URL API HTTPS của bản release")
+}
 val signaVietMapKey = providers.environmentVariable("VIETMAP_API_KEY")
     .getOrElse(signaLocalProperties.getProperty("VIETMAP_API_KEY", "")).trim()
 
@@ -37,7 +46,6 @@ android {
         buildConfigField("String", "VIETMAP_SEARCH_API_KEY", "\"${signaVietMapSearchKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "VIETMAP_ROUTE_API_KEY", "\"${signaVietMapRouteKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "API_BASE_URL", "\"${signaApiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
-        buildConfigField("boolean", "USE_FAKE_BACKEND", signaUseFakeBackend.toString())
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.signa.app"
         minSdk = 26
@@ -73,6 +81,12 @@ android {
     )
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        checkNotNull(variant.buildConfigFields).put("API_BASE_URL", releaseApiBaseUrl)
+    }
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
@@ -86,6 +100,7 @@ dependencies {
     implementation(libs.vietmap.sdk)
     implementation(libs.vietmap.geojson)
     implementation(libs.vietmap.turf)
+    // VietMap (libmapbox-gl) nạp com.google.gson khi khởi động phần native; thiếu là crash.
     implementation(libs.gson)
     implementation(libs.play.services.location)
     implementation(libs.kotlinx.coroutines.play.services)

@@ -2,8 +2,8 @@ package com.signa.app.ui.account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.signa.app.domain.model.AuthError
-import com.signa.app.domain.model.AuthException
+import com.signa.app.domain.model.auth.AuthError
+import com.signa.app.domain.model.auth.AuthException
 import com.signa.app.domain.repository.AuthRepository
 import com.signa.app.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,7 +25,7 @@ class AccountViewModel @Inject constructor(
     private val updatingProfile = MutableStateFlow(false)
     val state = combine(
         repository.session, operationError, signingOut, updatingProfile,
-        settings.settings.catch { emit(com.signa.app.domain.model.AppSettings()) }
+        settings.settings.catch { emit(com.signa.app.domain.model.settings.AppSettings()) }
     ) { session, error, signingOut, updatingProfile, preferences ->
         AccountUiState(
             user = session?.user, vehicleType = preferences.vehicleType, isLoading = false,

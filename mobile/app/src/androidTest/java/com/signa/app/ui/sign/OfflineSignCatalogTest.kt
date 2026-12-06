@@ -12,7 +12,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.signa.app.R
-import com.signa.app.data.local.database.SignCatalogSnapshot
+import com.signa.app.data.mapper.toDomain
+import com.signa.app.data.remote.signa.dto.SignCatalogSnapshot
+import com.signa.app.ui.components.SignTypeIcon
+import com.signa.app.ui.sign.catalog.SignTypeDescription
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,8 +57,8 @@ class OfflineSignCatalogTest {
             val description = context.getString(R.string.sign_catalog_illustration)
             compose.setContent {
                 Column {
-                    SignTypeIllustration(item, 40.dp)
-                    SignTypeDescription(offlineItem.copy(iconUrl = "http://127.0.0.1:1/offline.png"), null)
+                    SignTypeIcon(item.code, item.iconUrl, item.speedKmh, 40.dp, description = description)
+                    SignTypeDescription(offlineItem.copy(iconUrl = "http://127.0.0.1:1/offline.png").toDomain(), null)
                 }
             }
             compose.waitUntil(10_000) {

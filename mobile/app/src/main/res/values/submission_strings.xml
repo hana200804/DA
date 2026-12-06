@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="submission_title">Đề xuất của tôi</string>
+  <string name="submission_sign_in_required">Bạn cần đăng nhập để xem đề xuất.</string>
+  <string name="submission_refresh">Làm mới</string>
+  <string name="submission_load_failed">Không tải được đề xuất. Vui lòng thử lại.</string>
+  <string name="submission_empty">Bạn chưa có đề xuất nào.</string>
+  <string name="submission_load_more">Tải thêm</string>
+  <string name="submission_open_on_map">Xem biển trên bản đồ</string>
+  <string name="submission_status_queued">Đang chờ gửi</string>
+  <string name="submission_status_failed">Gửi không thành công</string>
+  <string name="submission_status_pending_review">Đang chờ duyệt</string>
+  <string name="submission_status_accepted">Đã duyệt</string>
+  <string name="submission_status_rejected">Đã từ chối</string>
+  <string name="submission_failure_rejected">Máy chủ từ chối đề xuất.</string>
+  <string name="submission_failure_invalid">Ảnh hoặc dữ liệu đề xuất không hợp lệ.</string>
+</resources>

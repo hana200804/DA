@@ -17,14 +17,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.signa.app.R
-import com.signa.app.domain.model.VisionModel
-import com.signa.app.vision.analyzer.CameraFrameAnalyzer
-import com.signa.app.vision.analyzer.CaptureContext
-import com.signa.app.vision.analyzer.TrackEvidence
-import com.signa.app.vision.analyzer.VisionFrame
-import com.signa.app.vision.camera.CameraPreviewSession
-import com.signa.app.vision.camera.CameraPreviewStatus
-import com.signa.app.vision.tracker.FinishedTrack
+import com.signa.app.domain.model.recognition.CameraStatus
+import com.signa.app.domain.model.recognition.CaptureSource
+import com.signa.app.domain.model.recognition.SignSighting
+import com.signa.app.domain.model.recognition.VisionFrame
+import com.signa.app.vision.analyzer.FrameAnalyzer
+import com.signa.app.vision.camera.CameraController
 
 /** Compose adapter for the camera surface and the shared bounding box overlay. */
 @androidx.annotation.OptIn(TransformExperimental::class)
@@ -32,16 +30,16 @@ import com.signa.app.vision.tracker.FinishedTrack
 internal fun CameraPreview(
     enabled: Boolean,
     attempt: Int,
-    onStatus: (CameraPreviewStatus) -> Unit,
-    captureContext: (Long) -> CaptureContext?,
-    onTrack: (VisionModel, FinishedTrack<TrackEvidence>) -> Unit,
+    onStatus: (CameraStatus) -> Unit,
+    captureSource: () -> CaptureSource?,
+    onSighting: (SignSighting) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val latestStatus by rememberUpdatedState(onStatus)
-    val latestCapture by rememberUpdatedState(captureContext)
-    val latestTrack by rememberUpdatedState(onTrack)
+    val latestCapture by rememberUpdatedState(captureSource)
+    val latestSighting by rememberUpdatedState(onSighting)
     val description = stringResource(R.string.camera_live_description)
     val view = remember(context) {
         PreviewView(context).apply {
@@ -53,19 +51,19 @@ internal fun CameraPreview(
     Box(modifier) {
         AndroidView(factory = { view }, update = { it.contentDescription = description }, modifier = Modifier.matchParentSize())
         result?.let { (frame, transform) ->
-            VisionOverlay(frame, { rect, _ -> transform.mapRect(rect) }, Modifier.matchParentSize())
+            DetectionOverlay(frame, { rect, _ -> transform.mapRect(rect) }, Modifier.matchParentSize())
         }
     }
     DisposableEffect(view, owner, enabled, attempt) {
-        val session = if (enabled) CameraPreviewSession(
+        val session = if (enabled) CameraController(
             context,
             view,
             owner,
             createAnalyzer = { onError ->
-                CameraFrameAnalyzer(
+                FrameAnalyzer(
                     context,
-                    captureContext = { latestCapture(it) },
-                    onTrack = { model, track -> latestTrack(model, track) },
+                    captureSource = { latestCapture() },
+                    onSighting = { latestSighting(it) },
                     onFrame = { frame, source ->
                         result = view.outputTransform?.let { frame to CoordinateTransform(source, it) }
                     },
@@ -73,7 +71,7 @@ internal fun CameraPreview(
                 )
             },
             onStatus = {
-                if (it != CameraPreviewStatus.Streaming) result = null
+                if (it != CameraStatus.Streaming) result = null
                 latestStatus(it)
             }
         ) else null

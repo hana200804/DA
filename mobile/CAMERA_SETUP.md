@@ -17,16 +17,16 @@
 
 ```text
 ui/drive/
-├── DriveScreen.kt                    # Trang chuẩn bị, chưa bật camera
-├── ActiveDriveRoute.kt               # Xin quyền, trạng thái thao tác, mở Settings
-├── ActiveDriveScreen.kt              # Bố cục, trạng thái, nút điều khiển
-├── ActiveDriveViewModel.kt           # GPS và hàng đợi đề xuất
+├── DriveRoute.kt                     # Xin quyền, trạng thái thao tác, mở Settings
+├── DriveScreen.kt                    # Trang chuẩn bị (DriveIntroScreen) và màn camera
+├── DriveUiState.kt                   # Trạng thái camera và thao tác
+├── DriveViewModel.kt                 # GPS, CaptureSource và gửi đề xuất
 ├── VideoReplayRoute.kt               # Chọn video và hiển thị kết quả ở bản debug
-└── components/                      # PreviewView và lớp phủ dùng chung
+└── components/                       # CameraPreview, DetectionOverlay, CameraIllustration
 
+domain/model/recognition/CameraStatus.kt  # Trạng thái thiết bị
 vision/camera/
-├── CameraPreviewStatus.kt            # Trạng thái thiết bị
-└── CameraPreviewSession.kt           # CameraX, lifecycle, rotation, nhả tài nguyên
+└── CameraController.kt               # CameraX, lifecycle, rotation, nhả tài nguyên
 ```
 
 Session không nằm trong ViewModel hoặc singleton Hilt vì giữ View và LifecycleOwner của màn hình. Session unbind Preview và ImageAnalysis do nó sở hữu. Callback bất đồng bộ đến sau khi đóng session không được mở lại camera.
@@ -41,31 +41,31 @@ cd mobile
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Kiểm thử thiết bị `CameraPreviewLifecycleTest` cần thiết bị/emulator có camera sau. Test kiểm tra frame STREAMING và CameraManager availability khi tạm dừng, bật lại, background, foreground và rời preview. Thiết bị không có camera sau sẽ bỏ qua test này.
+Kiểm thử thiết bị `CameraControllerTest` cần thiết bị/emulator có camera sau. Test kiểm tra frame STREAMING và CameraManager availability khi tạm dừng, bật lại, background, foreground và rời preview. Thiết bị không có camera sau sẽ bỏ qua test này.
 
 Chạy riêng test sau khi build (chọn đúng thiết bị bằng `adb -s ...` nếu có nhiều thiết bị):
 
 ```powershell
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w -e class com.signa.app.vision.camera.CameraPreviewLifecycleTest com.signa.app.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class com.signa.app.vision.camera.CameraControllerTest com.signa.app.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 ### Kết quả tại mốc camera
 
 - Assemble debug và APK androidTest thành công; 50 unit test đạt; lint 0 lỗi, 58 cảnh báo.
-- `CameraPreviewLifecycleTest`: 1 test đạt trên emulator API 36.1 với camera sau emulated. Đã xác nhận tài nguyên camera mở/đóng qua CameraManager, không chỉ kiểm tra nhãn UI.
-- Luồng UI khách: từ chối rồi cấp lại quyền; có hình camera; tạm dừng/bật lại; xoay ngang/dọc; Kết thúc/Back rồi bắt đầu phiên mới đều qua. Từ chối hai lần → mở Settings → cho phép khi dùng app → trở lại có hình.
+- `CameraControllerTest` (khi còn tên `CameraPreviewLifecycleTest`): 1 test đạt trên emulator API 36.1 với camera sau emulated. Đã xác nhận tài nguyên camera mở/đóng qua CameraManager, không chỉ kiểm tra nhãn UI.
+- Luồng UI (khi còn chế độ khách): từ chối rồi cấp lại quyền; có hình camera; tạm dừng/bật lại; xoay ngang/dọc; Kết thúc/Back rồi bắt đầu phiên mới đều qua. Từ chối hai lần → mở Settings → cho phép khi dùng app → trở lại có hình.
 - Không có lỗi AndroidRuntime trong phiên thử. Chưa thử camera vật lý hoặc đo hiệu năng trên điện thoại thật. Hình màu trên ảnh nghiệm thu là feed camera của emulator, không phải kết quả nhận diện AI.
 
 Kịch bản kiểm tra thủ công:
 
-1. Vào chế độ khách, mở Lái xe: chưa xin quyền, chưa mở camera.
+1. Đăng nhập, mở tab Lái xe: chưa xin quyền, chưa mở camera.
 2. Bắt đầu → từ chối quyền: có hướng dẫn, nút cấp quyền/cài đặt và kết thúc; không crash.
 3. Cấp quyền khi dùng ứng dụng: có hình camera và FPS. Khi biển được xác nhận, kiểm tra khung, mã, tên và độ tin cậy.
 4. Tạm dừng: hình được che, camera được nhả. Bật lại: có hình mới.
 5. Home → mở lại app; xoay màn hình; bấm Back hoặc Kết thúc; mở lại phiên mới. Kiểm tra tài nguyên camera và không lỗi vòng đời.
-6. Từ chối nhiều lần → mở Settings, cấp quyền rồi trở lại. Chế độ khách phải tiếp tục dùng được.
+6. Từ chối nhiều lần → mở Settings, cấp quyền rồi trở lại. Các tab khác vẫn dùng được.
 7. Trên điện thoại thật: thử camera đang bị ứng dụng khác chiếm, chính sách thiết bị chặn camera, màn hình khóa, chất lượng ảnh, xoay 180° và nhiệt/pin. Các trường hợp này không được coi là đã nghiệm thu chỉ qua emulator.
 
 ## Phát lại và đối chiếu

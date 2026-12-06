@@ -1,7 +1,7 @@
 package com.signa.app.domain.repository
 
-import com.signa.app.domain.model.DeviceLocation
-import com.signa.app.domain.model.LocationResult
+import com.signa.app.domain.model.location.DeviceLocation
+import com.signa.app.domain.model.location.LocationResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 

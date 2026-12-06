@@ -1,9 +1,9 @@
 package com.signa.app.data.repository
 
-import com.signa.app.data.local.preferences.SettingsDataStore
+import com.signa.app.data.local.datastore.SettingsDataStore
 import com.signa.app.data.local.session.SessionManager
-import com.signa.app.domain.model.Session
-import com.signa.app.domain.model.VehicleType
+import com.signa.app.domain.model.auth.Session
+import com.signa.app.domain.model.settings.VehicleType
 import com.signa.app.domain.repository.SettingsRepository
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
