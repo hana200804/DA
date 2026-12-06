@@ -6,6 +6,7 @@ import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -57,9 +58,10 @@ class SessionExpiryUiTest {
         compose.onNodeWithText(searchLabel).performTextInput("P.102")
 
         expireSessionOffline {
-            compose.onNodeWithText("P.102").assertIsDisplayed()
-            list.performScrollToNode(hasText("P.102"))
-            compose.onNodeWithText("P.102").performClick()
+            compose.onNode(hasSetTextAction() and hasText("P.102")).assertExists()
+            val result = hasText("P.102") and !hasSetTextAction()
+            list.performScrollToNode(result)
+            compose.onNode(result).assertIsDisplayed().performClick()
             node(R.string.sign_detail_description).assertIsDisplayed()
             capture("danh-muc-het-phien")
         }
