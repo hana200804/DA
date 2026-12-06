@@ -184,7 +184,7 @@ internal class VietMapController(
         bind({}, {}, { _, _ -> }, {})
     }
     private val density = context.resources.displayMetrics.density
-    private val markers = SignMapMarkers(density)
+    private val markers = SignMapMarkers(density, context.assets)
     private var signSource: GeoJsonSource? = null
     private var locationSource: GeoJsonSource? = null
     private var routeSource: GeoJsonSource? = null
@@ -280,8 +280,8 @@ internal class VietMapController(
                         locationSource = GeoJsonSource(LOCATION_SOURCE, empty).also { loadedStyle.addSource(it) }
                         // Ảnh biển vẽ 48 dp; thu nhỏ theo mức zoom: ~17 dp khi nhìn xa, ~31 dp khi nhìn sát.
                         loadedStyle.addLayer(SymbolLayer(SIGN_LAYER, SIGN_SOURCE).withProperties(
-                            iconImage(featureProperty("icon")), iconAllowOverlap(true), iconIgnorePlacement(true),
-                            iconSize(interpolate(linear(), zoom(), stop(10, .35f), stop(13, .45f), stop(16, .55f), stop(18, .65f)))
+                            iconImage(featureProperty("icon")), iconAllowOverlap(false), iconIgnorePlacement(false),
+                            iconSize(interpolate(linear(), zoom(), stop(10, .32f), stop(14, .42f), stop(17, .54f), stop(18, .62f)))
                         ))
                         loadedStyle.addImage(LOCATION_ICON, locationIcon())
                         loadedStyle.addLayer(SymbolLayer("signa-location-layer", LOCATION_SOURCE).withProperties(
@@ -467,6 +467,7 @@ internal class VietMapController(
         if (closed) return
         stop()
         closed = true
+        markers.close()
         view.onDestroy()
         map = null
         mapStyle = null

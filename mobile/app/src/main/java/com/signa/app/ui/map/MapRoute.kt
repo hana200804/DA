@@ -8,6 +8,12 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,10 +23,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -139,10 +149,20 @@ internal fun MapRoute(
         onOpenAppSettings = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) },
         onOpenLocationSettings = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
         directions = trip, directionActions = actions,
-        mapContent = { modifier, insets -> VietMapView(displayed, configuration,
-            { id -> viewModel.selectSign(id); detailSignId = id }, viewModel::setMapStatus, modifier,
-            directions = trip, viewportInsets = insets, onChoosePoint = { point, name -> keyboard?.hide(); focus.clearFocus(); directionsViewModel.selectMapPoint(point, name) },
-            onCameraIdle = viewModel::cameraIdle, session = mapSession) },
+        mapContent = { modifier, insets ->
+            Box(modifier) {
+                VietMapView(displayed, configuration, { id -> viewModel.selectSign(id); detailSignId = id },
+                    viewModel::setMapStatus, Modifier.fillMaxSize(), directions = trip, viewportInsets = insets,
+                    onChoosePoint = { point, name -> keyboard?.hide(); focus.clearFocus(); directionsViewModel.selectMapPoint(point, name) },
+                    onCameraIdle = viewModel::cameraIdle, session = mapSession)
+                val bottom = with(LocalDensity.current) { insets.bottom.toDp() }
+                Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 8.dp),
+                    shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface.copy(alpha = .92f)) {
+                    Text(stringResource(R.string.map_osm_attribution), Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        },
         onToggleCategory = viewModel::toggleCategory,
         onClearCategories = viewModel::clearCategories,
         onClearSignType = viewModel::removeSignTypeFilter,

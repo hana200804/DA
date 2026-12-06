@@ -37,7 +37,7 @@ class SignaAppViewModelTest {
         Dispatchers.resetMain()
     }
 
-    @Test fun waitsForRestoreThenRequiresSignIn() = runTest(dispatcher) {
+    @Test fun waitsForSessionRestore() = runTest(dispatcher) {
         viewModel.viewModelScope.cancel()
         val restoredSessions = MutableSharedFlow<Session?>()
         viewModel = SignaAppViewModel(object : AuthRepository by repository {
@@ -45,17 +45,8 @@ class SignaAppViewModelTest {
         })
         runCurrent()
         assertEquals(SignaAppUiState.Loading, viewModel.access.value)
-        viewModel.requestSignIn()
-        assertEquals(SignaAppUiState.Loading, viewModel.access.value)
         restoredSessions.emit(null)
         runCurrent()
-        assertEquals(SignaAppUiState.SignedOut, viewModel.access.value)
-    }
-
-    @Test fun signedOutStaysOnAuthWithoutGuestMode() = runTest(dispatcher) {
-        advanceUntilIdle()
-        assertEquals(SignaAppUiState.SignedOut, viewModel.access.value)
-        viewModel.requestSignIn()
         assertEquals(SignaAppUiState.SignedOut, viewModel.access.value)
     }
 
@@ -65,14 +56,7 @@ class SignaAppViewModelTest {
         assertEquals(SignaAppUiState.Authenticated, viewModel.access.value)
     }
 
-    @Test fun signInRequestFromMainAppReturnsToAuth() = runTest(dispatcher) {
-        repository.session.value = session
-        advanceUntilIdle()
-        viewModel.requestSignIn()
-        assertEquals(SignaAppUiState.SignedOut, viewModel.access.value)
-    }
-
-    @Test fun logoutOrExpiryReturnsToAuth() = runTest(dispatcher) {
+    @Test fun sessionLossUpdatesAccess() = runTest(dispatcher) {
         advanceUntilIdle()
         repository.session.value = session
         advanceUntilIdle()

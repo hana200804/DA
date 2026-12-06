@@ -1,3 +1,5 @@
+import com.android.build.api.variant.BuildConfigField
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -13,9 +15,18 @@ val signaLocalProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val signaApiBaseUrl = providers.gradleProperty("signa.apiBaseUrl")
+val explicitApiBaseUrl = providers.gradleProperty("signa.apiBaseUrl")
     .orElse(providers.environmentVariable("SIGNA_API_BASE_URL"))
+val signaApiBaseUrl = explicitApiBaseUrl
     .getOrElse(signaLocalProperties.getProperty("API_BASE_URL", "http://10.0.2.2:8080/api/v1/"))
+val releaseApiBaseUrl = explicitApiBaseUrl.orElse("").map { value ->
+    val url = runCatching { URI(value) }.getOrNull()
+    require(url != null && url.scheme.equals("https", ignoreCase = true) &&
+        url.host != null && url.rawUserInfo == null && url.rawFragment == null && url.rawQuery == null) {
+        "Bản release yêu cầu URL API HTTPS qua -Psigna.apiBaseUrl hoặc SIGNA_API_BASE_URL."
+    }
+    BuildConfigField("String", "\"$value\"", "URL API HTTPS của bản release")
+}
 val signaVietMapKey = providers.environmentVariable("VIETMAP_API_KEY")
     .getOrElse(signaLocalProperties.getProperty("VIETMAP_API_KEY", "")).trim()
 
@@ -68,6 +79,12 @@ android {
     sourceSets.getByName("androidTest").assets.directories.addAll(
         listOf("$projectDir/schemas", "$projectDir/src/test/resources/vision")
     )
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.buildConfigFields.put("API_BASE_URL", releaseApiBaseUrl)
+    }
 }
 
 ksp {

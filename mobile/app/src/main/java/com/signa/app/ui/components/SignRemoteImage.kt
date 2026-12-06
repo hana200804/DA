@@ -32,8 +32,7 @@ internal fun SignRemoteImage(
     val result by produceState(imageCache.get(url)?.let { Result.success<Bitmap?>(it) }, url) {
         imageCache.get(url)?.let { value = Result.success(it); return@produceState }
         value = null
-        value = signDataCall { withContext(Dispatchers.IO) { downloadImage(url) } }
-            .onSuccess { bitmap -> bitmap?.let { imageCache.put(url, it) } }
+        value = signDataCall { withContext(Dispatchers.IO) { readSignImage(url) } }
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         val bitmap = result?.getOrNull()
@@ -49,6 +48,10 @@ internal fun SignRemoteImage(
 private val imageCache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
     override fun sizeOf(key: String, value: Bitmap) = value.byteCount
 }
+
+/** Gọi trên dispatcher I/O. */
+internal fun readSignImage(url: String): Bitmap? =
+    imageCache.get(url) ?: downloadImage(url)?.also { imageCache.put(url, it) }
 
 private fun downloadImage(url: String): Bitmap? {
     val connection = URL(url).openConnection() as? HttpURLConnection ?: return null

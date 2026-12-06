@@ -25,14 +25,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun SignaApp(viewModel: SignaAppViewModel = hiltViewModel()) {
     val access by viewModel.access.collectAsStateWithLifecycle()
-    SignaAppContent(access, viewModel::requestSignIn)
+    SignaAppContent(access)
 }
 
 @Composable
-internal fun SignaAppContent(
-    access: SignaAppUiState,
-    onSignInRequired: () -> Unit
-) {
+internal fun SignaAppContent(access: SignaAppUiState) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -45,21 +42,14 @@ internal fun SignaAppContent(
                 CircularProgressIndicator()
             }
         }
-        SignaAppUiState.SignedOut -> {
-            val controller = rememberNavController()
-            Scaffold(containerColor = MaterialTheme.colorScheme.surface, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-                AuthNavHost(controller, onMessage, Modifier.padding(padding))
-            }
-        }
-        SignaAppUiState.Authenticated -> MainApp(snackbar, onMessage, onSignInRequired)
+        SignaAppUiState.SignedOut, SignaAppUiState.Authenticated -> MainApp(snackbar, onMessage)
     }
 }
 
 @Composable
 private fun MainApp(
     snackbar: SnackbarHostState,
-    onMessage: (Int) -> Unit,
-    onSignInRequired: () -> Unit
+    onMessage: (Int) -> Unit
 ) {
     val controller = rememberNavController()
     val entry by controller.currentBackStackEntryAsState()
@@ -86,7 +76,6 @@ private fun MainApp(
         MainNavHost(
             controller = controller,
             onMessage = onMessage,
-            onSignInRequired = onSignInRequired,
             modifier = Modifier.padding(padding)
         )
     }

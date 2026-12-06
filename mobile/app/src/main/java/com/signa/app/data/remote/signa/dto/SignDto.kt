@@ -1,6 +1,7 @@
 package com.signa.app.data.remote.signa.dto
 
 import com.signa.app.domain.model.sign.SignRating
+import com.signa.app.domain.model.sign.SignSource
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
@@ -11,7 +12,7 @@ data class SignLocationDto(val lat: Double, val lng: Double)
 enum class MapModeDto { SIGNS, CLUSTERS }
 
 @Serializable
-data class SignMapDto(val mode: MapModeDto, val items: List<JsonElement>)
+data class SignMapDto(val mode: MapModeDto, val items: List<JsonElement>, val truncated: Boolean = false)
 
 @Serializable
 data class SignDto(
@@ -21,7 +22,8 @@ data class SignDto(
     val location: SignLocationDto,
     val headingDeg: Int? = null,
     val status: String,
-    val confidence: Double
+    val confidence: Double,
+    val source: SignSource = SignSource.FIELD
 )
 
 @Serializable
@@ -40,7 +42,8 @@ data class SignDetailDto(
     val denyCount: Int,
     val updatedAt: String,
     val coverCropUrl: String? = null,
-    val myRating: SignRating? = null
+    val myRating: SignRating? = null,
+    val source: SignSource = SignSource.FIELD
 )
 
 @Serializable

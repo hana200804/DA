@@ -6,6 +6,7 @@ import com.signa.app.domain.model.location.LocationProblem
 import com.signa.app.domain.model.map.GeoPoint
 import com.signa.app.domain.model.map.MapCluster
 import com.signa.app.domain.model.sign.SignCategory
+import com.signa.app.domain.model.sign.SignSource
 import com.signa.app.domain.model.sign.SignType
 
 enum class MapLoadStatus { Loading, Ready, MissingKey, Failed }
@@ -27,6 +28,7 @@ data class MapUiState(
     val cameraTarget: MapCameraTarget? = null,
     val retryMapId: Int = 0,
     val clusters: List<MapCluster> = emptyList(),
+    val truncated: Boolean = false,
     val signStatuses: Map<String, String> = emptyMap(),
     val categories: List<SignCategory> = emptyList(),
     val activeCategories: Set<String> = emptySet(),
@@ -51,7 +53,8 @@ data class SignMarkerUiState(
     val locationName: String,
     val speedLimitKmh: Int? = null,
     val position: GeoPoint? = null,
-    val iconUrl: String? = null
+    val iconUrl: String? = null,
+    val source: SignSource = SignSource.FIELD
 )
 
 /** Ghép trạng thái chỉ đường vào bản đồ: vị trí mới nhất, lỗi vị trí và trạng thái đang định vị. */

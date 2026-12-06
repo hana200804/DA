@@ -14,5 +14,6 @@ data class SignDetail(
     val denyCount: Int,
     val updatedAt: String,
     val coverCropUrl: String? = null,
-    val myRating: SignRating? = null
+    val myRating: SignRating? = null,
+    val source: SignSource = SignSource.FIELD
 )

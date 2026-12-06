@@ -19,6 +19,7 @@ fun AuthRoute(
     onForgot: () -> Unit = {},
     onOtpSent: (email: String) -> Unit = {},
     onOtpEntered: (email: String, code: String) -> Unit = { _, _ -> },
+    showBackOnLogin: Boolean = false,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -51,6 +52,7 @@ fun AuthRoute(
         onBack = onBack,
         onRegister = onRegister,
         onForgot = onForgot,
-        onResend = viewModel::resendOtp
+        onResend = viewModel::resendOtp,
+        showBackOnLogin = showBackOnLogin
     )
 }

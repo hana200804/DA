@@ -31,7 +31,8 @@ fun AccountScreen(
     onContributions: () -> Unit,
     onChangePassword: () -> Unit,
     onOpenProfile: () -> Unit,
-    onUpdateProfile: (String) -> Unit
+    onUpdateProfile: (String) -> Unit,
+    onSignIn: () -> Unit
 ) {
     val user = state.user
     if (!state.isLoading && user != null) {
@@ -47,8 +48,11 @@ fun AccountScreen(
         return
     }
     SignaPage(stringResource(R.string.nav_account)) {
-        // Không có tài khoản khách: khi phiên vừa mất, ứng dụng tự về màn đăng nhập.
-        if (state.hasError) Text(stringResource(R.string.data_load_error)) else CircularProgressIndicator()
+        when {
+            state.isLoading -> CircularProgressIndicator()
+            state.hasError -> Text(stringResource(R.string.data_load_error))
+            else -> TextButton(onClick = onSignIn) { Text(stringResource(R.string.login)) }
+        }
     }
 }
 

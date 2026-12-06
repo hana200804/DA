@@ -1,4 +1,4 @@
 package com.signa.app.ui.navigation
 
-/** Ứng dụng không có chế độ khách: chưa đăng nhập thì chỉ hiện luồng đăng nhập. */
+/** Trạng thái khôi phục và vòng đời phiên. Các màn công khai giữ nguyên khi phiên thay đổi. */
 internal enum class SignaAppUiState { Loading, SignedOut, Authenticated }

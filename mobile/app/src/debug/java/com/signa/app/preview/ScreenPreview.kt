@@ -84,11 +84,11 @@ internal fun ChangePreview() = PreviewPage { AuthScreen(AuthMode.ChangePassword,
 @Composable
 internal fun AccountPreview() = PreviewPage { AccountContent(PreviewSample.profile, {}, {}, {}) }
 
-@Preview(showBackground = true, name = "Sign in first")
-@Preview(showBackground = true, name = "Sign in dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(showBackground = true, name = "Signed out")
+@Preview(showBackground = true, name = "Signed out dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 internal fun SignaAppPreview() {
-    SignaTheme { SignaAppContent(SignaAppUiState.SignedOut, {}) }
+    SignaTheme { SignaAppContent(SignaAppUiState.SignedOut) }
 }
 
 /** Preview cho các màn nhận diện ảnh, lái xe và đề xuất. Dữ liệu chỉ để xem giao diện. */

@@ -1,5 +1,6 @@
 package com.signa.app.ui.components
 
+import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -25,18 +26,18 @@ internal fun BundledSignIcon(
 ) {
     val assets = LocalContext.current.assets
     val bitmap by produceState<Bitmap?>(null, assets, code) {
-        value = null
-        if (assetCode.matches(code)) {
-            value = withContext(Dispatchers.IO) {
-                try {
-                    assets.open("sign-icons/$code.png").use { BitmapFactory.decodeStream(it) }
-                } catch (_: IOException) {
-                    null
-                }
-            }
-        }
+        value = withContext(Dispatchers.IO) { readBundledSignIcon(assets, code) }
     }
     val icon = bitmap
     if (icon == null) fallback()
     else Image(icon.asImageBitmap(), description, modifier, contentScale = ContentScale.Fit)
+}
+
+internal fun readBundledSignIcon(assets: AssetManager, code: String): Bitmap? {
+    if (!assetCode.matches(code)) return null
+    return try {
+        assets.open("sign-icons/$code.png").use { BitmapFactory.decodeStream(it) }
+    } catch (_: IOException) {
+        null
+    }
 }

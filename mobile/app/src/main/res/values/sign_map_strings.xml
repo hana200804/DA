@@ -14,6 +14,9 @@
     <string name="live_sign_cluster_hint">Chạm vào cụm để phóng to.</string>
     <string name="live_sign_under_review">Đang rà soát</string>
     <string name="live_sign_approved">Đã xác minh</string>
+    <string name="live_sign_osm_demo">Minh hoạ từ OSM</string>
+    <string name="map_osm_attribution">© OpenStreetMap contributors (ODbL)</string>
+    <string name="map_signs_truncated">Chỉ hiện một phần biển trong vùng. Phóng to để xem thêm.</string>
     <string name="live_sign_confidence">Độ tin cậy %1$d%%</string>
     <string name="live_sign_votes">%1$d còn đúng · %2$d không đúng</string>
     <string name="live_sign_updated">Cập nhật %1$s</string>

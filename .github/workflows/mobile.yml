@@ -41,7 +41,11 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-37.0'
       - name: Build và kiểm thử
-        run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lint
+        run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Lint Android
+        env:
+          SIGNA_API_BASE_URL: https://example.invalid/api/v1/
+        run: ./gradlew --no-daemon :app:lint
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

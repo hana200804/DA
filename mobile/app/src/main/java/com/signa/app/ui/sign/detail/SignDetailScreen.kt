@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.signa.app.R
+import com.signa.app.domain.model.sign.SignSource
 import com.signa.app.domain.model.report.ReportReason
 import com.signa.app.domain.model.sign.SignRating
 import com.signa.app.ui.components.SignaPage
@@ -68,7 +69,8 @@ internal fun SignDetailScreen(
             TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
         }
         if (detail == null) return@SignaPage
-        detail.coverCropUrl?.let { url ->
+        val isOsmDemo = detail.source == SignSource.OSM_DEMO
+        detail.coverCropUrl?.takeUnless { isOsmDemo }?.let { url ->
             SignRemoteImage(url, stringResource(R.string.live_sign_cover), Modifier.fillMaxWidth().height(200.dp)) {
                 Text(stringResource(R.string.live_sign_image_unavailable))
             }
@@ -82,6 +84,7 @@ internal fun SignDetailScreen(
             SignTypeDescription(type, category)
         }
         SignaStatusLabel(stringResource(when {
+            isOsmDemo -> R.string.live_sign_osm_demo
             detail.status == "UNDER_REVIEW" -> R.string.live_sign_under_review
             else -> R.string.live_sign_approved
         }))

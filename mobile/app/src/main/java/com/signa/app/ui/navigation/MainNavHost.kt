@@ -38,13 +38,14 @@ import com.signa.app.ui.account.submission.SubmissionRoute
 internal fun MainNavHost(
     controller: NavHostController,
     onMessage: (Int) -> Unit,
-    onSignInRequired: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val mapSession = rememberVietMapSession()
     val openSign: (String) -> Unit = { id -> controller.navigate(AppRoutes.signDetail(id)) }
     val goBack: () -> Unit = { controller.popBackStack() }
-
+    val onSignInRequired: () -> Unit = {
+        controller.navigate(AppRoutes.AUTH) { launchSingleTop = true }
+    }
 
     // Avoid blending native OpenGL map surfaces during tab changes.
     NavHost(controller, startDestination = AppRoutes.MAP, modifier = modifier,
@@ -78,7 +79,8 @@ internal fun MainNavHost(
         composable(AppRoutes.ACCOUNT) {
             AccountRoute(
                 onContributions = { controller.navigate(AppRoutes.CONTRIBUTIONS) },
-                onChangePassword = { controller.navigate(AppRoutes.CHANGE_PASSWORD) }
+                onChangePassword = { controller.navigate(AppRoutes.CHANGE_PASSWORD) },
+                onSignIn = onSignInRequired
             )
         }
         composable(AppRoutes.CONTRIBUTIONS) {
@@ -112,5 +114,6 @@ internal fun MainNavHost(
         composable(AppRoutes.MY_SIGN_REPORTS) {
             ReportRoute(onBack = goBack, onSignInRequired = onSignInRequired, onOpenSign = openSign)
         }
+        authDestinations(controller, onMessage)
     }
 }

@@ -32,8 +32,10 @@ import com.signa.app.R
 import com.signa.app.domain.model.location.LocationProblem
 import com.signa.app.domain.model.map.distanceTo
 import com.signa.app.domain.model.sign.SignType
+import com.signa.app.domain.model.sign.SignSource
 import com.signa.app.ui.map.components.MapIllustration
 import com.signa.app.ui.components.SignTypeDetailDialog
+import com.signa.app.ui.components.SignTypeIcon
 import com.signa.app.ui.components.SignaWordmark
 import com.signa.app.ui.components.SpeedLimitBadge
 import com.signa.app.ui.map.components.SignFilterSheet
@@ -175,6 +177,10 @@ fun MapScreen(
                 }
             }
             if (addresses) AddressResults(directions, directionActions)
+            if (state.truncated && !routing) Surface(shape = RoundedCornerShape(12.dp), color = colors.surface) {
+                Text(stringResource(R.string.map_signs_truncated), Modifier.padding(12.dp),
+                    style = MaterialTheme.typography.bodySmall)
+            }
             if (state.typeNotFound) Surface(shape = RoundedCornerShape(12.dp), color = colors.surface) {
                 Text(stringResource(R.string.map_type_not_found, state.activeSignType.orEmpty()), Modifier.padding(12.dp),
                     style = MaterialTheme.typography.bodySmall)
@@ -226,11 +232,14 @@ fun MapScreen(
                 selected == null -> Text(stringResource(R.string.no_signs_found), Modifier.padding(20.dp))
                 else -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth().clickable { onShowSignDetail(selected.id) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SpeedLimitBadge(selected.speedLimitKmh, Modifier.size(56.dp))
+                        if (selected.iconUrl != null || selected.source == SignSource.OSM_DEMO) {
+                            SignTypeIcon(selected.code, selected.iconUrl, selected.speedLimitKmh, 56.dp)
+                        } else SpeedLimitBadge(selected.speedLimitKmh, Modifier.size(56.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(selected.name, style = MaterialTheme.typography.titleMedium)
                             Text(selected.locationName, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                             val statusLabel = when {
+                                selected.source == SignSource.OSM_DEMO -> R.string.live_sign_osm_demo
                                 state.signStatuses[selected.id] == "UNDER_REVIEW" -> R.string.live_sign_under_review
                                 else -> R.string.live_sign_approved
                             }
@@ -291,6 +300,7 @@ private fun SignDetailDialog(sign: SignMarkerUiState, type: SignType?, categoryN
         categoryName = categoryName,
         onDismiss = onDismiss,
         actionLabel = stringResource(R.string.sign_detail_more),
-        onAction = onOpenFull
+        onAction = onOpenFull,
+        sourceLabel = if (sign.source == SignSource.OSM_DEMO) stringResource(R.string.live_sign_osm_demo) else null
     )
 }

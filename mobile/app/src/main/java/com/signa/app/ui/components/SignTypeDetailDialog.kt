@@ -32,7 +32,8 @@ fun SignTypeDetailDialog(
     categoryName: String?,
     onDismiss: () -> Unit,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    sourceLabel: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -59,6 +60,9 @@ fun SignTypeDetailDialog(
                         categoryName?.let { Tag(it, colors.secondaryContainer, colors.onSecondaryContainer) }
                     }
                     Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (sourceLabel != null) {
+                        Tag(sourceLabel, colors.tertiaryContainer, colors.onTertiaryContainer)
+                    }
                     speedKmh?.let {
                         Text(stringResource(R.string.sign_detail_speed, it), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     }

@@ -22,9 +22,4 @@ class SignaAppViewModel @Inject constructor(repository: AuthRepository) : ViewMo
             }
         }
     }
-
-    /** Màn con thấy phiên đã mất trước khi luồng phiên báo về: quay lại màn đăng nhập. */
-    fun requestSignIn() {
-        if (mutableAccess.value == SignaAppUiState.Authenticated) mutableAccess.value = SignaAppUiState.SignedOut
-    }
 }

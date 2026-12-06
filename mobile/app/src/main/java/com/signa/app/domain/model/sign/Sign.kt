@@ -9,5 +9,6 @@ data class Sign(
     val position: GeoPoint?,
     val headingDeg: Int? = null,
     val status: String,
-    val confidence: Double
+    val confidence: Double,
+    val source: SignSource = SignSource.FIELD
 )

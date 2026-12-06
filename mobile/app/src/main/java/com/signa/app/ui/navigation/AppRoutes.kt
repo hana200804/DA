@@ -24,6 +24,7 @@ internal object AppRoutes {
     const val VIDEO_REPLAY = "video-replay"
     const val CONTRIBUTIONS = "contributions"
     const val MY_SIGN_REPORTS = "my-sign-reports"
+    const val AUTH = "auth"
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val FORGOT_PASSWORD = "forgot"

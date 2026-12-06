@@ -108,7 +108,8 @@ class MapViewModel internal constructor(
             val type = typesByCode[sign.signTypeCode]
             SignMarkerUiState(
                 sign.id, sign.signTypeCode, type?.name ?: sign.signTypeCode, type?.description.orEmpty(),
-                String.format(Locale.ROOT, "%.5f, %.5f", point.latitude, point.longitude), type?.speedKmh, point, type?.iconUrl
+                String.format(Locale.ROOT, "%.5f, %.5f", point.latitude, point.longitude),
+                type?.speedKmh, point, type?.iconUrl, sign.source
             )
         }
         val keyword = normalizeSignSearch(ui.query)
@@ -131,6 +132,7 @@ class MapViewModel internal constructor(
             cameraTarget = ui.cameraTarget ?: typeFocus ?: INITIAL_MAP_CAMERA,
             typeNotFound = view.signType != null && view.typeLocations?.isEmpty() == true,
             clusters = view.result.visible.clusters,
+            truncated = view.result.visible.truncated,
             signStatuses = visible.associate { it.id to it.status },
             categories = view.catalog?.categories.orEmpty().sortedBy { it.sortOrder },
             activeCategories = view.activeCategories,
@@ -227,13 +229,12 @@ internal class SignViewport(
 
     /** Mã loại biển gửi lên backend; rỗng là không lọc theo loại, null là không còn loại nào để hiện. */
     private fun requestedTypes(query: ViewportQuery): Set<String>? {
-        val pinned = setOfNotNull(query.signType)
-        val all = query.catalog?.types?.map { it.code }?.toSet()
-        if (query.hiddenTypes.isEmpty() || all == null) return pinned
-        val shown = (all - query.hiddenTypes).let { if (query.signType != null) it intersect pinned else it }
-        if (shown.isEmpty()) return null
-        // Backend nhận tối đa 50 mã; nhiều hơn thì không lọc theo loại ở server, màn hình tự ẩn biển bị bỏ chọn.
-        return if (shown.size <= MAX_TYPE_FILTER) shown else pinned
+        query.signType?.let { return if (it in query.hiddenTypes) null else setOf(it) }
+        if (query.hiddenTypes.isEmpty() || query.catalog == null) return emptySet()
+        val shown = query.catalog.types.asSequence()
+            .filter { it.code !in query.hiddenTypes && (query.categories.isEmpty() || it.categoryCode in query.categories) }
+            .map { it.code }.toSet()
+        return shown.takeIf { it.isNotEmpty() }
     }
 
     /**
@@ -274,7 +275,6 @@ internal class SignViewport(
     }
 
     private companion object {
-        const val MAX_TYPE_FILTER = 50
         /** Khung bao lãnh thổ Việt Nam, zoom thấp để backend trả điểm gộp nếu nhiều biển. */
         val VIETNAM = MapViewport(102.1, 8.2, 109.5, 23.4, 6)
     }
