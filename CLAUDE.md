@@ -38,7 +38,9 @@ Mọi quyết định phải truy được về các ý trên; phần ngoài đ�
 - Chốt thiết bị Android và server tham chiếu (Q7) để đo hiệu năng và nghiệm thu NFR-01, NFR-02.
 - Duyệt [ADR-0008](docs/adr/0008-huan-luyen-tren-colab-va-kaggle.md) về việc dùng Colab và Kaggle cho các lượt huấn luyện sau.
 - Đã hoàn thành phần mở rộng bootstrap theo ảnh và đánh giá hiệu chỉnh độ tin cậy (ECE) trên VN82 v1.1. [ADR-0009](docs/adr/0009-bootstrap-va-hieu-chinh-do-tin-cay.md), [kết quả](ai/experiments/bootstrap-ece-v1.1/README.md)
+- Đã dựng tập đường phố Mapillary v1 ([PR #109](https://github.com/hana200804/DA/pull/109)), đang chờ gán nhãn chuẩn, ước tính 22–34 giờ-người.
 - Các hướng mở rộng còn lại:
-  - P1: kết hợp ba mô hình bằng Weighted Boxes Fusion (WBF). Bản đồ và hàng đợi duyệt cập nhật thời gian thực bằng SSE. Cả hai chưa triển khai.
+  - Kết hợp ba mô hình bằng Weighted Boxes Fusion (WBF) đã bỏ ngày 06/12/2026, không triển khai.
+  - P1: bản đồ và hàng đợi duyệt cập nhật thời gian thực bằng SSE, chưa triển khai.
   - P2: chưng cất tri thức từ mô hình lớn sang YOLO điện thoại, hoặc phát hiện biển bị gỡ bằng quan sát âm.
   - Chỉ khi dư người/thời gian: một vòng lặp dữ liệu (gán nhãn ảnh khó → huấn luyện lại → đo cải thiện).
