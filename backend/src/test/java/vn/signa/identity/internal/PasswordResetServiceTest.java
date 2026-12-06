@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -59,7 +60,8 @@ class PasswordResetServiceTest {
   private final JavaMailSender mail = mock(JavaMailSender.class);
   private final Deque<Runnable> queue = new ArrayDeque<>();
   private final TransactionTemplate transactions = mock(TransactionTemplate.class);
-  private final OtpProperties properties = new OtpProperties(null, "mailpit", 1025, "otp@signa.vn");
+  private final OtpProperties properties =
+      new OtpProperties(null, "mailpit", 1025, "otp@signa.vn", null, null, false);
   private final PasswordResetService service =
       new PasswordResetService(
           users,
@@ -78,11 +80,11 @@ class PasswordResetServiceTest {
     service.forgot(EMAIL, IP);
 
     assertThat(queue).hasSize(1);
-    verifyNoInteractions(users, random, mail);
+    verifyNoInteractions(random, mail);
     queue.remove().run();
 
     verify(otp).reserveSend(EMAIL_HASH, IP);
-    verify(users).findByEmail(EMAIL);
+    verify(users, times(2)).findByEmail(EMAIL);
     verifyNoInteractions(random, mail);
   }
 
@@ -107,7 +109,7 @@ class PasswordResetServiceTest {
     when(otp.issue(EMAIL_HASH, codes.hash(CODE))).thenReturn(true);
 
     service.forgot(EMAIL, IP);
-    verifyNoInteractions(users, mail);
+    verifyNoInteractions(mail);
     queue.remove().run();
 
     var message = ArgumentCaptor.forClass(SimpleMailMessage.class);
@@ -133,7 +135,7 @@ class PasswordResetServiceTest {
               assertThat(error.retryAfterSeconds()).isEqualTo(730);
             });
     assertThat(queue).isEmpty();
-    verifyNoInteractions(users, mail);
+    verifyNoInteractions(mail);
   }
 
   @Test
@@ -162,7 +164,7 @@ class PasswordResetServiceTest {
     assertInvalidCode("123456");
     assertThat(challenge.get()).isNull();
     assertInvalidCode(CODE);
-    verifyNoInteractions(users, encoder, sessions);
+    verifyNoInteractions(encoder, sessions);
   }
 
   @Test

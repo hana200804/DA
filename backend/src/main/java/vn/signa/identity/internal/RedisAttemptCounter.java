@@ -1,12 +1,19 @@
 package vn.signa.identity.internal;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
 @Component
 class RedisAttemptCounter implements AttemptCounter {
+
+  @SuppressWarnings({"rawtypes", "unchecked"})
+  private static final RedisScript<List<Long>> INCREMENT =
+      (RedisScript) RedisScript.of(new ClassPathResource("redis/fixed-window.lua"), List.class);
 
   private final StringRedisTemplate redis;
 
@@ -22,18 +29,17 @@ class RedisAttemptCounter implements AttemptCounter {
 
   @Override
   public long increment(String key, Duration window) {
-    Long count = redis.opsForValue().increment(key);
-    // Đặt lại TTL nếu lần EXPIRE trước bị lỡ, để khoá không tồn tại mãi.
-    if (count == null || count == 1 || redis.getExpire(key) == -1) {
-      redis.expire(key, window);
+    List<Long> result = redis.execute(INCREMENT, List.of(key), Long.toString(window.toSeconds()));
+    if (result == null || result.size() != 2) {
+      throw new IllegalStateException("Không nhận được kết quả bộ đếm Redis");
     }
-    return count == null ? 1 : count;
+    return result.getFirst();
   }
 
   @Override
   public Duration remaining(String key) {
-    Long seconds = redis.getExpire(key, TimeUnit.SECONDS);
-    return seconds == null || seconds <= 0 ? Duration.ZERO : Duration.ofSeconds(seconds);
+    Long millis = redis.getExpire(key, TimeUnit.MILLISECONDS);
+    return millis == null || millis <= 0 ? Duration.ZERO : Duration.ofMillis(millis);
   }
 
   @Override

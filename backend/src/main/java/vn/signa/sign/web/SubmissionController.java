@@ -1,5 +1,6 @@
 package vn.signa.sign.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.io.IOException;
@@ -17,6 +18,8 @@ import org.springframework.web.multipart.MultipartFile;
 import vn.signa.identity.api.AuthenticatedUser;
 import vn.signa.shared.error.ApiException;
 import vn.signa.shared.error.ErrorCode;
+import vn.signa.shared.ratelimit.ContributionRateLimiter;
+import vn.signa.shared.ratelimit.ContributionRateLimiter.Action;
 import vn.signa.sign.internal.SubmissionService;
 import vn.signa.sign.internal.SubmissionService.Page;
 import vn.signa.sign.internal.SubmissionService.Receipt;
@@ -26,8 +29,11 @@ class SubmissionController {
 
   private final SubmissionService submissions;
 
-  SubmissionController(SubmissionService submissions) {
+  private final ContributionRateLimiter limiter;
+
+  SubmissionController(SubmissionService submissions, ContributionRateLimiter limiter) {
     this.submissions = submissions;
+    this.limiter = limiter;
   }
 
   @PostMapping(path = "/api/v1/submissions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -35,8 +41,10 @@ class SubmissionController {
   ResponseEntity<Receipt> submit(
       @AuthenticationPrincipal AuthenticatedUser user,
       @RequestPart(value = "metadata", required = false) byte[] metadata,
-      @RequestPart(value = "crop", required = false) MultipartFile crop)
+      @RequestPart(value = "crop", required = false) MultipartFile crop,
+      HttpServletRequest request)
       throws IOException {
+    limiter.acquire(Action.SUBMISSION, request.getRemoteAddr(), user.userId());
     if (crop != null && crop.getSize() > SubmissionService.MAX_CROP_BYTES) {
       throw new ApiException(ErrorCode.PAYLOAD_TOO_LARGE);
     }

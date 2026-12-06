@@ -127,8 +127,8 @@ infra/
 | Định dạng lỗi | Một `@RestControllerAdvice` ánh xạ ngoại lệ sang bảng mã `docs/07 §2`. `429` có `Retry-After`. Mọi lỗi mang `requestId` |
 | `X-Request-Id` | Nhận từ nginx hoặc tự sinh; đưa vào MDC, response, lời gọi dịch vụ nhận diện và `audit_logs.request_id` |
 | Phiên | `session:{token}`, `user-sessions:{userId}` theo `docs/06 §10`. Đổi mật khẩu, khoá tài khoản hoặc đổi vai trò thì xoá các phiên của người đó |
-| Đăng nhập web | `client = WEB` mà tài khoản không có `review:decide` thì trả `403` (FR-30). Sai quá 10 lần trong 15 phút theo email và IP thì `429` |
-| Giới hạn tần suất | Cửa sổ cố định bằng `INCR` cùng `EXPIRE`. Nhận diện: 10/phút mỗi người dùng, 30/phút mỗi IP khách. OTP: tối đa 3 lần gửi mỗi 15 phút cho mỗi email và IP **(đề xuất)**, tối đa 5 lần nhập sai theo FR-13 |
+| Đăng nhập web | `client = WEB` mà tài khoản không có `review:decide` thì trả `403` (FR-30). Quá hạn mức theo IP, tài khoản hoặc cặp tài khoản/IP thì `429` |
+| Giới hạn tần suất | Cửa sổ cố định trong Redis với `INCR` và `EXPIRE` nguyên tử. Đăng ký, đăng nhập, OTP, nhận diện, đề xuất, đánh giá và báo cáo có hạn mức theo IP và tài khoản. Hạn mức cụ thể nằm trong [API](../07-api.md) |
 | Nhận diện | Kiểm tra định dạng và ≤ 10 MB rồi giải mã trong bộ nhớ. Giới hạn tổng pixel đang giải mã trong tiến trình, thu cạnh dài về 1280 px, đệm cạnh ngắn tới 8 px nếu cần, gọi `/v1/detect`, quy đổi box về kích thước gốc và thêm tên, ý nghĩa, `iconUrl`. Không ghi ảnh ra đâu (IT-B09). Lỗi `503` hoặc timeout thì trả `503 RECOGNITION_UNAVAILABLE` |
 | Bản đồ | `LIMIT 501` theo `docs/06 §9`. Được 501 dòng thì gom theo ô lưới cạnh `360 / 2^zoom / 8` độ trên toàn vùng, để tổng số đếm đúng (IT-B07) |
 | Gửi đề xuất | Kiểm tra `labelMapVersion` và ảnh cắt ≤ 200 KB, ghi `sign-crops/{newId}.jpg`, rồi `INSERT`. Vi phạm `UNIQUE(user_id, client_id)` thì đọc bản ghi thắng, xoá ảnh vừa ghi, trả `200` (IT-B14). Commit xong mới `XADD`; lỗi Redis vẫn trả `201` |

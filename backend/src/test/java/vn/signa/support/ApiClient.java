@@ -10,6 +10,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,6 +29,9 @@ public final class ApiClient {
   /** Tài khoản đã đăng nhập. */
   public record Account(String id, String email, String displayName, String token) {}
 
+  // Các ca dùng chung Redis nhưng mô phỏng các thiết bị khác nhau qua proxy.
+  private static final AtomicInteger NEXT_CLIENT_IP = new AtomicInteger();
+  private final String clientIp = nextClientIp();
   private final HttpClient http = HttpClient.newHttpClient();
   private final int port;
   private final JsonMapper json;
@@ -37,6 +41,10 @@ public final class ApiClient {
     this.port = port;
     this.json = json;
     this.jdbc = jdbc;
+  }
+
+  public static String nextClientIp() {
+    return "2001:db8::" + Integer.toHexString(NEXT_CLIENT_IP.incrementAndGet());
   }
 
   /** Đăng ký với email ngẫu nhiên, đặt vai trò rồi đăng nhập {@code MOBILE}. */
@@ -75,6 +83,7 @@ public final class ApiClient {
       throws IOException, InterruptedException {
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+            .header("X-Forwarded-For", clientIp)
             .method(
                 method,
                 body == null

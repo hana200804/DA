@@ -1,9 +1,13 @@
 package vn.signa.identity.web;
 
 import jakarta.servlet.DispatcherType;
+import java.net.URI;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -12,14 +16,16 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import vn.signa.identity.internal.RolePermissions;
 import vn.signa.identity.internal.SessionService;
 
 /**
  * Spring Security không trạng thái: phiên nằm trong Redis, kiểm tra quyền bằng
  * {@code @PreAuthorize("hasAuthority('…')")} trên từng endpoint (docs/07 §1), cùng quy tắc theo
- * tiền tố {@code /api/v1/admin/**} để thiếu quyền bị chặn trước khi kiểm dữ liệu. Không bật CORS vì
- * web đi qua proxy cùng origin (docs/backend/thiet-ke-trien-khai.md §5.1).
+ * tiền tố {@code /api/v1/admin/**} để thiếu quyền bị chặn trước khi kiểm dữ liệu. Web gọi API cùng
+ * origin. Nếu cấu hình CORS, chỉ cho phép origin HTTPS đã đặt.
  */
 @Configuration
 @EnableWebSecurity
@@ -34,8 +40,12 @@ class SecurityConfig {
       HttpSecurity http,
       SessionService sessions,
       RolePermissions rolePermissions,
-      SecurityErrorWriter errors)
+      SecurityErrorWriter errors,
+      @Value("${signa.public-base-url:}") String publicBaseUrl)
       throws Exception {
+    if (!publicBaseUrl.isBlank()) {
+      http.cors(cors -> cors.configurationSource(publicCors(publicBaseUrl)));
+    }
     http.csrf(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
         .formLogin(AbstractHttpConfigurer::disable)
@@ -120,5 +130,26 @@ class SecurityConfig {
                 .anyRequest()
                 .authenticated());
     return http.build();
+  }
+
+  private UrlBasedCorsConfigurationSource publicCors(String origin) {
+    URI uri = URI.create(origin);
+    if (!"https".equals(uri.getScheme())
+        || uri.getHost() == null
+        || uri.getUserInfo() != null
+        || !uri.getRawPath().isEmpty()
+        || uri.getRawQuery() != null
+        || uri.getRawFragment() != null) {
+      throw new IllegalArgumentException("SIGNA_PUBLIC_BASE_URL phải là origin HTTPS");
+    }
+    CorsConfiguration config = new CorsConfiguration();
+    config.setAllowedOrigins(List.of(origin));
+    config.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"));
+    config.setAllowedHeaders(
+        List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, "X-Request-Id"));
+    config.setExposedHeaders(List.of(HttpHeaders.RETRY_AFTER, "X-Request-Id"));
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration(API + "/**", config);
+    return source;
   }
 }
