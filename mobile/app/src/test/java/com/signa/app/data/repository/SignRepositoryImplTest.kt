@@ -21,6 +21,7 @@ import com.signa.app.domain.model.report.ReportReason
 import com.signa.app.domain.model.report.ReportResolution
 import com.signa.app.domain.model.report.ReportStatus
 import com.signa.app.domain.model.sign.SignRating
+import com.signa.app.domain.model.sign.SignSource
 import com.signa.app.fake.MemorySessionStore
 import java.time.Clock
 import java.time.Instant
@@ -130,6 +131,34 @@ class SignRepositoryImplTest {
         assertEquals(540L, clustered.clusters.single().count)
         assertTrue(clustered.signs.isEmpty())
         assertNull(request().requestUrl?.queryParameter("categories"))
+    }
+
+    @Test fun viewportCombinesClusterCountsForMoreThanFiftySelectedTypes() = runTest {
+        val selected = (1..51).map { "P.$it" }.toSet()
+        respond("""{"mode":"CLUSTERS","items":[{"location":{"lat":10.8,"lng":106.7},"count":510}]}""")
+        respond("""{"mode":"SIGNS","items":[{"id":"s1","signTypeCode":"P.9","categoryCode":"PROHIBITORY","location":{"lat":10.8,"lng":106.7},"status":"APPROVED","confidence":0.82}]}""")
+
+        val visible = map.visible(MapViewport(106.6, 10.7, 106.8, 10.9, 14), setOf("PROHIBITORY"), selected)
+
+        val queries = List(2) { requireNotNull(request().requestUrl) }
+        val groups = queries.map { requireNotNull(it.queryParameter("signTypeCodes")).split(",") }
+        assertEquals(listOf(50, 1), groups.map { it.size })
+        assertEquals(selected, groups.flatten().toSet())
+        assertTrue(queries.all { it.queryParameter("categories") == "PROHIBITORY" })
+        assertEquals(511L, visible.clusters.single().count)
+        assertTrue(visible.signs.isEmpty())
+    }
+
+    @Test fun viewportAndDetailReadOsmSourceAndViewportReportsTruncation() = runTest {
+        val sign = """{"id":"osm","signTypeCode":"P.127_50","categoryCode":"PROHIBITORY","location":{"lat":10.8,"lng":106.7},"status":"APPROVED","confidence":0.0,"source":"OSM_DEMO"}"""
+        respond("""{"mode":"SIGNS","truncated":true,"items":[$sign]}""")
+        respond(sign.dropLast(1) + ""","confirmCount":0,"denyCount":0,"updatedAt":"2026-12-06T00:00:00Z"}""")
+
+        val visible = map.visible(MapViewport(106.6, 10.7, 106.8, 10.9, 17), emptySet(), emptySet())
+
+        assertTrue(visible.truncated)
+        assertEquals(SignSource.OSM_DEMO, visible.signs.single().source)
+        assertEquals(SignSource.OSM_DEMO, map.detail("osm").source)
     }
 
     @Test fun detailAndRatingUseFlatRecordAndNoContent() = runTest {

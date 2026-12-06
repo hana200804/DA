@@ -26,6 +26,7 @@ internal fun BundledSignIcon(
 ) {
     val assets = LocalContext.current.assets
     val bitmap by produceState<Bitmap?>(null, assets, code) {
+        value = null
         value = withContext(Dispatchers.IO) { readBundledSignIcon(assets, code) }
     }
     val icon = bitmap

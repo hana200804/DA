@@ -52,6 +52,7 @@ class SessionExpiryUiTest {
             list.performScrollToNode(hasText("P.102"))
             compose.onNodeWithText("P.102").performClick()
             node(R.string.sign_detail_description).assertIsDisplayed()
+            capture("danh-muc-het-phien")
         }
     }
 
@@ -62,6 +63,7 @@ class SessionExpiryUiTest {
 
         expireSessionOffline {
             node(R.string.drive_active_title).assertIsDisplayed()
+            capture("camera-het-phien")
             node(R.string.camera_pause).performScrollTo().performClick()
             node(R.string.camera_resume).performScrollTo().assertIsDisplayed()
         }
@@ -106,6 +108,12 @@ class SessionExpiryUiTest {
     }
 
     private fun node(label: Int) = compose.onNodeWithText(compose.activity.getString(label))
+
+    private fun capture(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("signaExpiryScreenshots") == "true") {
+            shell("screencap -p /sdcard/Download/$name.png")
+        }
+    }
 
     private fun shell(command: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

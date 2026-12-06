@@ -83,7 +83,7 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
-        variant.buildConfigFields.put("API_BASE_URL", releaseApiBaseUrl)
+        checkNotNull(variant.buildConfigFields).put("API_BASE_URL", releaseApiBaseUrl)
     }
 }
 
