@@ -263,39 +263,42 @@ Tra cứu, chi tiết biển và đề xuất mỗi màn một luồng: `SignCat
 `SignDetailRoute` → danh mục hoặc `SignDetailScreen`, `ReportRoute` → `ReportScreen`,
 `SubmissionRoute` → `SubmissionScreen`.
 
-Room chỉ có một database `signa.db` (phiên bản 4) gồm ba bảng: `current_session`, `sign_catalog`, `submission_queue`.
-Schema 1–4 được xuất tại `app/schemas/com.signa.app.data.local.database.SignaDatabase/`.
+Room dùng `signa.db` phiên bản 5 với các bảng `current_session`, `sign_catalog`, `submission_queue` và `imported_queue`.
+Schema 1–5 được xuất tại `app/schemas/com.signa.app.data.local.database.SignaDatabase/`.
 
 | Migration | Thay đổi |
 | --- | --- |
 | 1 → 2 | Thêm tọa độ nullable cho `traffic_signs` |
 | 2 → 3 | Xóa `traffic_signs`, `fake_accounts`, `password_resets` và phiên giả lập cũ |
-| 3 → 4 | Tạo `sign_catalog` và `submission_queue`; chép đề xuất chưa gửi từ `submission.db` cũ sang. Danh mục là bộ nhớ đệm nên tải lại |
+| 3 → 4 | Tạo `sign_catalog` và `submission_queue` |
+| 4 → 5 | Tạo `imported_queue` để ghi nhận các hàng đợi đã nhập |
 
-`Migration3To4` bỏ qua file cũ bị hỏng để app vẫn mở được (chỉ mất đề xuất chưa gửi).
-Sau khi `signa.db` mở thành công, `LegacyDatabaseCleanup` xóa `sign-catalog.db`, `submission.db`, `signa-photo-queue.db`
-cùng file `-wal`/`-shm`/`-journal`. `SubmissionRepositoryImpl` hủy hai công việc WorkManager cũ
+Khi Room mở `signa.db`, `LegacyQueueImport` chép hàng đợi từ `signa-photo-queue.db/photo_queue`
+và `submission.db/submission_queue`. Mỗi nguồn được ghi nhận cùng giao dịch chép và chỉ được xóa
+sau khi commit thành công. Nếu lỗi, tệp nguồn còn nguyên để thử lại ở lần mở DB kế tiếp.
+Danh mục dùng bộ nhớ đệm mới hoặc dữ liệu đóng gói. `SubmissionRepositoryImpl` hủy hai công việc WorkManager cũ
 (`signa-photo-submissions`, `signa-photo-submissions-recovery`) trước khi lên lịch công việc mới.
 
 Camera dùng CameraX thật ở màn lái xe đang hoạt động; hình minh họa chỉ ở trang chuẩn bị. Bản đồ dùng VietMap SDK, GeoJSON, tìm địa chỉ/tuyến và định vị một lần qua LocationRepository; khi thiếu key chỉ có nền trống, chưa có đường phố.
-Biển trên bản đồ lấy từ backend theo vùng nhìn qua `SignViewport` (do `MapViewModel` giữ), không lưu vào Room. Bộ lọc loại biển gửi `signTypeCodes` khi số loại đang hiện không quá 50 (giới hạn của backend), vượt thì lọc ở máy. Tìm kiếm lọc các biển đang tải theo tên, mã, vị trí;
-chi tiết nhận `signId` ổn định và có trạng thái không tìm thấy.
+Biển trên bản đồ lấy từ backend theo vùng nhìn qua `SignViewport` do `MapViewModel` giữ.
+Khi lọc theo loại, repository chia `signTypeCodes` thành các nhóm tối đa 50 mã và gộp số đếm của từng ô.
+Tìm kiếm lọc các biển đang tải theo tên và mã. Chi tiết nhận `signId`.
 
 ## Tài khoản và phiên
 
-1. Mở app chưa có phiên sẽ vào Đăng nhập, không có bottom bar. Chọn Đăng ký và nhập email, tên, mật khẩu từ 8 ký tự.
+1. Người dùng mở được Bản đồ, Lái xe và Tra cứu khi chưa có phiên. Vào tab Tài khoản để đăng nhập hoặc đăng ký.
 2. Đăng ký thành công trở về đăng nhập; email trùng và sai mật khẩu có lỗi riêng.
-3. Đăng nhập thành công mở khung các tab, bắt đầu ở Bản đồ. Đóng/mở app sẽ kiểm tra và khôi phục phiên Room hợp lệ trước khi hiển thị khung chính.
+3. Sau khi đăng nhập, ứng dụng lưu phiên trong Room. Khi mở lại, ứng dụng khôi phục phiên còn hạn.
 4. Quên mật khẩu → Gửi OTP → nhận mã qua email từ backend → nhập mã và mật khẩu mới.
 5. Đổi mật khẩu cần mật khẩu hiện tại. Backend giữ phiên hiện tại khi đổi thành công
    và thu hồi các phiên khác.
-6. Đăng xuất hoặc hết hạn phiên sẽ xóa khung chính và trở về Đăng nhập; nút Back không quay lại các tab.
+6. Đăng xuất hoặc hết hạn phiên vẫn giữ điều hướng của khung chính. Gửi đề xuất, đánh giá và báo cáo yêu cầu đăng nhập.
 
 Phiên dùng `expiresAt` từ server. Nội dung phiên được
 mã hóa AES-GCM bằng khóa Android Keystore, dùng IV mới mỗi lần ghi. Database bị loại
 khỏi Android backup vì khóa không chuyển sang thiết bị khác. Không lưu mật khẩu thô.
-Hết hạn, dữ liệu mã hóa hỏng, phiên giả lập cũ hoặc 401 của request đã xác thực
-đều hủy phiên và chuyển về khung Đăng nhập. Xóa phiên theo token cũ không xóa nhầm lần đăng nhập mới.
+Hết hạn, dữ liệu mã hóa hỏng, phiên giả lập cũ hoặc 401 của request đã xác thực đều hủy phiên.
+Xóa phiên theo token cũ bảo toàn lần đăng nhập mới.
 Ứng dụng kiểm tra hết hạn cả khi đang mở và khi trở lại foreground.
 
 Cài đặt mặc định: ô tô con, giọng nói bật, đóng góp tắt, chỉ Wi-Fi bật. DataStore
