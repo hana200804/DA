@@ -241,7 +241,7 @@ Thiết kế này giải quyết hai rủi ro. Thứ nhất, nếu hai đề xu�
 
 ### 2.6.4. Các quyết định kiến trúc
 
-Nhóm ghi mỗi quyết định ảnh hưởng nhiều thành phần thành một ADR gồm bối cảnh, các phương án, đánh đổi và hệ quả. Bảy ADR đầu đã được chấp nhận (@tab:adr). Muốn đổi một quyết định đã chốt, nhóm viết ADR mới và chuyển ADR cũ sang trạng thái thay thế.
+Nhóm ghi mỗi quyết định ảnh hưởng nhiều thành phần thành một ADR gồm bối cảnh, các phương án, đánh đổi và hệ quả. Tám ADR đã được chấp nhận, riêng ADR-0008 còn ở trạng thái đề xuất (@tab:adr). Muốn đổi một quyết định đã chốt, nhóm viết ADR mới và chuyển ADR cũ sang trạng thái thay thế.
 
 !tab adr | Các quyết định kiến trúc (ADR) của dự án | 1.3,9.4,5.3
 | ADR | Quyết định | Lý do chính |
@@ -254,6 +254,7 @@ Nhóm ghi mỗi quyết định ảnh hưởng nhiều thành phần thành mộ
 | 0006 | Chỉ lưu ảnh cắt vùng biển trên MinIO; ảnh nhận diện xử lý trong bộ nhớ | Riêng tư và tiết kiệm lưu trữ |
 | 0007 | Gom cụm tuần tự qua một consumer Redis Stream | Tránh tạo biển trùng khi đề xuất đến đồng thời |
 | 0008 | Huấn luyện trên Colab và Kaggle (đang đề xuất) | Tiếp tục thí nghiệm khi hết hạn mức một nền tảng |
+| 0009 | Ước lượng khoảng tin cậy bằng bootstrap theo ảnh và đo hiệu chỉnh độ tin cậy (mở rộng) | Biết khác biệt giữa các mô hình có vượt qua nhiễu lấy mẫu không, và điểm tin cậy có đáng tin không |
 
 Phương án hai tầng (phát hiện theo nhóm rồi phân loại mã) bị loại ở ADR-0003 vì khi đó chỉ một phần của hệ thống là YOLO hay DETR, và phép so sánh ba mô hình không còn công bằng. Phương án microservice bị loại ở ADR-0005 vì cần thêm hạ tầng và kiểm thử phân tán mà không đem lại lợi ích ở quy mô đồ án.
 
@@ -342,7 +343,8 @@ Khi gom cụm, backend tìm biển cách đề xuất không quá 20 m: lọc th
 | `otp:{sha256(email)}` | 10 phút | Mã OTP (lưu HMAC) và số lần nhập sai |
 | `rl:login:{email}:{ip}` | 15 phút | Giới hạn 10 lần đăng nhập sai |
 | `rl:otp:{sha256(email)}:{ip}` | 15 phút | Tối đa 3 yêu cầu gửi OTP |
-| `rl:recognize:{userId hoặc ip}` | 1 phút | 10 lần/phút mỗi tài khoản, 30 lần/phút mỗi IP khách |
+| `rl:recognize:user:{id}`, `rl:recognize:ip:{ip}` | 1 phút | 10 lần/phút mỗi tài khoản, 30 lần/phút mỗi IP khách |
+| `rl:password:*`, `rl:compare:user:*`, `rl:places:ip:*` | Theo cửa sổ | Giới hạn đặt lại mật khẩu, so sánh mô hình, tìm địa điểm |
 | `cache:sign-types:{generation}` | Theo phiên bản danh mục | Cache danh mục và ETag |
 | `stream:submissions` | Xoá mục sau khi xác nhận | Hàng đợi gom cụm, group `clustering` |
 
@@ -389,13 +391,13 @@ Mỗi đề xuất có trọng số:
 
 $$ w = p × k × f
 
-trong đó p là độ tin cậy của mô hình (đề xuất người dùng đã sửa mã dùng p = 0,7 cố định); k là hệ số chống lặp, bằng 1 cho lần đầu và 0 cho các lần sau của cùng một người với cùng một biển trong 12 giờ; f bằng 0,5 nếu đề xuất có cờ `SPLIT_VOTE`, ngược lại bằng 1. Biển giữ tổng trọng số theo từng mã W_c trong bảng `sign_code_weights`. Mã dẫn đầu c* là mã có W_c lớn nhất; với biển đã duyệt, mã dẫn đầu là mã kiểm duyệt viên chốt.
+trong đó p là độ tin cậy của mô hình (đề xuất người dùng đã sửa mã dùng p = 0,7 cố định); k là hệ số chống lặp, bằng 1 cho lần đầu và 0 cho các lần sau của cùng một người với cùng một biển trong 12 giờ; f bằng 0,5 nếu đề xuất có cờ `SPLIT_VOTE`, ngược lại bằng 1. Biển giữ tổng trọng số theo từng mã W_c trong bảng `sign_code_weights`. Mã dẫn đầu c∗ là mã có W_c lớn nhất; với biển đã duyệt, mã dẫn đầu là mã kiểm duyệt viên chốt.
 
 ### 2.9.3. Điểm tin cậy
 
 Điểm tin cậy là kỳ vọng hậu nghiệm của phân phối Beta với tiên nghiệm Jeffreys Beta(0,5; 0,5) (mục 1.8):
 
-$$ α = 0,5 + W(c*) + R⁺ + M,     β = 0,5 + Σ_{c ≠ c*} W(c) + R⁻,     điểm = α / (α + β)
+$$ α = 0,5 + W(c∗) + R⁺ + M,     β = 0,5 + Σ_{c ≠ c∗} W(c) + R⁻,     điểm = α / (α + β)
 
 với R⁺, R⁻ là số đánh giá “còn đúng” và “không đúng” (mỗi đánh giá trọng số 1), M = 2 nếu kiểm duyệt viên đã duyệt hoặc tạo biển, ngược lại M = 0. Ví dụ: hai người cùng gửi một mã với p = 0,9 cho α = 2,3, β = 0,5 và điểm 0,82; một người cho điểm 0,74.
 
@@ -437,4 +439,4 @@ Thiết kế bảo mật bám theo NFR-09 và NFR-10:
 
 ## 2.11. Kết luận chương 2
 
-Chương 2 đã đặc tả 4 tác nhân, 33 yêu cầu chức năng, 7 yêu cầu về mô hình và 13 yêu cầu phi chức năng, kèm đặc tả các use case chính. Kiến trúc được chọn là backend một khối chia module cùng một dịch vụ nhận diện Python, với MySQL làm nguồn dữ liệu chuẩn, Redis cho dữ liệu tạm và hàng đợi gom cụm, MinIO cho ảnh. Chương cũng trình bày thiết kế CSDL, API và thuật toán gom cụm với điểm tin cậy Beta. Chương 3 trình bày phần nghiên cứu mô hình nhận diện.
+Chương 2 đã đặc tả 4 tác nhân, 31 yêu cầu chức năng, 7 yêu cầu về mô hình và 13 yêu cầu phi chức năng, kèm đặc tả các use case chính. Kiến trúc được chọn là backend một khối chia module cùng một dịch vụ nhận diện Python, với MySQL làm nguồn dữ liệu chuẩn, Redis cho dữ liệu tạm và hàng đợi gom cụm, MinIO cho ảnh. Chương cũng trình bày thiết kế CSDL, API và thuật toán gom cụm với điểm tin cậy Beta. Chương 3 trình bày phần nghiên cứu mô hình nhận diện.

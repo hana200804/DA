@@ -195,6 +195,59 @@ Bản FP16 giữ gần như nguyên độ chính xác của mô hình PyTorch. L
 
 Bản YOLOv8n 640 FP16 sau đó được xuất lại từ lượt huấn luyện trên v1.1-syn. Trên test, bản v1.1-syn đạt mAP@0.5 **81,98%** so với 78,91% của bản v1.1, nhưng recall biển cấm trước tracker là 84,82% so với 85,80%.
 
+### 3.8.4. Khoảng tin cậy bootstrap theo ảnh
+
+Mỗi cấu hình chỉ chạy một seed, nên nhóm bổ sung phân tích bootstrap theo ảnh [50] (ADR-0009, phần mở rộng) để biết chênh lệch giữa các mô hình trên test có vượt qua dao động do việc chọn ảnh hay không. Mỗi mẫu lấy lại 1.700 ảnh test có hoàn lại, giữ nguyên mọi nhãn và dự đoán của ảnh được lấy, rồi tổng hợp lại AP bằng `pycocotools`. Chín bộ dự đoán đã lưu dùng chung 1.000 mẫu với cùng seed, nên trong từng mẫu có thể lấy AP của mô hình này trừ mô hình kia để được hiệu số ghép cặp. Khoảng tin cậy 95% là phân vị 2,5% và 97,5% của các mẫu. Trước khi chạy, script kiểm tra mã băm SHA-256 của nhãn và tệp dự đoán, rồi tính lại mAP toàn tập; kết quả khớp @tab:ket-qua-test. Cả phân tích chạy trên CPU laptop trong khoảng 89 giây.
+
+!tab bootstrap | Khoảng tin cậy bootstrap 95% của mAP trên test (1.000 mẫu) | 4.2,2.2,3,3.4,3
+| Mô hình | mAP@0.5 | Khoảng 95% | mAP@0.5:0.95 | Khoảng 95% |
+| --- | --- | --- | --- | --- |
+| YOLOv5n 640 | 77,75% | 75,48–80,02% | 60,27% | 58,70–62,44% |
+| YOLOv5s 640 | 82,19% | 80,18–84,10% | 66,49% | 65,04–68,37% |
+| YOLOv8n 640 | 78,93% | 76,70–81,07% | 63,86% | 62,21–65,93% |
+| YOLOv8s 640 | 81,11% | 79,07–83,17% | 66,50% | 64,88–68,46% |
+| DETR-R50 640 | 73,65% | 71,43–75,89% | 55,81% | 54,23–57,89% |
+| YOLOv8s 960 | 84,86% | 82,93–86,63% | 69,93% | 68,53–71,77% |
+| YOLOv8s 960-syn | 84,90% | 82,95–86,75% | 70,50% | 69,09–72,39% |
+| YOLOv8n TFLite 640 FP16 | 78,91% | 76,65–81,03% | 63,88% | 62,22–65,95% |
+| YOLOv8n-syn TFLite 640 FP16 | 81,98% | 80,12–83,81% | 65,25% | 63,85–67,20% |
+
+!tab hieu-so | Hiệu số ghép cặp trên test, tính bằng điểm phần trăm | 4.3,2.2,2.8,3.6,3.1
+| Cặp so sánh | Δ mAP@0.5 | Khoảng 95% | Δ mAP@0.5:0.95 | Khoảng 95% |
+| --- | --- | --- | --- | --- |
+| YOLOv5s 640 − YOLOv8s 640 | +1,08 | [−0,18; +2,18] | −0,01 | [−1,09; +0,97] |
+| YOLOv8s 960-syn − YOLOv8s 640 | +3,79 | [+2,52; +4,91] | +4,01 | [+3,00; +4,97] |
+| YOLOv8s 640 − DETR-R50 640 | +7,46 | [+5,87; +9,04] | +10,68 | [+9,43; +11,95] |
+
+@tab:hieu-so cho ba kết luận. Thứ nhất, cả hai khoảng hiệu số giữa YOLOv5s và YOLOv8s ở ảnh 640 đều chứa 0, nên trên test chưa có khác biệt có ý nghĩa ở mức 95% giữa hai thế hệ ở cỡ s. Thứ hai, mức tăng của YOLOv8s 960-syn so với YOLOv8s 640 và khoảng cách giữa YOLOv8s với DETR-R50 có khoảng nằm hoàn toàn trên 0 ở cả hai chỉ số. Thứ ba, mốc 85% của NFR-05 nằm trong khoảng 82,95–86,75% của YOLOv8s 960-syn: mức thiếu 0,10 điểm nhỏ hơn nhiều so với độ rộng khoảng. Dù vậy, nhóm không dùng khoảng tin cậy để đổi kết luận đã khoá theo giao thức, và vẫn ghi NFR-05 cho server là chưa đạt (mục 3.10).
+
+Khoảng bootstrap chỉ mô tả dao động theo ảnh với checkpoint cố định trên nguồn VN82. Nó không thay cho việc huấn luyện lại nhiều seed. Các ảnh cùng một cảnh có thể tương quan với nhau, nên khoảng thực tế có thể rộng hơn.
+
+### 3.8.5. Hiệu chỉnh độ tin cậy
+
+Độ tin cậy (confidence) của mô hình đi vào thành phần p của trọng số đề xuất (mục 2.9), nên nhóm kiểm tra xem confidence có khớp với tỷ lệ đúng thực tế không. Một phát hiện được tính là đúng nếu ghép được với một box thật cùng lớp có IoU ≥ 0,5; các phát hiện được xét theo confidence giảm dần và mỗi box thật chỉ được ghép một lần. Sai số hiệu chỉnh kỳ vọng (ECE) [51] chia confidence thành 15 khoảng đều trên [0, 1]:
+
+$$ ECE = Σ_b (n_b / N) × | conf(b) − acc(b) |
+
+trong đó n_b là số phát hiện trong khoảng b, N là tổng số phát hiện, conf(b) và acc(b) là confidence trung bình và tỷ lệ phát hiện đúng trong khoảng đó. Nhóm thử hiệu chỉnh Platt [52] riêng cho từng mô hình: khớp hàm sigmoid(a × logit(p) + b) trên val, khoá hệ số rồi đo trên test. Hai cột cuối của @tab:ece chỉ tính các phát hiện vượt ngưỡng vận hành đã chốt trong báo cáo test.
+
+!tab ece | ECE trên test trước và sau hiệu chỉnh Platt | 5.2,2.4,2.4,2.6,2.6
+| Mô hình | ECE gốc | ECE Platt | ECE gốc tại ngưỡng | ECE Platt tại ngưỡng |
+| --- | --- | --- | --- | --- |
+| YOLOv5n 640 | 1,72% | 1,67% | 3,94% | 3,81% |
+| YOLOv5s 640 | 3,00% | 3,23% | 5,84% | 6,55% |
+| YOLOv8n 640 | 2,42% | 2,50% | 3,11% | 4,13% |
+| YOLOv8s 640 | 4,37% | 4,24% | 4,56% | 4,66% |
+| DETR-R50 640 | 2,36% | **0,47%** | 12,07% | **3,05%** |
+| YOLOv8s 960 | 4,84% | 4,13% | 7,86% | 6,27% |
+| YOLOv8s 960-syn | 4,68% | 4,07% | 7,23% | 5,88% |
+| YOLOv8n TFLite 640 FP16 | 2,41% | 2,53% | 3,73% | 4,54% |
+| YOLOv8n-syn TFLite 640 FP16 | 2,42% | 2,13% | 4,24% | 4,07% |
+
+!fig b6-do-tin-cay.png | 14 | Biểu đồ độ tin cậy trên test của chín mô hình trước (đỏ) và sau (xanh) hiệu chỉnh Platt; đường chéo là hiệu chỉnh hoàn hảo | do-tin-cay
+
+Confidence của các YOLO đã khá sát tỷ lệ đúng, với ECE gốc 1,7–4,8%. Hiệu chỉnh Platt giảm ECE ở 6/9 mô hình khi tính mọi phát hiện và ở 5/9 mô hình tại ngưỡng vận hành; với các mô hình còn lại, ECE tăng nhẹ. DETR-R50 là trường hợp rõ nhất: tại ngưỡng vận hành, mô hình quá tự tin với ECE 12,07% (đường đỏ nằm dưới đường chéo trên @fig:do-tin-cay), và Platt giảm còn 3,05%. Nhóm **chưa đưa hệ số Platt vào dịch vụ nhận diện**. Muốn dùng cho p, cần đánh giá trên đề xuất thực địa có nhãn đã xác minh, đo ECE sau tracker và tác động lên hàng đợi duyệt, rồi mới quyết định có dùng hệ số theo từng phiên bản mô hình.
+
 ## 3.9. Thời gian suy luận
 
 @tab:thoi-gian là thời gian của toàn bộ chuỗi xử lý một ảnh, từ bytes JPEG trong bộ nhớ tới danh sách box theo toạ độ ảnh gốc, đo trên 200 ảnh val sau 10 ảnh khởi động. Do nhóm chưa có server tham chiếu, các phép đo chạy trên laptop và Colab nên chỉ có giá trị tham khảo.
@@ -228,13 +281,14 @@ Trên GPU, cả năm mô hình đều dưới 60 ms mỗi ảnh. Trên CPU, các
 Từ các kết quả trên, nhóm rút ra một số nhận xét:
 
 - **Hai họ YOLO phù hợp với bài toán hơn DETR gốc.** DETR-R50 có nhiều tham số và GFLOPs nhất, huấn luyện lâu nhất nhưng chính xác thấp nhất, và yếu rõ ở biển nhỏ. Kết quả này đúng với DETR gốc; các biến thể như Deformable DETR [49] hay RT-DETR [23] dùng đặc trưng đa tỉ lệ và có thể thu hẹp khoảng cách.
-- **YOLOv8 hơn YOLOv5 cùng cỡ trên val, nhưng khoảng cách ở cỡ s biến mất trên test.** Với một seed, chưa thể khẳng định thế hệ nào tốt hơn ở cỡ s.
+- **YOLOv8 hơn YOLOv5 cùng cỡ trên val, nhưng khoảng cách ở cỡ s biến mất trên test.** Khoảng hiệu số bootstrap giữa YOLOv5s và YOLOv8s chứa 0 ở cả hai chỉ số (mục 3.8.4), nên chưa thể khẳng định thế hệ nào tốt hơn ở cỡ s.
 - **Độ phân giải là đòn bẩy hiệu quả nhất.** Tăng ảnh từ 640 lên 960 cải thiện mAP@0.5 trên test 3,75 điểm và recall biển cấm 6,26 điểm, nhiều hơn mọi khác biệt giữa các kiến trúc YOLO.
 - **Lỗi chủ yếu là nhầm giữa các biển gần giống nhau**, đặc biệt các biển tốc độ và các biển cấm rẽ, quay đầu. Đây là lý do hệ thống luôn đưa kết quả nhận diện qua bước kiểm duyệt của con người trước khi công bố.
 
 Đánh giá có các hạn chế sau, được ghi trung thực để người đọc diễn giải đúng:
 
-- Mỗi cấu hình chỉ chạy **một seed** do giới hạn GPU, nên chưa có độ lệch giữa các lần chạy. Chênh lệch dưới khoảng 1 điểm phần trăm chưa đủ để kết luận.
+- Mỗi cấu hình chỉ chạy **một seed** do giới hạn GPU, nên chưa có độ lệch giữa các lần huấn luyện. Khoảng bootstrap ở mục 3.8.4 chỉ phản ánh dao động theo ảnh test. Khoảng hiệu số ghép cặp rộng khoảng 2–3 điểm phần trăm, nên chênh lệch cỡ 1 điểm như giữa YOLOv5s và YOLOv8s chưa đủ để kết luận.
+- Hiệu chỉnh Platt mới được đánh giá trên ảnh test, **chưa kiểm định trên đề xuất thực địa**, nên chưa được dùng cho điểm tin cậy của bản đồ.
 - Tập test **cùng nguồn VN82** với tập train. Kết quả có thể lạc quan hơn khi áp dụng cho ảnh từ camera và vùng địa lý khác.
 - Manifest chưa có thẻ ngày, đêm, mưa, nên **chưa đo được độ chính xác theo điều kiện**.
 - **Tập thực địa** (video có GPS đồng bộ và nhãn theo tuyến) chưa thu thập xong, nên chưa đánh giá được chuỗi camera có tracker (NFR-06) và độ chính xác của bản đồ.
@@ -242,4 +296,4 @@ Từ các kết quả trên, nhóm rút ra một số nhận xét:
 
 ## 3.12. Kết luận chương 3
 
-Chương 3 đã xây dựng bộ dữ liệu 46 lớp từ VN82 với cách chia chống rò rỉ, một bộ dữ liệu tổng hợp cho lớp hiếm, và một giao thức huấn luyện, đánh giá chung cho ba mô hình. Kết quả cho thấy YOLOv8s chính xác nhất trên val ở ảnh 640, DETR-R50 kém nhất và yếu rõ với biển nhỏ. Thí nghiệm tăng độ phân giải và dữ liệu tổng hợp nâng mAP@0.5 trên test lên 84,90%, sát mốc 85%. Mô hình điện thoại YOLOv8n TFLite FP16 6,2 MB đạt mAP@0.5 81,98% trên test. Chương 4 trình bày việc tích hợp các mô hình này vào hệ thống hoàn chỉnh.
+Chương 3 đã xây dựng bộ dữ liệu 46 lớp từ VN82 với cách chia chống rò rỉ, một bộ dữ liệu tổng hợp cho lớp hiếm, và một giao thức huấn luyện, đánh giá chung cho ba mô hình. Kết quả cho thấy YOLOv8s chính xác nhất trên val ở ảnh 640, DETR-R50 kém nhất và yếu rõ với biển nhỏ. Thí nghiệm tăng độ phân giải và dữ liệu tổng hợp nâng mAP@0.5 trên test lên 84,90%, sát mốc 85% (khoảng tin cậy 95% là 82,95–86,75%). Phân tích bootstrap cho thấy YOLOv5s và YOLOv8s ở ảnh 640 chưa khác nhau có ý nghĩa trên test, còn khoảng cách giữa YOLO và DETR-R50 là rõ rệt. Hiệu chỉnh Platt giảm mạnh sai số hiệu chỉnh của DETR-R50 tại ngưỡng vận hành, nhưng chưa được đưa vào hệ thống. Mô hình điện thoại YOLOv8n TFLite FP16 6,2 MB đạt mAP@0.5 81,98% trên test. Chương 4 trình bày việc tích hợp các mô hình này vào hệ thống hoàn chỉnh.

@@ -11,7 +11,7 @@ Toàn bộ mã nguồn, tài liệu thiết kế và hồ sơ thí nghiệm nằ
 !tab cau-truc-repo | Cấu trúc kho mã nguồn | 3,6.5,6.5
 | Thư mục | Nội dung | Quy mô |
 | --- | --- | --- |
-| `docs/` | Đặc tả, kiến trúc, thiết kế AI, dữ liệu, CSDL, API, kiểm thử, kế hoạch, 8 ADR, biên bản nghiệm thu | 9 tài liệu thiết kế |
+| `docs/` | Đặc tả, kiến trúc, thiết kế AI, dữ liệu, CSDL, API, kiểm thử, kế hoạch, 9 ADR, biên bản nghiệm thu | 9 tài liệu thiết kế |
 | `ai/` | Chuẩn bị dữ liệu, huấn luyện, bộ chấm, dữ liệu tổng hợp, dịch vụ nhận diện FastAPI, notebook, hồ sơ thí nghiệm | 16 module Python, 7 notebook |
 | `backend/` | Spring Boot, 5 module nghiệp vụ, migration Flyway | 220 tệp Java, 15 migration |
 | `mobile/` | Ứng dụng Android Kotlin, Jetpack Compose | 175 tệp Kotlin |
@@ -222,8 +222,8 @@ Kết quả cho thấy cơ chế hàng chờ hoạt động đúng: khi DETR qu�
 !tab danh-gia-muc-tieu | Mức độ đáp ứng các mục tiêu của đồ án | 1,4.4,7,3.6
 | # | Mục tiêu | Kết quả | Đánh giá |
 | --- | --- | --- | --- |
-| G1 | So sánh ba mô hình bằng số liệu | Đủ 3 mô hình, cùng dữ liệu, cùng bộ chấm; có kết quả theo kích thước, lớp, cặp nhầm, chi phí, thời gian | Đạt |
-| G2 | mAP@0.5 ≥ 0,85 trên test | YOLOv8s 960-syn đạt 0,8490 | Chưa đạt (thiếu 0,001) |
+| G1 | So sánh ba mô hình bằng số liệu | Đủ 3 mô hình, cùng dữ liệu, cùng bộ chấm; có kết quả theo kích thước, lớp, cặp nhầm, chi phí, thời gian, khoảng tin cậy bootstrap và hiệu chỉnh độ tin cậy | Đạt |
+| G2 | mAP@0.5 ≥ 0,85 trên test | YOLOv8s 960-syn đạt 0,8490 (khoảng 95%: 0,8295–0,8675) | Chưa đạt (thiếu 0,001) |
 | G3 | ≥ 15 FPS trên điện thoại | Máy ảo 4,9 FPS (chỉ kiểm tra tích hợp) | Chưa đo |
 | G4 | Precision bản đồ ≥ 0,95; giảm ≥ 60% quyết định | Luồng gom cụm, điểm, gợi ý, tự duyệt hoạt động đúng | Chức năng đạt; chỉ số chưa đo (cần thực địa) |
 | G5 | ≤ 3 thao tác để tra một biển | Tra cứu hoạt động cả khi mất mạng | Chưa đo với người dùng |

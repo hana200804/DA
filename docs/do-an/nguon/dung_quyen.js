@@ -24,19 +24,33 @@ const TEXT_W = 16 * CM; // A4 21 cm − lề trái 3 cm − lề phải 2 cm
 const LINE = 240 * 1.3; // giãn dòng 1,3 (kiểu auto: 240 = 1 dòng)
 
 // ---------- Inline: **đậm**, *nghiêng*, `mã` ----------
+// Chỉ số dưới kiểu x_b hoặc Σ_{c ≠ c*} trong văn bản thường (không áp cho mã trong backtick).
+function plain(text, base) {
+  const out = [];
+  const re = /(?<![\w.])([A-Za-zΣ])_(\{[^}]*\}|[A-Za-z0-9*]+)/g;
+  let last = 0; let m;
+  while ((m = re.exec(text))) {
+    out.push(new TextRun({ text: text.slice(last, m.index) + m[1], ...base }));
+    out.push(new TextRun({ text: m[2].replace(/^\{|\}$/g, ''), subScript: true, ...base }));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length || !out.length) out.push(new TextRun({ text: text.slice(last), ...base }));
+  return out;
+}
+
 function runs(text, base = {}) {
   const out = [];
   const re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
   let last = 0; let m;
   while ((m = re.exec(text))) {
-    if (m.index > last) out.push(new TextRun({ text: text.slice(last, m.index), ...base }));
+    if (m.index > last) out.push(...plain(text.slice(last, m.index), base));
     const t = m[0];
     if (t.startsWith('**')) out.push(new TextRun({ text: t.slice(2, -2), bold: true, ...base }));
     else if (t.startsWith('`')) out.push(new TextRun({ text: t.slice(1, -1), font: 'Courier New', size: (base.size || SIZE) - 2, ...base, ...(base.font ? {} : {}) }));
     else out.push(new TextRun({ text: t.slice(1, -1), italics: true, ...base }));
     last = m.index + t.length;
   }
-  if (last < text.length) out.push(new TextRun({ text: text.slice(last), ...base }));
+  if (last < text.length) out.push(...plain(text.slice(last), base));
   return out;
 }
 

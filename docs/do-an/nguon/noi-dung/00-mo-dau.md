@@ -49,7 +49,7 @@ Mục tiêu tổng quát là xây dựng một chuỗi khép kín: từ hình �
 !tab dong-gop | Các đóng góp chính của đồ án | 1,6,6
 | # | Đóng góp | Kết quả trình bày |
 | --- | --- | --- |
-| C1 | So sánh YOLOv5, YOLOv8 và DETR cho biển báo Việt Nam theo cùng một giao thức | Bảng chỉ số tổng, theo kích thước, theo lớp, cặp mã hay nhầm, chi phí và thời gian suy luận (Chương 3) |
+| C1 | So sánh YOLOv5, YOLOv8 và DETR cho biển báo Việt Nam theo cùng một giao thức | Bảng chỉ số tổng, theo kích thước, theo lớp, cặp mã hay nhầm, chi phí, thời gian suy luận, khoảng tin cậy bootstrap và hiệu chỉnh độ tin cậy (Chương 3) |
 | C2 | Nhận diện biển qua camera trên điện thoại, không cần mạng | Mô hình YOLOv8n TFLite FP16 6,2 MB, tracker bỏ phiếu đa khung (Chương 3, 4) |
 | C3 | Phê duyệt có trợ giúp: gom cụm đề xuất và điểm tin cậy Beta | Thuật toán, công thức và kết quả nghiệm thu chức năng (Chương 2, 4) |
 | C4 | Hệ thống hoàn chỉnh triển khai bằng Docker Compose | Ứng dụng Android, backend, dịch vụ nhận diện, web quản trị và luồng đầu–cuối (Chương 4) |

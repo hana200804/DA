@@ -84,4 +84,4 @@ Yêu cầu: Docker với Docker Compose 2.24.4 trở lên, Git, Bash; cấu hìn
 5. Mở web quản trị tại `http://localhost:8080` và đăng nhập bằng tài khoản quản trị vừa tạo.
 6. Với ứng dụng Android, mở thư mục `mobile/` bằng Android Studio, đặt `API_BASE_URL` trỏ tới gateway (máy ảo dùng `http://10.0.2.2:8080/api/v1/`) và khoá VietMap, rồi chạy trên thiết bị Android 8.0 trở lên.
 
-Cờ `SIGNA_CLUSTERING_AUTO_APPROVE=true` trong `infra/.env` bật tự duyệt (mặc định tắt). Mã nguồn, tài liệu thiết kế, tám ADR và hồ sơ thí nghiệm đầy đủ nằm trong kho mã nguồn của dự án.
+Cờ `SIGNA_CLUSTERING_AUTO_APPROVE=true` trong `infra/.env` bật tự duyệt (mặc định tắt). Mã nguồn, tài liệu thiết kế, chín ADR và hồ sơ thí nghiệm đầy đủ nằm trong kho mã nguồn của dự án.

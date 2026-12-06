@@ -17,13 +17,13 @@ QCVN 41:2024/BGTVT là quy chuẩn kỹ thuật quốc gia về báo hiệu đư
 | Biển chỉ dẫn | I | Hình chữ nhật hoặc vuông, nền xanh | I.423 đường người đi bộ sang ngang |
 | Biển phụ | S | Hình chữ nhật, đặt dưới biển chính | Khung giờ, loại xe áp dụng |
 
-Biển lắp theo QCVN 41:2019 vẫn còn trên đường, nên dữ liệu thực tế gồm cả hai kiểu biển. Một số mã đổi giữa hai phiên bản, vì vậy danh mục nhãn của đồ án ghi bảng đối chiếu và lấy mã theo phiên bản 2024.
+Biển lắp theo QCVN 41:2019 vẫn còn trên đường, nên dữ liệu thực tế gồm cả hai kiểu biển. Đồ án thống nhất lấy mã theo phiên bản 2024; bảng ánh xạ từ nhãn của bộ dữ liệu nguồn sang mã QCVN 41:2024 được lưu cùng dữ liệu (mục 3.1.1).
 
 ### 1.1.2. Đặc thù của bài toán
 
 Bài toán đặt ra là: với một ảnh RGB, tìm mọi biển báo trong ảnh, mỗi biển gồm một khung bao (bounding box), mã biển và độ tin cậy. Đây là bài toán phát hiện đối tượng (object detection). Biển báo Việt Nam có bốn đặc thù ảnh hưởng tới thiết kế mô hình và cách đọc kết quả:
 
-- **Biển nhỏ.** Trong ảnh chụp từ xe, phần lớn biển chiếm dưới 32 × 32 điểm ảnh. Bộ phát hiện phải giữ được chi tiết ở độ phân giải cao.
+- **Biển nhỏ.** Trong ảnh chụp từ xe, biển ở xa chỉ chiếm vài chục điểm ảnh, nhiều biển thuộc nhóm nhỏ theo chuẩn COCO (dưới 32 × 32 điểm ảnh). Bộ phát hiện phải giữ được chi tiết ở độ phân giải cao.
 - **Nhiều mã giống nhau.** Các biển cùng nhóm có cùng hình dạng và màu, chỉ khác ký hiệu hoặc con số, ví dụ `P.127_60` và `P.127_80`, hay `P.124a` (cấm quay đầu) và `P.103c` (cấm ô tô rẽ trái).
 - **Mất cân bằng lớp.** Một số mã xuất hiện hàng trăm lần, nhiều mã chỉ vài lần. Chỉ số trung bình có thể che lớp hiếm.
 - **Lật ngang đổi nghĩa.** Lật ngang biển cấm rẽ trái cho ra biển cấm rẽ phải. Vì vậy không dùng phép tăng cường lật ngang, khác với thông lệ khi huấn luyện bộ phát hiện đối tượng tổng quát.
@@ -72,7 +72,7 @@ YOLOv5 do Ultralytics phát hành năm 2020 [3], kế thừa ý tưởng của Y
 
 - **Backbone CSPDarknet** dùng các khối C3 theo ý tưởng Cross Stage Partial [9]: chia luồng đặc trưng thành hai nhánh, một nhánh qua các khối bottleneck, rồi ghép lại. Cách này giảm tính toán trùng lặp mà vẫn giữ luồng gradient. Cuối backbone là khối SPPF gom đặc trưng ở nhiều kích thước vùng nhận.
 - **Neck PANet** [10] kết hợp đường từ trên xuống của FPN [8] với đường từ dưới lên, trộn đặc trưng ngữ nghĩa sâu với đặc trưng chi tiết ở ba mức P3, P4, P5 (bước 8, 16, 32 điểm ảnh).
-- **Head dùng anchor:** mỗi mức có ba anchor. Với mỗi anchor, mô hình dự đoán độ lệch khung, điểm có đối tượng (objectness) và xác suất lớp. Kích thước anchor được tính lại bằng k-means trên dữ liệu huấn luyện trước khi huấn luyện.
+- **Head dùng anchor:** mỗi mức có ba anchor. Với mỗi anchor, mô hình dự đoán độ lệch khung, điểm có đối tượng (objectness) và xác suất lớp. Trước khi huấn luyện, cơ chế AutoAnchor kiểm tra độ khớp của anchor mặc định với dữ liệu và tính lại bằng k-means nếu chưa đủ khớp.
 
 Hàm mất mát gồm mất mát khung CIoU [36], mất mát objectness và mất mát phân loại dạng binary cross-entropy. YOLOv5 có các cỡ n, s, m, l, x khác nhau ở độ sâu và độ rộng mạng. Đồ án dùng hai cỡ **n** (1,8 triệu tham số) và **s** (7,1 triệu tham số).
 
@@ -97,7 +97,7 @@ DETR (DEtection TRansformer) do Carion và cộng sự công bố năm 2020 [5].
 3. **Decoder Transformer** gồm 6 tầng nhận N = 100 truy vấn đối tượng (object query) đã học. Mỗi truy vấn sinh một dự đoán gồm lớp (kể cả lớp “không có đối tượng”) và khung.
 4. **Ghép cặp Hungary** [13] tìm phép ghép một–một giữa N dự đoán và các đối tượng thật có tổng chi phí nhỏ nhất. Chi phí gồm xác suất lớp, sai số L1 và GIoU [37] của khung. Mất mát chỉ tính trên các cặp đã ghép.
 
-Vì mỗi đối tượng thật chỉ ghép với một dự đoán, DETR không cần NMS và không có tham số anchor. Đổi lại, DETR **hội tụ chậm** (bài báo gốc huấn luyện 500 epoch trên COCO) và **yếu với đối tượng nhỏ** vì chỉ dùng một bản đồ đặc trưng độ phân giải thấp [5], [49]. Đây đúng là đặc thù của biển báo, nên đồ án đặt giả thuyết DETR sẽ kém hai họ YOLO ở biển nhỏ.
+Vì mỗi đối tượng thật chỉ ghép với một dự đoán, DETR không cần NMS và không có tham số anchor. Đổi lại, DETR **hội tụ chậm** (bài báo gốc huấn luyện 300–500 epoch trên COCO) và **yếu với đối tượng nhỏ** vì chỉ dùng một bản đồ đặc trưng độ phân giải thấp [5], [49]. Đây đúng là đặc thù của biển báo, nên đồ án đặt giả thuyết DETR sẽ kém hai họ YOLO ở biển nhỏ.
 
 Đề tài ghi đích danh DETR, nên nhóm dùng **DETR-R50 gốc** qua thư viện Hugging Face Transformers [32]. Biến thể thời gian thực RT-DETR [23] được ghi nhận là hướng mở rộng. @tab:so-sanh-3-mo-hinh tóm tắt ba hướng thiết kế.
 

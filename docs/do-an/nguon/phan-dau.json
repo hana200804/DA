@@ -23,7 +23,7 @@
       "title": "TÓM TẮT ĐỒ ÁN",
       "paras": [
         "Đồ án xây dựng **Signa**, hệ thống nhận diện biển báo giao thông Việt Nam từ hình ảnh và hiển thị biển đã được kiểm duyệt trên bản đồ số. Hệ thống gồm ứng dụng Android, backend Spring Boot, dịch vụ nhận diện FastAPI và web quản trị React. Dữ liệu nghiệp vụ lưu trong MySQL, dữ liệu tạm trong Redis và ảnh biển báo trong MinIO.",
-        "Về nhận diện, nhóm huấn luyện YOLOv5 (n, s), YOLOv8 (n, s) và DETR-R50 trên cùng bộ dữ liệu 46 lớp theo QCVN 41:2024/BGTVT, rồi chấm bằng một bộ đánh giá `pycocotools` chung. Trên tập test 1.700 ảnh, YOLOv8s ảnh 960 px có dữ liệu tổng hợp đạt mAP@0.5 84,90% và mAP@0.5:0.95 70,50%, được chọn làm mô hình mặc định trên server. DETR-R50 đạt 73,65% mAP@0.5 và kém nhất ở biển nhỏ. Bản YOLOv8n TFLite FP16 đóng gói trong ứng dụng đạt mAP@0.5 81,98% và chạy nhận diện camera không cần mạng.",
+        "Về nhận diện, nhóm huấn luyện YOLOv5 (n, s), YOLOv8 (n, s) và DETR-R50 trên cùng bộ dữ liệu 46 lớp theo QCVN 41:2024/BGTVT, rồi chấm bằng một bộ đánh giá `pycocotools` chung. Trên tập test 1.700 ảnh, YOLOv8s ảnh 960 px có dữ liệu tổng hợp đạt mAP@0.5 84,90% và mAP@0.5:0.95 70,50%, được chọn làm mô hình mặc định trên server. Kết quả này thiếu 0,10 điểm so với mốc 85%, nằm trong khoảng tin cậy bootstrap 95% là 82,95–86,75%. DETR-R50 đạt 73,65% mAP@0.5 và kém nhất ở biển nhỏ. Bản YOLOv8n TFLite FP16 đóng gói trong ứng dụng đạt mAP@0.5 81,98% và chạy nhận diện camera không cần mạng.",
         "Về hệ thống, người dùng gửi kết quả nhận diện thành đề xuất có vị trí. Backend gom các đề xuất trùng thành một biển ứng viên qua Redis Stream, tính điểm tin cậy theo hậu nghiệm Beta với tiên nghiệm Jeffreys và gợi ý quyết định cho kiểm duyệt viên. Luồng đầu–cuối từ ảnh, đề xuất, phê duyệt, bản đồ tới đánh giá và rà soát lại đã chạy qua gateway trên laptop. Bộ kiểm thử tự động gồm hơn 1.200 ca đều đạt. Phép đo trên điện thoại và server tham chiếu, thử nghiệm thực địa và đánh giá mức giảm công kiểm duyệt còn chờ thực hiện.",
         "**Từ khoá:** nhận diện biển báo giao thông, YOLOv5, YOLOv8, DETR, TFLite, bản đồ số, dữ liệu cộng đồng, phê duyệt có trợ giúp."
       ]
@@ -39,6 +39,7 @@
     ["CSDL", "—", "Cơ sở dữ liệu"],
     ["DETR", "DEtection TRansformer", "Bộ phát hiện đối tượng dựa trên Transformer"],
     ["E2E", "End-to-End", "Kiểm thử đầu–cuối"],
+    ["ECE", "Expected Calibration Error", "Sai số hiệu chỉnh kỳ vọng của độ tin cậy"],
     ["FN, FP", "False Negative, False Positive", "Bỏ sót, phát hiện sai"],
     ["FP16, INT8", "16-bit float, 8-bit integer", "Số thực 16 bit, số nguyên 8 bit (lượng tử hoá)"],
     ["FPS", "Frames Per Second", "Số khung hình xử lý mỗi giây"],
@@ -56,10 +57,10 @@
     ["REST", "Representational State Transfer", "Kiểu kiến trúc API dựa trên HTTP"],
     ["SRID", "Spatial Reference Identifier", "Mã hệ quy chiếu toạ độ (4326 là WGS84)"],
     ["TFLite, LiteRT", "TensorFlow Lite, Lite Runtime", "Thư viện suy luận mô hình trên thiết bị"],
+    ["Track", "Track", "Chuỗi phát hiện của cùng một biển qua nhiều khung hình"],
     ["TTL", "Time To Live", "Thời gian sống của khoá"],
     ["UI", "User Interface", "Giao diện người dùng"],
     ["YOLO", "You Only Look Once", "Họ bộ phát hiện đối tượng một giai đoạn"],
-    ["Đề xuất", "Submission", "Một lần người dùng gửi “có biển mã X tại vị trí Y”"],
-    ["Track", "Track", "Chuỗi phát hiện của cùng một biển qua nhiều khung hình"]
+    ["Đề xuất", "Submission", "Một lần người dùng gửi “có biển mã X tại vị trí Y”"]
   ]
 }
