@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import sqlite3
+import sys
 from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -22,6 +24,8 @@ TOKEN_PATH = Path.home() / ".config/signa/mapillary-token"
 IMAGE_FIELDS = "id,geometry,is_pano,captured_at,creator,sequence,compass_angle,width,height"
 SIGN_PREFIXES = ("regulatory--", "warning--", "information--", "complementary--")
 IMAGE_LIMIT = 2000
+DETECTION_BATCH = 50
+SERVER_ERRORS = (500, 502, 503, 504)
 BOUNDARIES_URL = (
     "https://www.geoboundaries.org/data/snapshots/"
     "1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/"
@@ -76,6 +80,12 @@ class MapillaryError(RuntimeError):
     """Lỗi có thể đưa vào log mà không chứa URL hoặc token."""
 
 
+class GraphHTTPError(MapillaryError):
+    def __init__(self, endpoint: str, status: int):
+        super().__init__(f"Graph /{endpoint} trả HTTP {status}")
+        self.status = status
+
+
 class PhotoUnavailable(MapillaryError):
     """Mapillary thiếu ảnh gốc có thể dùng."""
 
@@ -90,6 +100,14 @@ def image_id(value: object) -> str:
     if not value.isascii() or not value.isdecimal():
         raise ValueError("ID ảnh Mapillary phải là chuỗi chữ số ASCII")
     return value
+
+
+def traffic_detections(rows: list[dict]) -> list[dict]:
+    return [
+        {"id": str(row.get("id", "")), "value": row["value"], "geometry": row.get("geometry")}
+        for row in rows
+        if str(row.get("value", "")).startswith(SIGN_PREFIXES)
+    ]
 
 
 class Graph:
@@ -110,8 +128,8 @@ class Graph:
                     result = json.load(response)
             except HTTPError as error:
                 status = error.code
-                if status not in (429, 500, 502, 503, 504) or attempt == 3:
-                    raise MapillaryError(f"Graph /{endpoint} trả HTTP {status}") from None
+                if status not in (429, *SERVER_ERRORS) or attempt == 3:
+                    raise GraphHTTPError(endpoint, status) from None
             except (URLError, OSError):
                 if attempt == 3:
                     raise MapillaryError(f"Kết nối Graph /{endpoint} thất bại") from None
@@ -131,15 +149,7 @@ class Graph:
         signs = []
         while True:
             page = self.get(endpoint, fields="id,value,geometry", limit=100, **cursor)
-            signs.extend(
-                {
-                    "id": str(row.get("id", "")),
-                    "value": row["value"],
-                    "geometry": row.get("geometry"),
-                }
-                for row in page["data"]
-                if str(row.get("value", "")).startswith(SIGN_PREFIXES)
-            )
+            signs.extend(traffic_detections(page["data"]))
             paging = page.get("paging") or {}
             if not paging.get("next"):
                 return signs
@@ -148,6 +158,29 @@ class Graph:
                 raise MapillaryError(f"Graph /{endpoint} thiếu cursor tiếp theo")
             seen_cursors.add(after)
             cursor = {"after": after}
+
+    def sign_batch(self, keys: list[str]) -> list[tuple[str, list[dict]]]:
+        if len(keys) == 1:
+            return [(keys[0], self.signs(keys[0]))]
+        try:
+            result = self.get(
+                "",
+                ids=",".join(image_id(key) for key in keys),
+                fields="id,detections.limit(100){id,value,geometry}",
+            )
+        except GraphHTTPError as error:
+            if error.status not in SERVER_ERRORS:
+                raise
+            middle = len(keys) // 2
+            return self.sign_batch(keys[:middle]) + self.sign_batch(keys[middle:])
+        rows = []
+        for key in keys:
+            edge = (result.get(key) or {}).get("detections") or {}
+            if "data" not in edge or (edge.get("paging") or {}).get("next"):
+                rows.append((key, self.signs(key)))
+            else:
+                rows.append((key, traffic_detections(edge["data"])))
+        return rows
 
     def photo_url(self, key: str) -> str:
         url = self.get(image_id(key), fields="thumb_original_url").get("thumb_original_url", "")
@@ -177,8 +210,9 @@ def district_boundaries(city: str, cache: Path) -> dict:
 
     path = cache / "geoBoundaries-VNM-ADM2-2020.geojson"
     if not path.exists():
+        request = Request(BOUNDARIES_URL, headers={"User-Agent": "Mozilla/5.0"})
         try:
-            with urlopen(BOUNDARIES_URL, timeout=60) as response:
+            with urlopen(request, timeout=60) as response:
                 data = response.read()
         except (URLError, OSError):
             raise MapillaryError("Không tải được ranh giới quận geoBoundaries") from None
@@ -216,26 +250,31 @@ def image_rows(graph: Graph, bounds: BBox, district, depth: int = 0) -> Iterator
         return
     west, south, east, north = bounds
     if (east - west) * (north - south) < 0.009:
-        result = graph.get(
-            "images",
-            bbox=",".join(map(str, bounds)),
-            fields=IMAGE_FIELDS,
-            is_pano="false",
-            limit=IMAGE_LIMIT,
-        )
-        rows = result["data"]
-        paging = result.get("paging") or {}
-        if len(rows) < IMAGE_LIMIT and not paging.get("next"):
-            for row in rows:
-                if row.get("is_pano") is not False:
-                    continue
-                try:
-                    lon, lat = row["geometry"]["coordinates"]
-                    if intersects_xy(district, lon, lat):
-                        yield row
-                except (KeyError, TypeError, ValueError):
-                    continue
-            return
+        try:
+            result = graph.get(
+                "images",
+                bbox=",".join(map(str, bounds)),
+                fields=IMAGE_FIELDS,
+                is_pano="false",
+                limit=IMAGE_LIMIT,
+            )
+        except GraphHTTPError as error:
+            if error.status not in SERVER_ERRORS or depth >= 15:
+                raise
+        else:
+            rows = result["data"]
+            paging = result.get("paging") or {}
+            if len(rows) < IMAGE_LIMIT and not paging.get("next"):
+                for row in rows:
+                    if row.get("is_pano") is not False:
+                        continue
+                    try:
+                        lon, lat = row["geometry"]["coordinates"]
+                        if intersects_xy(district, lon, lat):
+                            yield row
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                return
     if depth >= 15:
         raise MapillaryError("Ô Graph vẫn chạm giới hạn ảnh ở mức chia nhỏ nhất")
     for cell in quarters(bounds):
@@ -255,16 +294,21 @@ def scan_detections(
     with closing(sqlite3.connect(cache / "mapillary-detections.sqlite3")) as db:
         db.execute("CREATE TABLE IF NOT EXISTS detections (id TEXT PRIMARY KEY, payload TEXT)")
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            for i in range(0, len(keys), 256):
-                batch = keys[i : i + 256]
+            chunk_size = workers * DETECTION_BATCH
+            for i in range(0, len(keys), chunk_size):
+                batch = keys[i : i + chunk_size]
                 marks = ",".join("?" * len(batch))
                 retained = dict(
                     db.execute(f"SELECT id, payload FROM detections WHERE id IN ({marks})", batch)
                 )
                 todo = [key for key in batch if key not in retained]
+                groups = [
+                    todo[i : i + DETECTION_BATCH] for i in range(0, len(todo), DETECTION_BATCH)
+                ]
                 new = [
                     (key, json.dumps(rows))
-                    for key, rows in zip(todo, pool.map(graph.signs, todo), strict=True)
+                    for group in pool.map(graph.sign_batch, groups)
+                    for key, rows in group
                 ]
                 db.executemany("INSERT OR IGNORE INTO detections VALUES (?, ?)", new)
                 db.commit()
@@ -275,9 +319,27 @@ def scan_detections(
 def inspect_city(graph: Graph, city: str, cache: Path, workers: int) -> tuple[dict, list[dict]]:
     inventory = {}
     city_districts = district_boundaries(city, cache)
-    for name, district in city_districts.items():
-        for row in image_rows(graph, district.bounds, district):
-            inventory.setdefault(image_id(row["id"]), (name, row))
+
+    def district_rows(name: str) -> list[dict]:
+        snapshot = cache / f"inventory-{city}-{name}.json.gz"
+        if snapshot.is_file():
+            with gzip.open(snapshot, "rt", encoding="utf-8") as source:
+                rows = json.load(source)
+        else:
+            district = city_districts[name]
+            rows = list(image_rows(graph, district.bounds, district))
+            with TemporaryDirectory(dir=cache) as temporary:
+                staging = Path(temporary) / snapshot.name
+                with gzip.open(staging, "wt", encoding="utf-8", compresslevel=3) as target:
+                    json.dump(rows, target, separators=(",", ":"))
+                staging.replace(snapshot)
+        print(f"{city}/{name}: {len(rows)} bản ghi ảnh trước khi khử trùng ID", file=sys.stderr)
+        return rows
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for name, rows in zip(city_districts, pool.map(district_rows, city_districts), strict=True):
+            for row in rows:
+                inventory.setdefault(image_id(row["id"]), (name, row))
     creators = set()
     sequences = set()
     conditions = Counter()

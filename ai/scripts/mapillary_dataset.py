@@ -14,8 +14,10 @@ import subprocess
 import tempfile
 from collections import Counter, defaultdict, deque
 from collections.abc import Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
@@ -38,6 +40,7 @@ MIN_SEQUENCES = 20
 SEQUENCE_CAP = 25
 SEED = 0
 MIN_FREE = 3 * 10**9
+DISK_WRITE_LOCK = Lock()
 MANIFEST_FIELDS = (
     "image_id",
     "sequence_id",
@@ -265,12 +268,14 @@ def fetch_photo(graph: Graph, cache: Path, row: dict) -> str:
 def download_jpeg(url: str, staging: Path, cache: Path) -> None:
     with urlopen(url, timeout=60) as response, staging.open("wb") as handle:
         while data := response.read(1 << 20):
-            if (
-                min(shutil.disk_usage("/").free, shutil.disk_usage(cache).free) - len(data)
-                < MIN_FREE
-            ):
-                raise MapillaryError("Dừng tải: còn dưới 3 GB đĩa trống")
-            handle.write(data)
+            with DISK_WRITE_LOCK:
+                if (
+                    min(shutil.disk_usage("/").free, shutil.disk_usage(cache).free) - len(data)
+                    < MIN_FREE
+                ):
+                    raise MapillaryError("Dừng tải: còn dưới 3 GB đĩa trống")
+                handle.write(data)
+                handle.flush()
 
 
 def write_csv(path: Path, columns: Iterable[str], rows: Iterable[dict]) -> None:
@@ -278,7 +283,7 @@ def write_csv(path: Path, columns: Iterable[str], rows: Iterable[dict]) -> None:
     with tempfile.TemporaryDirectory(dir=path.parent) as temporary:
         staging = Path(temporary) / path.name
         with staging.open("w", encoding="utf-8", newline="") as handle:
-            writer = csv.DictWriter(handle, fieldnames=columns)
+            writer = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
         staging.replace(path)
@@ -436,10 +441,11 @@ def coverage(graph: Graph, cache: Path, workers: int) -> None:
         return candidates
 
     candidates = run("hanoi")
+    if len(candidates) < MIN_IMAGES:
+        print(f"Dừng sau kiểm kê Hà Nội: {len(candidates)} ảnh dùng được (tối thiểu {MIN_IMAGES})")
+        return
     if len(select_sample(candidates)) < MAX_IMAGES:
         candidates.extend(run("hcm"))
-    if len(candidates) < MIN_IMAGES:
-        print(f"Dừng sau kiểm kê: {len(candidates)} ảnh dùng được (tối thiểu {MIN_IMAGES})")
 
 
 def snapshot_candidates(cache: Path) -> Iterator[dict]:
@@ -459,7 +465,24 @@ def preflight(cache: Path) -> None:
         raise MapillaryError("Dừng tải: còn dưới 3 GB đĩa trống")
 
 
-def build(cache: Path, labels: LabelMap) -> None:
+def download_sample(graph: Graph, cache: Path, rows: list[dict]) -> Iterator[tuple[str, str]]:
+    def fetch(row: dict) -> str | None:
+        try:
+            return fetch_photo(graph, cache, row)
+        except PhotoUnavailable as error:
+            print(error)
+            return None
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        try:
+            for row, digest in zip(rows, pool.map(fetch, rows), strict=True):
+                if digest is not None:
+                    yield row["image_id"], digest
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+
+def build(cache: Path, labels: LabelMap, candidate_snapshot: Path | None = None) -> None:
     if MANIFEST.exists():
         raise ValueError("Manifest đã chốt. Dùng restore để tải lại các ảnh cùng SHA-256")
     destination = cache / "prelabels"
@@ -471,7 +494,11 @@ def build(cache: Path, labels: LabelMap) -> None:
         write_csv(MANIFEST, MANIFEST_FIELDS, rows)
         print((destination / "stats.json").read_text(encoding="utf-8"))
         return
-    candidates = list(snapshot_candidates(cache))
+    candidates = (
+        json.loads(candidate_snapshot.read_text(encoding="utf-8"))["candidates"]
+        if candidate_snapshot is not None
+        else list(snapshot_candidates(cache))
+    )
     selected = select_sample(candidates)
     if len(selected) < MIN_IMAGES:
         raise ValueError(
@@ -485,18 +512,16 @@ def build(cache: Path, labels: LabelMap) -> None:
         vn82_hashes = {row["sha256"] for row in csv.DictReader(handle)}
     downloaded = {}
     while True:
+        pending = [row for row in selected if row["image_id"] not in downloaded]
+        downloaded.update(download_sample(graph, cache, pending))
         rejected = set()
         sample_hashes = set()
         for row in selected:
             key = row["image_id"]
-            try:
-                if key not in downloaded:
-                    downloaded[key] = fetch_photo(graph, cache, row)
-            except PhotoUnavailable as error:
-                print(error)
+            digest = downloaded.get(key)
+            if digest is None:
                 rejected.add(key)
                 continue
-            digest = downloaded[key]
             if digest in vn82_hashes or digest in sample_hashes:
                 print(f"Bỏ ảnh {key} trùng SHA-256")
                 rejected.add(key)
@@ -583,7 +608,10 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     scan = commands.add_parser("coverage")
     scan.add_argument("--workers", type=int, default=8, choices=range(1, 17))
-    commands.add_parser("build")
+    build_command = commands.add_parser("build")
+    build_command.add_argument(
+        "--candidate-snapshot", type=Path, help="Snapshot JSON ứng viên đã qua kiểm kê"
+    )
     commands.add_parser("restore")
     commands.add_parser("prepare-labeling")
     verified = commands.add_parser("export-verified")
@@ -603,7 +631,7 @@ def main() -> None:
             for row in records(MANIFEST):
                 fetch_photo(graph, cache, row)
         elif args.command == "build":
-            build(cache, load_label_map(DEFAULT_PATH))
+            build(cache, load_label_map(DEFAULT_PATH), args.candidate_snapshot)
         elif args.command == "prepare-labeling":
             prepare_labeling(cache)
         else:

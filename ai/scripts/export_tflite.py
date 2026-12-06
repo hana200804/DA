@@ -204,10 +204,14 @@ def predict_val(
     int8: bool,
     *,
     num_threads: int,
+    interpreter_class=None,
 ) -> tuple[list[dict], float, dict]:
-    import tensorflow as tf
+    if interpreter_class is None:
+        import tensorflow as tf
 
-    interpreter = tf.lite.Interpreter(model_path=str(path), num_threads=num_threads)
+        interpreter_class = tf.lite.Interpreter
+
+    interpreter = interpreter_class(model_path=str(path), num_threads=num_threads)
     interpreter.allocate_tensors()
     (inp,) = interpreter.get_input_details()
     (out,) = interpreter.get_output_details()

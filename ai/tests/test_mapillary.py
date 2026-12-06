@@ -13,7 +13,13 @@ from shapely.geometry import box, mapping
 
 from scripts import mapillary_dataset as dataset
 from scripts.evaluate_mapillary import evaluation_input
-from scripts.mapillary_graph import Graph, capture_time, district_boundaries, image_rows
+from scripts.mapillary_graph import (
+    Graph,
+    GraphHTTPError,
+    capture_time,
+    district_boundaries,
+    image_rows,
+)
 from signa_ai.evaluate import evaluate
 from signa_ai.labels import load_label_map
 
@@ -100,7 +106,37 @@ def test_graph_detection_paging_rebuilds_request_without_using_next_url():
     assert {endpoint for endpoint, _ in graph.calls} == {"123/detections"}
 
 
-def test_inventory_splits_saturated_bbox_and_filters_panorama_and_outside(monkeypatch):
+def test_graph_uses_batched_detections_and_falls_back_for_paged_image():
+    class FixtureGraph(Graph):
+        def __init__(self):
+            self.direct = []
+
+        def get(self, endpoint, **params):
+            assert not endpoint
+            assert params["ids"] == "123,456,789"
+            return {
+                "123": {"detections": {"data": [{"id": 1, "value": "warning--children--g1"}]}},
+                "456": {"detections": {"data": []}},
+                "789": {"detections": {"data": [], "paging": {"next": "ignored"}}},
+            }
+
+        def signs(self, key):
+            self.direct.append(key)
+            return [{"id": "3", "value": "regulatory--no-entry--g1", "geometry": None}]
+
+    graph = FixtureGraph()
+    assert graph.sign_batch(["123", "456", "789"]) == [
+        ("123", [{"id": "1", "value": "warning--children--g1", "geometry": None}]),
+        ("456", []),
+        ("789", [{"id": "3", "value": "regulatory--no-entry--g1", "geometry": None}]),
+    ]
+    assert graph.direct == ["789"]
+
+
+@pytest.mark.parametrize("server_error", [False, True])
+def test_inventory_splits_saturated_bbox_and_filters_panorama_and_outside(
+    monkeypatch, server_error
+):
     monkeypatch.setattr("scripts.mapillary_graph.IMAGE_LIMIT", 3)
     calls = []
 
@@ -108,6 +144,8 @@ def test_inventory_splits_saturated_bbox_and_filters_panorama_and_outside(monkey
         def get(self, endpoint, **params):
             calls.append(params["bbox"])
             if len(calls) == 1:
+                if server_error:
+                    raise GraphHTTPError(endpoint, 500)
                 return {"data": [{}, {}, {}]}
             return (
                 {
@@ -128,6 +166,19 @@ def test_inventory_splits_saturated_bbox_and_filters_panorama_and_outside(monkey
     rows = list(image_rows(FixtureGraph(), district.bounds, district))
     assert len(calls) == 5
     assert [row["id"] for row in rows] == ["1"]
+
+
+def test_coverage_stops_when_hanoi_is_below_minimum(tmp_path, monkeypatch, capsys):
+    calls = []
+
+    def inspect_city(graph, city, cache, workers):
+        calls.append(city)
+        return {"city": city}, []
+
+    monkeypatch.setattr(dataset, "inspect_city", inspect_city)
+    dataset.coverage(object(), tmp_path, 1)
+    assert calls == ["hanoi"]
+    assert "Dừng sau kiểm kê Hà Nội: 0 ảnh dùng được" in capsys.readouterr().out
 
 
 def test_district_boundaries_ignore_homonyms_outside_city(tmp_path, monkeypatch):

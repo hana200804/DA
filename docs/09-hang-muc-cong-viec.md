@@ -75,7 +75,7 @@ Cuối tuần 12 **đóng băng tính năng**.
 - [ ] Kiểm soát chất lượng nhãn bằng hai người gán độc lập. [Quy tắc QC](05-du-lieu.md#kiểm-soát-chất-lượng)
 - [ ] Video thực địa ngày, đêm, mưa kèm GPS và nhãn chuẩn của tuyến. Cần thu video và đồng bộ GPS.
 - [ ] Tập thực địa đã gán nhãn. Chờ video, GPS và xác minh nhãn chuẩn theo tuyến.
-- [ ] Tập ảnh Mapillary v1 chỉ để đánh giá. Đã có script kiểm kê, dựng manifest và xuất nhãn trước. Chờ kiểm độ phủ, tải ảnh và gán nhãn chuẩn. [Quy trình Mapillary](../ai/data/sources/mapillary.md)
+- [ ] Tập ảnh Mapillary v1 chỉ để đánh giá. Đã chốt 500 ảnh Hà Nội thuộc 322 chuỗi, lưu SHA-256 và xuất 729 box nhãn trước. Chờ gán nhãn chuẩn và QC. [Quy trình Mapillary](../ai/data/sources/mapillary.md)
 - [x] Hoàn tất dữ liệu tổng hợp v1.1-syn cho lớp hiếm và đối chứng trên val/test. YOLOv8s 960-syn đạt mAP@0.5 87,37% trên val và 84,90% trên test. YOLOv8n 640 FP16 syn đạt mAP@0.5 83,68% trên val, 81,98% trên test và recall biển cấm 84,82% trên test trước tracker. [Cách dựng v1.1-syn](../ai/data/README.md#bộ-dữ-liệu-tổng-hợp-v11-syn), [PR #72](https://github.com/hana200804/DA/pull/72), [PR #73](https://github.com/hana200804/DA/pull/73), [PR #75](https://github.com/hana200804/DA/pull/75)
 - [x] [Script kiểm tra dữ liệu, chuyển YOLO ↔ COCO, sinh manifest có hash](../ai/data/README.md)
 
@@ -92,7 +92,7 @@ Cuối tuần 12 **đóng băng tính năng**.
 - [x] [Chấm test năm checkpoint 640 và YOLOv8s 960 gốc](../ai/experiments/test-v1.1.md). Lượt 960 gốc còn thiếu 0,14 điểm phần trăm so với NFR-05. Đã có [thời gian pipeline của năm checkpoint 640](../ai/experiments/test-v1.1.md#thời-gian-pipeline-trên-các-máy-sẵn-có).
 - [x] [Chấm test ứng viên server YOLOv8s 960-syn](../ai/experiments/test-v1.1.md#chấm-yolov8s-960-syn-trên-colab) tại ngưỡng khóa trên val. Test mAP@0.5 đạt 84,90%, thiếu 0,10 điểm phần trăm so với NFR-05. Recall biển cấm đạt 87,07%.
 - [ ] Chấm ba họ mô hình trên tập thực địa (AI-03). Chờ tập có video, GPS và nhãn chuẩn ở M2. [Giao thức thực địa](08-kiem-thu.md#5-thử-nghiệm-thực-địa)
-- [ ] Chấm bổ sung trên Mapillary v1 (AI-03). Đã có lệnh chấm CPU với ngưỡng khóa trên val cho ba mô hình server và bản TFLite. Chờ ảnh để chạy thử và nhãn chuẩn để chấm. [Cách chạy](../ai/data/sources/mapillary.md#chấm-cpu-với-ngưỡng-khóa-trên-val)
+- [ ] Chấm bổ sung trên Mapillary v1 (AI-03). Đã chạy thử luồng CPU trên 10 ảnh với ngưỡng khóa trên val cho ba mô hình server và bản TFLite. Chờ nhãn chuẩn để chấm chính thức. [Cách chạy](../ai/data/sources/mapillary.md#chấm-cpu-với-ngưỡng-khóa-trên-val)
 - [x] Đo số tham số, GFLOPs và kích thước của năm checkpoint. [Chi phí checkpoint](../ai/experiments/main-v1.1.md#chi-phí-checkpoint)
 - [ ] Đo độ trễ HTTP qua backend trên server tham chiếu theo NFR-02 sau khi chốt Q7. [Hồ sơ HTTP tham khảo](../ai/experiments/service-v1.1/README.md)
 - [x] Xuất [bản TFLite INT8/FP16 của các ứng viên điện thoại](../ai/README.md#so-sánh-ứng-viên-điện-thoại-ai-04) (AI-05)

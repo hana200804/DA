@@ -45,8 +45,9 @@ uv pip install --python .venv-mapillary/bin/python -e '.[mapillary,eval]'
   `regulatory--`, `warning--`, `information--`, `complementary--`. Ảnh dùng
   được phải có metadata cần thiết và ít nhất một polygon chuyển được thành box
   cao từ 10 px. Số JPEG thực sự tải được xác nhận ở bước `build`.
-- Bắt đầu ở Hà Nội, thêm TP.HCM nếu chưa chọn đủ 500 ảnh theo giới hạn lấy
-  mẫu. Dừng trước tải ảnh nếu chưa chọn được ít nhất 200 ảnh từ 20 chuỗi.
+- Dừng sau kiểm kê nếu Hà Nội có dưới 200 ảnh dùng được. Thêm TP.HCM nếu
+  Hà Nội đạt ngưỡng nhưng chưa chọn đủ 500 ảnh theo giới hạn lấy mẫu.
+  Chỉ tải ảnh khi đã chọn được ít nhất 200 ảnh từ 20 chuỗi.
   Chọn tối đa 25 ảnh mỗi chuỗi, cân bằng số ảnh theo quận trong giới hạn
   nguồn và dùng seed 0. Ảnh có biển do Mapillary phát hiện được lấy mẫu ưu tiên,
   nên chỉ số không đại diện cho toàn bộ luồng camera, nhất là cảnh không biển.
@@ -62,6 +63,8 @@ uv pip install --python .venv-mapillary/bin/python -e '.[mapillary,eval]'
 
 Sau khi kiểm kê đạt ngưỡng trên, chạy
 `.venv-mapillary/bin/python -m scripts.mapillary_dataset build`.
+Khi đã lưu danh sách ứng viên đủ điều kiện vào một JSON có khóa
+`candidates`, có thể dựng từ snapshot đó bằng `build --candidate-snapshot <tệp>`.
 
 Kết quả kiểm kê ở `coverage-hanoi.json` và, nếu cần, `coverage-hcm.json`
 trong cache. `prelabels/` chứa `coco.json`, nhãn YOLO tại `labels/`,
@@ -71,6 +74,26 @@ rồi chọn tiền tố khớp dài nhất. Lớp mơ hồ, polygon lỗi hoặ
 10 px được đưa vào bảng rà. Tỉ lệ cần người xem là số phát hiện có
 `needs_review=true` chia tổng số phát hiện trong `review.csv`.
 Toàn bộ nhãn trước đến từ detections của Mapillary.
+
+### Phạm vi kiểm kê khi tạo v1
+
+Khảo sát Hà Nội xác minh 950 ảnh đủ điều kiện trước khi tải mẫu. Danh sách
+ứng viên kết hợp ảnh liên kết với map feature biển báo qua 58 ô truy vấn
+và ảnh chọn ngẫu nhiên có seed 0 trong bốn ô tại Bắc Từ Liêm, Hà Đông,
+Long Biên và Nam Từ Liêm. Mỗi ô khảo sát metadata lấy điểm đại diện trong
+quận ±0,0075° và cắt theo ranh giới quận. Mọi ứng viên đều có phát hiện
+Mapillary với polygon dùng được.
+
+Bốn ô đã kiểm kê có 83.260 ảnh không toàn cảnh, 627 chuỗi và 16 người
+chụp. Kiểm tra detections trên 1.300 ảnh mỗi ô, tổng 5.200 ảnh, xác nhận
+629 ảnh có biển và đủ điều kiện. Các số này thuộc phạm vi khảo sát, trong
+khi 950 là số ứng viên đã xác minh từ hai cách tìm ảnh.
+
+[Manifest v1](../manifests/mapillary-v1.csv) chốt 500 ảnh của 12 người
+chụp ở 12 quận, gồm 322 chuỗi. Chuỗi có nhiều ảnh nhất đóng góp 16 ảnh.
+Có 412 ảnh ngày và 88 ảnh đêm. Nhãn trước xuất được 729 box. Trong 829
+phát hiện gốc, 655 phát hiện (79,01%) có cờ cần người rà. Cần hoàn tất
+gán nhãn và QC trước khi chấm chính thức.
 
 ## Gán nhãn và QC
 
@@ -155,7 +178,7 @@ uv pip install --python .venv-mapillary-server/bin/python -e '.[serve-all,eval]'
 
 uv venv --python 3.11 .venv-mapillary-tflite
 uv pip install --python .venv-mapillary-tflite/bin/python -e '.[data,eval]' \
-  'tensorflow-cpu==2.19.0'
+  'ai-edge-litert==2.4.1'
 ```
 
 Chạy thử duy nhất 10 ảnh với nhãn trước. Thêm `--smoke` vào lệnh chạy mỗi

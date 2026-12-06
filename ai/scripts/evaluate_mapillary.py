@@ -102,6 +102,8 @@ def predict(
     name: str, weights: Path, cache: Path, images: list[dict], labels: LabelMap, threads: int
 ) -> list[dict]:
     if name == "yolov8n-tflite":
+        from ai_edge_litert.interpreter import Interpreter
+
         results, _, _ = predict_val(
             weights,
             cache,
@@ -111,6 +113,7 @@ def predict(
             640,
             False,
             num_threads=threads,
+            interpreter_class=Interpreter,
         )
         return results
 
