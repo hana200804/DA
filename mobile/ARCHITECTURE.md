@@ -321,10 +321,11 @@ và lưu tên hiển thị qua `PATCH /me`. Loại xe lấy từ cài đặt c�
 .\gradlew.bat :app:assembleDebug -Psigna.apiBaseUrl=http://10.0.2.2:8080/api/v1/
 ```
 
-URL lấy theo thứ tự: `-Psigna.apiBaseUrl`, biến môi trường `SIGNA_API_BASE_URL`,
+Bản debug lấy URL theo thứ tự `-Psigna.apiBaseUrl`, biến môi trường `SIGNA_API_BASE_URL`,
 `API_BASE_URL` trong `local.properties`, rồi mặc định emulator ở trên.
 URL chỉ có host được bổ sung `/api/v1/`; URL đã có path được chuẩn hóa dấu `/` cuối.
-Debug cho HTTP để kiểm thử nội bộ; release yêu cầu HTTPS.
+Debug cho phép HTTP để kiểm thử nội bộ. Khi build release, truyền URL HTTPS qua
+`-Psigna.apiBaseUrl` hoặc biến môi trường `SIGNA_API_BASE_URL`.
 
 AuthApi gọi các endpoint tài khoản theo `docs/07-api.md`. Đăng nhập gửi
 `client: "MOBILE"` và đọc `token`, `expiresAt`, `user`. Hồ sơ đọc và cập nhật qua
@@ -349,8 +350,8 @@ API tài khoản được kiểm thử với MockWebServer bằng mẫu phản h
 
 Unit test kiểm tra validation, ViewModel, vòng đời phiên và HTTP giả lập
 (serialize DTO, lỗi, timeout, header, 401 và chống xóa phiên mới).
-Instrumented test kiểm tra Room trên file thật và migration 1 → 4 (gồm chép hàng đợi cũ), Android Keystore, mở lại/xóa phiên,
-loại phiên hỏng hoặc phiên giả lập cũ và DataStore.
+Instrumented test kiểm tra Room trên file thật và migration 1 → 5, gồm chép hàng đợi cũ
+và giữ nguồn nếu chép lỗi. Các ca khác kiểm Android Keystore, vòng đời phiên và DataStore.
 Kiểm thử lưu trữ chạy trên Android để sử dụng đúng hành vi filesystem của nền tảng.
 
 Bản đồ, key VietMap và xem trước tuyến được ghi riêng tại [MAP_SETUP.md](MAP_SETUP.md).

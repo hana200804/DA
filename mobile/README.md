@@ -2,7 +2,7 @@
 
 Ứng dụng Android cho người lái: nhận diện biển báo bằng camera ngay trên điện thoại, nhận diện ảnh qua server, xem biển trên bản đồ, tra cứu danh mục và gửi đề xuất, đánh giá, báo cáo biển.
 
-> **Trạng thái:** ứng dụng chỉ dùng backend thật; chế độ giả lập và chế độ khách đã bỏ, phải đăng nhập mới dùng được. Tài khoản, bản đồ, danh mục, nhận diện ảnh, đề xuất, đánh giá và báo cáo đều gọi API backend. Nhận diện camera chạy ngoại tuyến bằng YOLOv8n TFLite. Nghiệm thu với backend thật và thiết bị tham chiếu theo dõi tại [M5](../docs/09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động).
+> **Trạng thái:** ứng dụng dùng backend thật. Camera YOLOv8n TFLite và danh mục biển đóng gói chạy ngoại tuyến, kể cả khi chưa đăng nhập hoặc phiên hết hạn. Nghiệm thu với backend thật và thiết bị tham chiếu theo dõi tại [M5](../docs/09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động).
 
 ## Mục lục
 
@@ -120,7 +120,6 @@ mobile/
 │       ├── testDebug/           # Test chụp ảnh màn hình Paparazzi
 │       └── androidTest/         # Test trên thiết bị
 ├── ci/                          # Script chạy instrumented test
-├── screenshots-figma/           # Ảnh màn hình dùng làm nền vẽ lại trên Figma
 ├── gradle/libs.versions.toml    # Version catalog
 ├── build.gradle.kts
 └── settings.gradle.kts
@@ -130,7 +129,7 @@ Vai trò từng package trong `app/src/main/java/com/signa/app/` xem [ARCHITECTU
 
 ## Màn hình
 
-Mở app chưa có phiên sẽ vào khung xác thực, không có thanh tab. Sau khi đăng nhập, khung chính có năm tab: Bản đồ, Lái xe, Tra cứu, Cài đặt, Tài khoản.
+Khung chính có năm tab Bản đồ, Lái xe, Tra cứu, Cài đặt và Tài khoản. Mở tab Tài khoản để đăng nhập. Gửi đề xuất, đánh giá và báo cáo yêu cầu phiên hợp lệ.
 
 | Màn hình | Thư mục | Chức năng chính | Yêu cầu |
 | --- | --- | --- | --- |
@@ -156,7 +155,7 @@ Chức năng chỉ đường sau khi chọn địa điểm là phần mở rộn
 | Tốc độ nhận diện camera (NFR-01) | ≥ 15 FPS trên thiết bị tham chiếu | Phát lại video, ghi FPS và p50/p95 theo giai đoạn ([CAMERA_SETUP.md](CAMERA_SETUP.md#phát-lại-và-đối-chiếu)) |
 | Recall biển cấm (NFR-06) | ≥ 0,85 | Ảnh test trước tracker và video thực địa |
 | Kích thước mô hình (NFR-07) | < 15 MB | Kích thước file `.tflite` |
-| Ngoại tuyến (NFR-08) | Camera và tra cứu danh mục chạy không cần mạng | Tắt mạng rồi thử FR-03, FR-08 |
+| Ngoại tuyến (NFR-08) | Camera và tra cứu danh mục chạy khi mất mạng, kể cả khi phiên hết hạn | Tắt mạng rồi thử FR-03, FR-08 khi chưa đăng nhập hoặc đang dùng app lúc phiên hết hạn |
 
 Thiết bị tham chiếu chưa chốt (Q7), nên NFR-01 chưa được nghiệm thu.
 
@@ -170,7 +169,7 @@ cd mobile
 .\gradlew.bat :app:installDebug
 ```
 
-Ứng dụng cần backend đang chạy. Chạy backend trên máy tính và nối điện thoại qua USB theo [hướng dẫn hạ tầng Android local](../infra/README.md#chạy-tài-khoản-android-qua-usb-trên-windows).
+Các tính năng trực tuyến cần backend đang chạy. Chạy backend trên máy tính và nối điện thoại qua USB theo [hướng dẫn hạ tầng Android local](../infra/README.md#chạy-tài-khoản-android-qua-usb-trên-windows).
 
 ## Cấu hình
 
@@ -183,21 +182,21 @@ Sao chép `local.properties.example` thành `local.properties`. File này không
 | `VIETMAP_ROUTE_API_KEY` | Key Route tùy chọn; mặc định dùng key search |
 | `API_BASE_URL` | Địa chỉ backend qua nginx: `http://10.0.2.2:8080/api/v1/` trên emulator, `http://127.0.0.1:18080/api/v1/` khi dùng `adb reverse` |
 
-URL backend lấy theo thứ tự `-Psigna.apiBaseUrl`, biến môi trường `SIGNA_API_BASE_URL`, rồi `API_BASE_URL`. Cần build lại sau khi đổi key hoặc URL. Chi tiết xem [ARCHITECTURE.md › Cấu hình API](ARCHITECTURE.md#cấu-hình-api) và [MAP_SETUP.md](MAP_SETUP.md#cấu-hình-key).
+Bản debug lấy URL backend theo thứ tự `-Psigna.apiBaseUrl`, biến môi trường `SIGNA_API_BASE_URL`, rồi `API_BASE_URL`. Bản release yêu cầu truyền URL HTTPS qua một trong hai cấu hình đầu khi build. Cần build lại sau khi đổi key hoặc URL. Chi tiết xem [ARCHITECTURE.md › Cấu hình API](ARCHITECTURE.md#cấu-hình-api) và [MAP_SETUP.md](MAP_SETUP.md#cấu-hình-key).
 
 ## Kiểm thử
 
 | Loại | Phạm vi | Lệnh |
 | --- | --- | --- |
 | Unit | ViewModel, phiên, repository, Retrofit/OkHttp qua MockWebServer, tracker, đối chiếu kết quả với Python | `.\gradlew.bat :app:testDebugUnitTest` |
-| Instrumented | Room và migration 1 → 4, DataStore, Keystore, camera, LiteRT | `.\gradlew.bat :app:connectedDebugAndroidTest` |
+| Instrumented | Room và migration 1 → 5, DataStore, Keystore, camera, LiteRT, sử dụng ngoại tuyến khi hết phiên | `.\gradlew.bat :app:connectedDebugAndroidTest` |
 | Build/lint | APK debug và kiểm tra Android | `.\gradlew.bat :app:assembleDebug :app:lintDebug` |
 | Ảnh màn hình | Render preview trong `ScreenPreview.kt` ra PNG bằng Paparazzi, không cần máy ảo | `.\gradlew.bat :app:recordPaparazziDebug --tests "com.signa.app.preview.ScreenSnapshotTest"` |
 | Thực địa | Video gắn trên xe, đo FPS và cảnh báo sai | Xem [kế hoạch kiểm thử](../docs/08-kiem-thu.md) |
 
 Ảnh màn hình nằm ở `app/src/test/snapshots/images/`, cỡ Pixel 5, gồm bản sáng, tối và chữ lớn. Thêm màn hình mới bằng cách viết preview trong [ScreenPreview.kt](app/src/debug/java/com/signa/app/preview/ScreenPreview.kt) rồi thêm một dòng vào [ScreenSnapshotTest.kt](app/src/testDebug/java/com/signa/app/preview/ScreenSnapshotTest.kt).
 
-Các trạng thái màn bản đồ (ban đầu, thông tin địa điểm, đường đi, bảng lọc, chi tiết biển) có test riêng [MapScreenSnapshotTest.kt](app/src/test/java/com/signa/app/ui/map/MapScreenSnapshotTest.kt), ghi bằng `.\gradlew.bat :app:recordPaparazziDebug --tests "com.signa.app.ui.map.MapScreenSnapshotTest"`. Bản sao ảnh để xem nhanh nằm ở `screenshots-preview/ban-do/`.
+Các trạng thái màn bản đồ (ban đầu, thông tin địa điểm, đường đi, bảng lọc, chi tiết biển) có test riêng [MapScreenSnapshotTest.kt](app/src/test/java/com/signa/app/ui/map/MapScreenSnapshotTest.kt), ghi bằng `.\gradlew.bat :app:recordPaparazziDebug --tests "com.signa.app.ui.map.MapScreenSnapshotTest"`.
 
 `AuthRepositoryImplE2eTest` chạy luồng tài khoản với backend thật khi đặt `SIGNA_E2E_BASE_URL`; xem [ARCHITECTURE.md › Cấu hình API](ARCHITECTURE.md#cấu-hình-api).
 

@@ -4,17 +4,18 @@
 
 - VietMap Android SDK 4.1.1 trong Compose qua AndroidView, quản lý lifecycle và giữ logo/attribution.
 - Bản đồ nền thật. Khi camera bản đồ dừng, `SignViewport` trong `MapViewModel` gọi backend lấy biển hoặc cụm biển trong vùng nhìn và vẽ bằng GeoJSON + SymbolLayer. Mỗi biển vẽ bằng ảnh loại biển trong danh mục, nhỏ dần khi thu nhỏ bản đồ.
+- Biển OSM có viền xanh và nhãn **Minh hoạ từ OSM** trong chi tiết. Dòng ghi công OpenStreetMap hiển thị trên bản đồ. Khi backend giới hạn số biển lẻ, ứng dụng báo và đề nghị thu phóng gần hơn.
 - Vào tab Bản đồ thì app tự định vị một lần và bay camera tới vị trí của bạn; không còn thẻ "Vị trí hiện tại".
 - Phía trên có logo Signa, ô tìm kiếm, và hàng dưới gồm nút lọc tròn tách riêng cùng các chip Địa chỉ/Biển báo.
 - Bảng **Lọc Biển Báo** cho tìm, lọc theo nhóm và chọn từng loại biển trên lưới 2 cột. Thay đổi chỉ có hiệu lực khi bấm **Áp dụng**. Nhóm và các loại bị ẩn lưu trong DataStore, giữ khi mở lại app.
 - Chạm biển mở hộp thoại chi tiết (mã, tên, mô tả, ảnh lấy từ danh mục), có nút mở trang đánh giá, báo cáo. Trang tra cứu dùng chung hộp thoại này; nút **Xem trên bản đồ** đưa camera tới vùng có loại biển đó.
-- Hai chế độ tìm kiếm: **Địa chỉ** gọi Autocomplete v4/Place v4; **Biển báo** tìm không dấu theo tên, mã, vị trí trong các biển đang tải. Chạm ra ngoài ô nhập thì đóng bàn phím và gợi ý.
+- Chế độ **Địa chỉ** gọi Autocomplete v4/Place v4. Chế độ **Biển báo** tìm không dấu theo tên và mã trong các biển đang tải. Chạm ra ngoài ô nhập để đóng bàn phím và gợi ý.
 - Màn bản đồ có ba trạng thái (`MapPanel`):
   - **Khám phá**: logo, thanh tìm kiếm, nút lọc, hàng chip và số biển.
   - **Thông tin địa điểm**: chọn gợi ý, chạm địa danh (nhãn điểm có `name` trong style VietMap) hoặc nhấn giữ bản đồ thì hiện thẻ với tên, địa chỉ, khoảng cách tới bạn, số biển trong bán kính 500 m và các nút **Đường đi**, Chia sẻ, Sao chép tọa độ. Chưa tính tuyến ở bước này.
   - **Xem tuyến**: bấm **Đường đi** thì hiện khung hai ô điểm đầu (mặc định vị trí của bạn) và điểm đến, nút đảo chiều, menu chọn điểm đầu trên bản đồ hoặc dùng vị trí của bạn. App gọi Route v4 (hồ sơ ô tô), vẽ đường, thu phóng theo tuyến. Thẻ dưới chỉ có tên và địa chỉ điểm đến, điểm đầu, khoảng cách và thời gian. Không có chọn loại xe, xem toàn tuyến, tính lại tuyến hay dẫn đường.
   - Back đi lần lượt Xem tuyến → Thông tin → Khám phá.
-- Bản đồ chỉ mở sau khi đăng nhập. Từ chối quyền/GPS tắt/timeout được báo riêng; không dùng tọa độ biển làm điểm xuất phát.
+- Bản đồ và chi tiết biển công khai mở được khi chưa đăng nhập hoặc phiên hết hạn. Ứng dụng báo riêng các lỗi từ chối quyền, GPS tắt và hết thời gian lấy vị trí.
 - Hủy truy vấn cũ khi nhập hoặc chọn điểm khác; debounce tìm kiếm 450 ms, tối thiểu 3 ký tự. Thay đổi điểm đầu hoặc điểm đến sẽ xóa kết quả tuyến cũ.
 - Lỗi mạng, thiếu key, quyền dịch vụ, hạn mức, không tìm thấy đường và dữ liệu không hợp lệ có thông báo riêng. Không tự tạo đường thẳng hoặc số liệu giả khi API thất bại.
 
@@ -61,13 +62,13 @@ Build lại sau khi đổi key:
 
 Không gọi Retrofit/GPS bên trong Composable. Bản đồ không lưu biển vào Room; biển luôn lấy từ backend theo vùng nhìn.
 
-## Kiểm chứng
+## Kiểm chứng ở mốc triển khai bản đồ trước PR #96
 
 - 50 unit test: gồm lỗi HTTP, key riêng/dùng chung, không gửi token tài khoản, ref ID, tọa độ, polyline, thời gian milliseconds, trọng lượng xe tải, redirect và chống kết quả cũ ghi đè state.
 - Build debug thành công; lint 0 lỗi, 54 cảnh báo. 13 kiểm thử Android Room/Keystore/DataStore đã qua ở mốc trước; chưa chạy lại trong phần này vì không sửa schema/lưu trữ.
 - Đã gọi Autocomplete, Place và Route thành công với key cấu hình trên máy; không lưu giá trị key trong báo cáo.
 - Ở mốc trước khi đổi giao diện: tuyến thu phóng thấy cả hai đầu phía trên thẻ; nhấn giữ chọn điểm và xóa điểm hoạt động. Chọn loại xe đã bỏ khỏi màn bản đồ.
-- Lần đổi giao diện này: unit test `DirectionsViewModelTest` và `SignViewportViewModelTest` qua, gồm chọn điểm đầu, ẩn gợi ý, chỉ gửi các loại đang hiện, không gọi API khi ẩn hết loại, lưu nhóm và loại bị ẩn cùng lúc. Ảnh Paparazzi của `MapScreenSnapshotTest` đã ghi vào `app/src/test/snapshots/images/`, bản sao xem nhanh ở `screenshots-preview/ban-do/`. Bộ lọc thêm khóa DataStore `map_hidden_sign_types`; chưa chạy lại kiểm thử Android trên thiết bị.
+- Ảnh Paparazzi của `MapScreenSnapshotTest` nằm trong `app/src/test/snapshots/images/`. Bộ lọc lưu các loại đã ẩn qua khóa DataStore `map_hidden_sign_types`.
 - Trên emulator (kết quả trước khi bỏ chế độ khách): tìm “Hoan Kiem”, chọn Phường Hoàn Kiếm, cấp quyền vị trí và GPS giả lập tại Hà Nội; API trả tuyến 995 m, khoảng 3–4 phút. Đây là kết quả một lần thử, có thể thay đổi theo thời điểm/điểm xuất phát.
 
 ```powershell
