@@ -9,3 +9,5 @@ config:
 ignores:
   - "**/node_modules/**"
   - "**/.venv/**"
+  # Nội dung quyển đồ án dùng cú pháp riêng của bộ dựng docx
+  - "docs/do-an/nguon/noi-dung/**"

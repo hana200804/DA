@@ -1,0 +1,12 @@
+flowchart TB
+    S([Đề xuất mới RECEIVED]) --> C1[Tìm biển cùng nhóm, cách ≤ 20 m,<br/>hướng lệch ≤ 45° nếu cả hai có hướng]
+    C1 --> Q1{Có biển APPROVED /<br/>UNDER_REVIEW cùng mã?}
+    Q1 -->|có| A1[Gán làm xác nhận<br/>cho biển gần nhất]
+    Q1 -->|không| Q2{Có biển PENDING<br/>phù hợp?}
+    Q2 -->|có| A2[Gán vào biển<br/>PENDING gần nhất]
+    Q2 -->|không| Q3{Có biển REJECTED cùng mã<br/>trong 30 ngày?}
+    Q3 -->|có| A3[Gán vào biển đó<br/>và từ chối đề xuất]
+    Q3 -->|không| A4[Tạo biển PENDING mới]
+    A4 --> Q4{Có biển đã duyệt<br/>khác mã gần đó?}
+    Q4 -->|có| A5[Gắn cờ DIFFERS_FROM_APPROVED]
+    A1 & A2 & A5 & Q4 -->|cập nhật| U[Tính lại trọng số, mã dẫn đầu,<br/>vị trí trung vị, điểm tin cậy, gợi ý<br/>và ghi audit_logs trong cùng giao dịch]

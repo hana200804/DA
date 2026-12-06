@@ -1,0 +1,26 @@
+flowchart TB
+    subgraph UI["Tầng giao diện · Jetpack Compose + ViewModel"]
+        U1[auth · account] 
+        U2[map · sign]
+        U3[drive · camera]
+        U4[contributions · settings]
+    end
+    subgraph Domain["Tầng nghiệp vụ"]
+        D1[model]
+        D2[repository · interface]
+    end
+    subgraph Data["Tầng dữ liệu"]
+        R1[remote · Retrofit<br/>backend, VietMap]
+        R2[local · Room, DataStore,<br/>phiên mã hóa Keystore]
+        R3[repository · triển khai]
+    end
+    subgraph Vision["Thị giác máy tính trên thiết bị"]
+        V1[camera · CameraX]
+        V2[analyzer · letterbox]
+        V3[detector · LiteRT + NMS]
+        V4[tracker · bỏ phiếu]
+    end
+    UI --> Domain
+    Data --> Domain
+    U3 --> Vision
+    Vision --> R3

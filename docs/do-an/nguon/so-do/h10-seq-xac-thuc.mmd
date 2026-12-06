@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant C as Client
+    participant BE as Backend
+    participant R as Redis
+    participant DB as MySQL
+    C->>BE: POST /auth/login (email, mật khẩu, client)
+    BE->>DB: đọc người dùng, so khớp BCrypt
+    BE->>R: HSET session:{sha256(token)}, EXPIRE, SADD user-sessions:{userId}
+    BE-->>C: token, expiresAt, user
+    C->>BE: request + Authorization: Bearer {token}
+    BE->>R: HGETALL session:{sha256(token)}, gia hạn TTL
+    BE->>DB: đọc trạng thái, credential_version, vai trò hiện hành
+    BE-->>C: kết quả, hoặc 401 / 403

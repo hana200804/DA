@@ -1,0 +1,66 @@
+{
+  "sections": [
+    {
+      "title": "LỜI CẢM ƠN",
+      "paras": [
+        "Trước hết, nhóm thực hiện đồ án xin gửi lời cảm ơn chân thành tới TS. Đào Thị Thúy Quỳnh, giảng viên hướng dẫn, người đã định hướng đề tài, góp ý cho bộ tài liệu thiết kế và theo sát tiến độ của nhóm trong suốt 16 tuần thực hiện.",
+        "Nhóm xin cảm ơn các thầy cô Khoa Công nghệ Thông tin 1, Học viện Công nghệ Bưu chính Viễn thông, đã trang bị cho chúng em nền tảng về lập trình, cơ sở dữ liệu, công nghệ phần mềm, học máy và thị giác máy tính. Những kiến thức đó là cơ sở để nhóm xây dựng hệ thống Signa.",
+        "Nhóm cũng cảm ơn cộng đồng mã nguồn mở đã phát triển các công cụ được dùng trong đồ án, gồm PyTorch, Ultralytics, Hugging Face Transformers, pycocotools, Spring Boot, FastAPI, React, MapLibre, LiteRT và OpenStreetMap, cùng nhóm tác giả đã công bố bộ dữ liệu biển báo giao thông Việt Nam được dùng để huấn luyện mô hình.",
+        "Cuối cùng, chúng em cảm ơn gia đình và bạn bè đã động viên trong thời gian làm đồ án. Do thời gian và kinh nghiệm còn hạn chế, đồ án không tránh khỏi thiếu sót. Nhóm mong nhận được ý kiến góp ý của thầy cô và hội đồng để hoàn thiện sản phẩm."
+      ],
+      "sign": ["Hà Nội, ngày …… tháng 12 năm 2026", "Nhóm sinh viên thực hiện"]
+    },
+    {
+      "title": "LỜI CAM ĐOAN",
+      "paras": [
+        "Chúng em xin cam đoan đồ án tốt nghiệp “Xây dựng hệ thống hỗ trợ nhận diện và hiển thị biển báo giao thông trên bản đồ số” là kết quả làm việc của nhóm dưới sự hướng dẫn của TS. Đào Thị Thúy Quỳnh.",
+        "Các số liệu thí nghiệm trong đồ án lấy từ hồ sơ huấn luyện, đánh giá và nghiệm thu do nhóm thực hiện và lưu trong kho mã nguồn của dự án. Những chỉ tiêu chưa đo được ghi rõ là chưa đo. Các tài liệu, mã nguồn mở và bộ dữ liệu của tác giả khác đều được trích dẫn trong danh mục tài liệu tham khảo.",
+        "Nếu có gì sai, chúng em xin hoàn toàn chịu trách nhiệm."
+      ],
+      "sign": ["Hà Nội, ngày …… tháng 12 năm 2026", "Nhóm sinh viên thực hiện"]
+    },
+    {
+      "title": "TÓM TẮT ĐỒ ÁN",
+      "paras": [
+        "Đồ án xây dựng **Signa**, hệ thống nhận diện biển báo giao thông Việt Nam từ hình ảnh và hiển thị biển đã được kiểm duyệt trên bản đồ số. Hệ thống gồm ứng dụng Android, backend Spring Boot, dịch vụ nhận diện FastAPI và web quản trị React. Dữ liệu nghiệp vụ lưu trong MySQL, dữ liệu tạm trong Redis và ảnh biển báo trong MinIO.",
+        "Về nhận diện, nhóm huấn luyện YOLOv5 (n, s), YOLOv8 (n, s) và DETR-R50 trên cùng bộ dữ liệu 46 lớp theo QCVN 41:2024/BGTVT, rồi chấm bằng một bộ đánh giá `pycocotools` chung. Trên tập test 1.700 ảnh, YOLOv8s ảnh 960 px có dữ liệu tổng hợp đạt mAP@0.5 84,90% và mAP@0.5:0.95 70,50%, được chọn làm mô hình mặc định trên server. Kết quả này thiếu 0,10 điểm so với mốc 85%, nằm trong khoảng tin cậy bootstrap 95% là 82,95–86,75%. DETR-R50 đạt 73,65% mAP@0.5 và kém nhất ở biển nhỏ. Bản YOLOv8n TFLite FP16 đóng gói trong ứng dụng đạt mAP@0.5 81,98% và chạy nhận diện camera không cần mạng.",
+        "Về hệ thống, người dùng gửi kết quả nhận diện thành đề xuất có vị trí. Backend gom các đề xuất trùng thành một biển ứng viên qua Redis Stream, tính điểm tin cậy theo hậu nghiệm Beta với tiên nghiệm Jeffreys và gợi ý quyết định cho kiểm duyệt viên. Luồng đầu–cuối từ ảnh, đề xuất, phê duyệt, bản đồ tới đánh giá và rà soát lại đã chạy qua gateway trên laptop. Bộ kiểm thử tự động gồm hơn 1.200 ca đều đạt. Phép đo trên điện thoại và server tham chiếu, thử nghiệm thực địa và đánh giá mức giảm công kiểm duyệt còn chờ thực hiện.",
+        "**Từ khoá:** nhận diện biển báo giao thông, YOLOv5, YOLOv8, DETR, TFLite, bản đồ số, dữ liệu cộng đồng, phê duyệt có trợ giúp."
+      ]
+    }
+  ],
+  "abbr": [
+    ["ADR", "Architecture Decision Record", "Bản ghi quyết định kiến trúc"],
+    ["AP, mAP", "(mean) Average Precision", "Độ chính xác trung bình (trung bình trên các lớp)"],
+    ["API", "Application Programming Interface", "Giao diện lập trình ứng dụng"],
+    ["CI", "Continuous Integration", "Tích hợp liên tục"],
+    ["CNN", "Convolutional Neural Network", "Mạng nơ-ron tích chập"],
+    ["COCO", "Common Objects in Context", "Bộ dữ liệu và chuẩn đánh giá phát hiện đối tượng"],
+    ["CSDL", "—", "Cơ sở dữ liệu"],
+    ["DETR", "DEtection TRansformer", "Bộ phát hiện đối tượng dựa trên Transformer"],
+    ["E2E", "End-to-End", "Kiểm thử đầu–cuối"],
+    ["ECE", "Expected Calibration Error", "Sai số hiệu chỉnh kỳ vọng của độ tin cậy"],
+    ["FN, FP", "False Negative, False Positive", "Bỏ sót, phát hiện sai"],
+    ["FP16, INT8", "16-bit float, 8-bit integer", "Số thực 16 bit, số nguyên 8 bit (lượng tử hoá)"],
+    ["FPS", "Frames Per Second", "Số khung hình xử lý mỗi giây"],
+    ["FR, NFR", "(Non-)Functional Requirement", "Yêu cầu chức năng, phi chức năng"],
+    ["GFLOPs", "Giga Floating-point Operations", "Tỉ phép tính dấu phẩy động"],
+    ["GPS", "Global Positioning System", "Hệ thống định vị toàn cầu"],
+    ["GVHD", "—", "Giảng viên hướng dẫn"],
+    ["IDOR", "Insecure Direct Object Reference", "Truy cập trái phép đối tượng qua ID"],
+    ["IoU", "Intersection over Union", "Tỉ lệ giao trên hợp giữa hai khung"],
+    ["MVVM", "Model–View–ViewModel", "Mẫu kiến trúc giao diện"],
+    ["NMS", "Non-Maximum Suppression", "Loại bỏ khung trùng không cực đại"],
+    ["OSM", "OpenStreetMap", "Bản đồ mở cộng đồng"],
+    ["OTP", "One-Time Password", "Mã dùng một lần"],
+    ["QCVN 41", "—", "QCVN 41:2024/BGTVT, quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ"],
+    ["REST", "Representational State Transfer", "Kiểu kiến trúc API dựa trên HTTP"],
+    ["SRID", "Spatial Reference Identifier", "Mã hệ quy chiếu toạ độ (4326 là WGS84)"],
+    ["TFLite, LiteRT", "TensorFlow Lite, Lite Runtime", "Thư viện suy luận mô hình trên thiết bị"],
+    ["Track", "Track", "Chuỗi phát hiện của cùng một biển qua nhiều khung hình"],
+    ["TTL", "Time To Live", "Thời gian sống của khoá"],
+    ["UI", "User Interface", "Giao diện người dùng"],
+    ["YOLO", "You Only Look Once", "Họ bộ phát hiện đối tượng một giai đoạn"],
+    ["Đề xuất", "Submission", "Một lần người dùng gửi “có biển mã X tại vị trí Y”"]
+  ]
+}

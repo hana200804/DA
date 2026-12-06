@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Web as Web quản trị
+    participant BE as Backend · sign
+    participant DB as MySQL
+    Web->>BE: GET /admin/review-queue
+    BE-->>Web: biển PENDING / UNDER_REVIEW, sắp theo gợi ý và điểm
+    Web->>BE: GET /admin/signs/{id}
+    BE-->>Web: đề xuất thành viên, ảnh cắt (URL ký), phân bố mã, biển gần, version
+    Web->>BE: POST /admin/signs/{id}/approve {mã, vị trí, version}
+    BE->>DB: UPDATE signs ... WHERE id = ? AND version = ?
+    alt 0 dòng bị ảnh hưởng
+        BE-->>Web: 409 SIGN_ALREADY_PROCESSED
+    else thành công
+        BE->>DB: cập nhật đề xuất thành viên, INSERT audit_logs (cùng giao dịch)
+        BE-->>Web: 204 No Content
+    end

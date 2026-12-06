@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant App as Ứng dụng
+    participant BE as Backend · sign
+    participant S3 as MinIO
+    participant DB as MySQL
+    participant R as Redis Stream
+    participant W as Clustering worker
+    App->>BE: POST /submissions (JSON + ảnh cắt, clientId)
+    BE->>DB: tìm đề xuất theo (userId, clientId)
+    alt đã có
+        BE-->>App: 200 đề xuất cũ
+    else mới
+        BE->>S3: PUT sign-crops/{id}.jpg
+        BE->>DB: INSERT submission RECEIVED, commit
+        BE->>R: XADD stream:submissions {id}
+        BE-->>App: 201 đề xuất
+    end
+    R->>W: XREADGROUP (một consumer)
+    W->>DB: khóa đề xuất, kiểm tra còn RECEIVED
+    W->>DB: gom cụm, cập nhật điểm và lịch sử, commit
+    W->>R: XACK và XDEL
