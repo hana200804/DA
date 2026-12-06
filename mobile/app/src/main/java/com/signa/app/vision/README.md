@@ -7,9 +7,9 @@
 | [camera](camera/) | CameraX chạy Preview và ImageAnalysis cùng ViewPort, nhả tài nguyên theo vòng đời. |
 | [analyzer](analyzer/) | Nhận khung mới nhất, chuyển sang RGB, xoay, letterbox và chạy chuỗi xử lý. |
 | [detector](detector/) | YOLOv8n 640 FP16 đóng gói sẵn, chạy bằng LiteRT CPU XNNPACK, NMS theo lớp. |
-| [classifier](classifier/) | Dành cho mô hình phân loại riêng nếu thiết kế thay đổi. |
 | [tracker](tracker/) | Xác nhận 3/5 khung, bỏ phiếu nhãn, giữ ảnh cắt theo từng mã và kết thúc track. |
-| [geo](geo/) | Gắn GPS và hướng với khung giữ ảnh cắt. ViewModel chuyển đề xuất cho hàng đợi Room hiện có. |
+| geo | `ObservationLocator` gắn GPS và hướng cho khung giữ ảnh cắt. |
+| [photo](photo/) | `PhotoProcessorImpl` triển khai `domain/vision/PhotoProcessor`: đọc ảnh, xoay EXIF, nén JPEG và cắt vùng biển. |
 | [replay](replay/) | Bản debug phát lại video cục bộ qua cùng pipeline và ghi thống kê Logcat. |
 
 ## Luồng xử lý
@@ -27,6 +27,6 @@ flowchart LR
     Q -->|Có mạng theo cài đặt| B[POST /submissions]
 ```
 
-`vision` giữ pipeline ngoài luồng UI. Adapter Compose chiếu tọa độ phân tích sang PreviewView. `data/location` cung cấp vị trí và ViewModel dùng hàng đợi đề xuất của lát ảnh. Mô hình camera đọc danh mục nhúng cùng mô hình, nên khách và thiết bị mất mạng vẫn dùng được nhận diện.
+`vision` giữ pipeline ngoài luồng UI. Quy tắc gắn GPS và hướng với khung giữ ảnh cắt (fix ≤ 15 m, cũ tối đa 2 giây, hướng khi ≥ 5 km/h) nằm ở `geo/ObservationLocator.kt`; ViewModel chỉ đưa `CaptureSource` (phiên + vị trí mới nhất), analyzer trả `SignSighting` cho ViewModel. Adapter Compose chiếu tọa độ phân tích sang PreviewView. `LocationRepositoryImpl` cung cấp vị trí và ViewModel gọi `SubmissionRepository.enqueueSighting` để đưa biển vào hàng đợi đề xuất. Mô hình camera đọc danh mục nhúng cùng mô hình, nên thiết bị mất mạng vẫn dùng được nhận diện.
 
 Xem [cách chạy và đối chiếu](../../../../../../../../CAMERA_SETUP.md) và [kiến trúc Android](../../../../../../../../ARCHITECTURE.md).

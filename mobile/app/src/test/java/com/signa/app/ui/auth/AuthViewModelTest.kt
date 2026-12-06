@@ -2,8 +2,8 @@ package com.signa.app.ui.auth
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.signa.app.domain.model.AuthError
-import com.signa.app.support.TestAuthRepository
+import com.signa.app.domain.model.auth.AuthError
+import com.signa.app.fake.FakeAuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -21,7 +21,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val repository = TestAuthRepository()
+    private val repository = FakeAuthRepository()
     private lateinit var viewModel: AuthViewModel
 
     @Before fun prepare() {
@@ -87,9 +87,22 @@ class AuthViewModelTest {
         viewModel.setField(AuthField.Email, "an@example.com")
         viewModel.submit(AuthMode.ForgotPassword)
         advanceUntilIdle()
-        assertEquals("123456", viewModel.state.value.resetChallenge?.demoCode)
+        assertEquals("an@example.com", viewModel.state.value.resetChallenge?.email)
+        assertEquals(AuthEvent.OtpSent, viewModel.events.first())
         viewModel.setField(AuthField.Email, "other@example.com")
         assertNull(viewModel.state.value.resetChallenge)
+    }
+
+    @Test fun otpStepChecksSixDigitsBeforeMovingOn() = runTest(dispatcher) {
+        viewModel.setField(AuthField.Otp, "123")
+        viewModel.submit(AuthMode.VerifyOtp)
+        advanceUntilIdle()
+        assertEquals(AuthFieldError.InvalidOtp, viewModel.state.value.errors[AuthField.Otp])
+        viewModel.setField(AuthField.Otp, "123456")
+        viewModel.submit(AuthMode.VerifyOtp)
+        advanceUntilIdle()
+        assertEquals(AuthEvent.OtpEntered, viewModel.events.first())
+        assertEquals(0, repository.resetCount)
     }
 
     @Test fun resetAndChangePasswordReachRepository() = runTest(dispatcher) {

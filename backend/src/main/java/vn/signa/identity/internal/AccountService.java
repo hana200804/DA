@@ -65,7 +65,10 @@ public class AccountService {
   }
 
   /** Email đã chuẩn hoá, mật khẩu và tên đã qua kiểm tra ở tầng web. */
-  public Profile register(String email, String password, String displayName) {
+  public Profile register(String email, String password, String displayName, String ip) {
+    limiter.acquire("rl:register:ip:" + ip, 30);
+    String canonicalEmail = users.findByEmail(email).map(UserRecord::email).orElse(email);
+    limiter.acquire("rl:register:email:" + OtpCodes.emailHash(canonicalEmail), 5);
     UserRecord user =
         new UserRecord(
             UUID.randomUUID().toString(),
@@ -84,15 +87,20 @@ public class AccountService {
   }
 
   public LoginResult login(String email, String password, Client client, String ip) {
+    limiter.acquire("rl:login:ip:" + ip, 120);
     UserRecord user = users.findByEmail(email).orElse(null);
     // Các chuỗi email được MySQL coi là tương đương cùng dùng email chuẩn trong bản ghi.
-    String limitKey = LoginRateLimiter.loginKey(user == null ? email : user.email(), ip);
+    String canonicalEmail = user == null ? email : user.email();
+    String limitKey = LoginRateLimiter.loginKey(canonicalEmail, ip);
+    String accountKey = "rl:login:email:" + OtpCodes.emailHash(canonicalEmail);
     limiter.acquire(limitKey);
+    limiter.acquire(accountKey);
     boolean matches = matches(password, user == null ? dummyHash : user.passwordHash());
     if (user == null || !matches) {
       throw new ApiException(ErrorCode.UNAUTHENTICATED, BAD_CREDENTIALS);
     }
     limiter.reset(limitKey);
+    limiter.reset(accountKey);
     LoginResult result =
         transactions.execute(status -> {
           // Đọc lại sau BCrypt và giữ khoá đến khi ghi xong phiên.

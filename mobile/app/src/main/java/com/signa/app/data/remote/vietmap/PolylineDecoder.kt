@@ -1,6 +1,6 @@
 package com.signa.app.data.remote.vietmap
 
-import com.signa.app.domain.model.GeoPoint
+import com.signa.app.domain.model.map.GeoPoint
 
 /** VietMap Route v4 with points_encoded=true returns Google polyline precision 5. */
 internal object PolylineDecoder {

@@ -4,17 +4,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.signa.app.data.local.session.SessionManager
+import com.signa.app.domain.repository.SubmissionRepository
 import com.signa.app.ui.navigation.SignaApp
 import com.signa.app.ui.theme.SignaTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import com.signa.app.data.local.session.SessionManager
-import com.signa.app.data.local.submissions.PhotoSubmissionQueue
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var sessionManager: SessionManager
-    @Inject lateinit var photoSubmissionQueue: PhotoSubmissionQueue
+    @Inject lateinit var submissions: SubmissionRepository
 
     override fun onStart() {
         super.onStart()
@@ -29,6 +29,6 @@ class MainActivity : ComponentActivity() {
                 SignaApp()
             }
         }
-        photoSubmissionQueue.start()
+        submissions.startSync()
     }
 }

@@ -31,10 +31,13 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import vn.signa.shared.storage.MinioObjectStorage;
+import vn.signa.support.ApiClient;
 import vn.signa.support.IntegrationTest;
 
 /** Kiểm tra hợp đồng HTTP, MySQL, Redis và MinIO bằng Testcontainers trên CI. */
 class FeedbackIT extends IntegrationTest {
+
+  private final String clientIp = ApiClient.nextClientIp();
 
   private static final String API = "/api/v1";
   private static final String ADMIN_REPORTS = API + "/admin/reports";
@@ -511,7 +514,9 @@ class FeedbackIT extends IntegrationTest {
   }
 
   private HttpRequest.Builder builder(String path, Session user) {
-    var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+    var builder =
+        HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+            .header("X-Forwarded-For", clientIp);
     return user == null ? builder : builder.header("Authorization", "Bearer " + user.token());
   }
 

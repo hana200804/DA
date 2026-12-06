@@ -1,6 +1,6 @@
 package com.signa.app.ui.settings
 
-import com.signa.app.domain.model.VehicleType
+import com.signa.app.domain.model.settings.VehicleType
 
 data class SettingsUiState(
     val vehicleType: VehicleType = VehicleType.CAR,

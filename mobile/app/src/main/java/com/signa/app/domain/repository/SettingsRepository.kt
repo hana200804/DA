@@ -1,8 +1,8 @@
 package com.signa.app.domain.repository
 
-import com.signa.app.domain.model.AppSettings
-import com.signa.app.domain.model.Session
-import com.signa.app.domain.model.VehicleType
+import com.signa.app.domain.model.auth.Session
+import com.signa.app.domain.model.settings.AppSettings
+import com.signa.app.domain.model.settings.VehicleType
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {

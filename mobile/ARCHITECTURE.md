@@ -1,7 +1,7 @@
 # Kiến trúc Android Signa
 
 Ứng dụng dùng một module `app`, MVVM + Clean Architecture, Hilt và Coroutines/Flow.
-Mặc định hỗ trợ backend giả lập để phát triển độc lập; cấu hình local hiện có thể chọn API thật. Tài khoản đã được kiểm chứng với MySQL/Redis qua backend. Camera chạy nhận diện YOLOv8n trên thiết bị; đề xuất camera và ảnh dùng chung hàng đợi đồng bộ.
+Ứng dụng chỉ dùng backend thật; chế độ giả lập đã bỏ và repository giả chỉ còn trong `app/src/test`. Tài khoản đã được kiểm chứng với MySQL/Redis qua backend. Camera chạy nhận diện YOLOv8n trên thiết bị; đề xuất camera và ảnh dùng chung hàng đợi đồng bộ.
 
 ## Cấu trúc hiện tại
 
@@ -9,123 +9,296 @@ Mặc định hỗ trợ backend giả lập để phát triển độc lập; c
 app/src/main/java/com/signa/app/
 ├── MainActivity.kt
 ├── SignaApplication.kt
-├── ui/                         # Screen, Route, ViewModel, UiState theo tính năng
-│   ├── auth/                   # Form và thao tác xác thực
-│   ├── account/                # Khách, hồ sơ thật, cập nhật, đăng xuất
-│   ├── drive/                  # Camera lái xe, xin quyền qua Route
-│   ├── map/                    # Biển cache, bản đồ và tìm tuyến
-│   ├── sign/                   # Tra cứu/chi tiết biển
-│   ├── contributions/          # Thống kê từ repository
-│   ├── settings/               # Cài đặt
-│   ├── navigation/             # Graph xác thực, graph chính, tab
-│   ├── components/             # UI dùng chung
-│   └── theme/                  # Màu, kiểu chữ, hình dạng
-├── domain/
-│   ├── model/                  # Model Kotlin, không phụ thuộc UI/Retrofit/Room
-│   └── repository/             # Interface nghiệp vụ
-├── data/
+├── ui/                                   # ===== PRESENTATION =====
+│   ├── navigation/                       # SignaApp, SignaAppViewModel, SignaAppUiState,
+│   │                                     # AuthNavHost, MainNavHost, AppRoutes, MainBottomBar
+│   ├── auth/                             # AuthRoute/Screen/UiState/Event/ViewModel
+│   │   └── components/                   # AuthInputField, OtpInput, RecoveryIllustration
+│   ├── account/                          # AccountRoute/Screen/UiState/ViewModel
+│   │   ├── components/                   # AccountHeader
+│   │   ├── report/                       # ReportRoute/Screen/UiState/ViewModel: báo cáo của tôi
+│   │   └── submission/                   # SubmissionRoute/Screen/UiState/ViewModel: đề xuất của tôi
+│   ├── map/                              # MapRoute/Screen/UiState/ViewModel (MapViewModel giữ SignViewport,
+│   │   │                                 # MapScreen chứa hộp thoại SignDetailDialog)
+│   │   ├── components/                   # VietMapView, SignMarker, SignFilterSheet, MapIllustration
+│   │   └── directions/                   # DirectionsUiState/ViewModel
+│   │       └── components/               # DirectionsPanel
+│   ├── sign/
+│   │   ├── catalog/                      # SignCatalogRoute/Screen/UiState/ViewModel: tra cứu loại biển
+│   │   ├── detail/                       # SignDetailRoute/Screen/UiState/ViewModel
+│   │   │   └── components/               # SignPhotoGallery, SignaStatusLabel
+│   │   └── recognition/                  # RecognitionRoute/Screen/UiState/ViewModel: ảnh qua server
+│   ├── drive/                            # DriveRoute/Screen/UiState/ViewModel
+│   │   ├── components/                   # CameraPreview, DetectionOverlay, CameraIllustration
+│   │   └── replay/                       # VideoReplayRoute/Screen/UiState/ViewModel, VideoReplayRunner
+│   ├── settings/                         # SettingsRoute/Screen/UiState/ViewModel
+│   ├── components/                       # Widget và hàm hiển thị dùng chung (SignaPage, SignaPrimaryButton,
+│   │                                     # SignTypeIcon, SignTypeDetailDialog, SignRemoteImage,
+│   │                                     # SignText, AuthErrorText...)
+│   └── theme/                            # Color, Type, Shape, Theme
+├── domain/                               # ===== DOMAIN (Kotlin thuần) =====
+│   ├── model/                            # auth/ sign/ map/ report/ recognition/
+│   │                                     # submission/ location/ settings/
+│   ├── repository/                       # Chỉ interface: Auth, SignCatalog, Sign, Report,
+│   │                                     # Recognition, Submission, Directions, Location,
+│   │                                     # Settings, MapFilter
+│   └── vision/                           # PhotoProcessor (interface)
+├── data/                                 # ===== DATA =====
 │   ├── remote/
-│   │   ├── backend/
-│   │   │   ├── api/            # Retrofit AuthApi và các API backend bổ sung sau
-│   │   │   ├── dto/            # Request/response backend
-│   │   │   ├── client/         # ApiClientFactory, ApiConfig
-│   │   │   ├── interceptor/    # Bearer, request ID, xử lý 401
-│   │   │   └── error/          # apiCall và ApiException
-│   │   └── vietmap/            # Client/API/DTO/polyline riêng của VietMap
+│   │   ├── signa/                        # Backend Spring Boot
+│   │   │   ├── api/                      # AuthApi, SignCatalogApi, SignApi, ReportApi,
+│   │   │   │                             # RecognitionApi, SubmissionApi
+│   │   │   ├── dto/                      # AuthDto, SignCatalogDto, SignDto, ReportDto,
+│   │   │   │                             # RecognitionDto, SubmissionDto
+│   │   │   ├── client/                   # ApiClientFactory, ApiConfig
+│   │   │   ├── interceptor/              # SessionInterceptor
+│   │   │   └── error/                    # ApiCall (apiCall + ApiException)
+│   │   └── vietmap/                      # api/DirectionsApi, dto/DirectionsDto,
+│   │                                     # client/VietMapClientFactory, PolylineDecoder
 │   ├── local/
-│   │   ├── database/           # Room, migration, dao/, entity/
-│   │   ├── preferences/        # DataStore
-│   │   └── session/            # Phiên mã hóa, Keystore và lưu/khôi phục
-│   ├── location/               # Dịch vụ vị trí Android
-│   ├── mapper/                 # Entity ↔ domain model
-│   ├── repository/             # Triển khai hợp đồng domain
-│   └── fake/                   # Nguồn giả lập, lựa chọn qua DI
-├── vision/
-│   ├── camera/                 # CameraX, lifecycle và trạng thái thiết bị
-│   ├── analyzer/               # Camera analyzer, letterbox và pipeline
-│   ├── detector/               # LiteRT, giải mã và NMS
-│   ├── classifier/             # Khung đã chuẩn bị; chỉ dùng nếu pipeline cần
-│   ├── tracker/                # Theo dõi và bỏ phiếu nhãn
-│   └── geo/                    # Khung gắn vị trí cho quan sát
-└── di/                         # Hilt: network, storage, repository, GPS, VietMap
+│   │   ├── database/                     # SignaDatabase, DatabaseMigration
+│   │   │   ├── dao/                      # SessionDao, SignCatalogDao, SubmissionDao
+│   │   │   └── entity/                   # SessionEntity, SignCatalogEntity, SubmissionEntity
+│   │   ├── datastore/                    # SettingsDataStore, MapFilterDataStore
+│   │   ├── security/                     # SessionCipher, KeystoreSessionCipher
+│   │   └── session/                      # SessionManager, SessionRecord, SessionStore, SessionStoreImpl
+│   ├── mapper/                           # Auth, SignCatalog, Sign, Report, Recognition,
+│   │                                     # Submission, Directions
+│   ├── repository/                       # Chỉ <X>RepositoryImpl
+│   └── worker/                           # SubmissionSyncWorker
+├── vision/                               # ===== AI TRÊN MÁY =====
+│   ├── camera/                           # CameraController
+│   ├── analyzer/                         # FrameAnalyzer, FramePreprocessor, VisionPipeline
+│   ├── detector/                         # SignDetector (LiteRT), DetectionDecoder
+│   ├── tracker/                          # SignTracker
+│   ├── geo/                              # ObservationLocator
+│   ├── photo/                            # PhotoProcessorImpl, PhotoFileProvider
+│   └── replay/                           # VideoReplay
+└── di/                                   # NetworkModule, DatabaseModule, DataStoreModule,
+                                          # SessionModule, RepositoryModule, VisionModule,
+                                          # WorkerModule, CoroutineModule
 
 app/src/debug/java/com/signa/app/preview/
-├── PreviewSamples.kt           # Dữ liệu thiết kế, chỉ build debug
-└── ScreenPreviews.kt           # Compose @Preview, không có route runtime
+├── PreviewSample.kt                      # UiState mẫu cho @Preview, chỉ có trong bản debug
+└── ScreenPreview.kt                      # Compose @Preview của các màn
 
-app/src/test/                   # JVM test, HTTP giả lập và E2E khi được cấu hình
-app/src/androidTest/            # Room, DataStore và camera trên Android
+app/src/test/java/com/signa/app/          # Cùng cây với main: data/ ui/ vision/
+└── fake/                                 # FakeAuthRepository, FakeSignRepository... (fake chỉ ở đây)
+app/src/androidTest/java/com/signa/app/   # Room, DataStore, Keystore, camera, LiteRT
 ```
 
-Chỉ tạo use case khi có nghiệp vụ cần phối hợp; không tạo lớp chỉ để chuyển tiếp một lời gọi repository. Giữ các thư mục vision đã chuẩn bị để triển khai giai đoạn sau; .gitkeep chỉ giữ thư mục trong Git, không phải mã xử lý. Camera nằm trong `vision/camera`, GPS nằm trong `data/location`; AI sẽ bổ sung theo hợp đồng mô hình hiện hành, không mặc định cần classifier riêng.
+### Vai trò các thư mục
+
+Cây trên liệt kê tệp; các bảng dưới nói mỗi thư mục chịu trách nhiệm gì.
+
+#### Gốc package
+
+| Thư mục/tệp | Vai trò |
+| --- | --- |
+| `MainActivity.kt` | Activity duy nhất, mở `SignaApp` |
+| `SignaApplication.kt` | Điểm khởi tạo Hilt (`@HiltAndroidApp`) |
+
+#### `ui/` — giao diện
+
+Mỗi tính năng gồm `Route` (thu thập state theo lifecycle, xin quyền, điều hướng), `Screen` (Compose, chỉ nhận state và callback), `UiState` (dữ liệu màn đang hiển thị) và `ViewModel` (gọi repository, xử lý tải/lỗi). `components/` trong một tính năng chứa widget chỉ màn đó dùng.
+
+| Thư mục | Vai trò |
+| --- | --- |
+| `navigation/` | Khung ứng dụng: chọn khung xác thực hay khung chính theo phiên, khai báo route, bottom bar |
+| `auth/` | Đăng nhập, đăng ký, quên mật khẩu, nhập OTP, đặt mật khẩu mới |
+| `account/` | Hồ sơ, đổi mật khẩu, đăng xuất; các màn mở từ tài khoản nằm trong thư mục con |
+| `account/report/` | Danh sách báo cáo của người dùng |
+| `account/submission/` | Danh sách đề xuất đang chờ gửi, đã gửi hoặc lỗi |
+| `map/` | Bản đồ VietMap, marker và cluster biển theo vùng nhìn, bảng lọc theo nhóm và loại biển, hộp thoại chi tiết biển, định vị |
+| `map/directions/` | Tìm địa chỉ, thông tin địa điểm, chọn điểm đầu và điểm đến, vẽ tuyến |
+| `sign/catalog/` | Tra cứu danh mục loại biển, dùng được khi không có mạng; chạm một loại mở hộp thoại chi tiết có nút xem trên bản đồ |
+| `sign/detail/` | Chi tiết một biển: thông tin, ảnh, đánh giá, gửi báo cáo |
+| `sign/recognition/` | Chọn hoặc chụp ảnh, chọn mô hình, gửi server nhận diện, xem kết quả |
+| `drive/` | Chế độ lái xe: camera nhận diện trên máy, lớp phủ khung biển |
+| `drive/replay/` | Bản debug phát lại video qua pipeline nhận diện; `VideoReplayRunner` là interface, bản cài đặt nằm trong `di/VisionModule` |
+| `settings/` | Loại xe, giọng nói, bật đóng góp, chỉ gửi qua Wi-Fi |
+| `components/` | Widget và hàm hiển thị dùng chung nhiều màn: ảnh biển từ URL, chuỗi lý do báo cáo/ngày, thông báo lỗi tài khoản |
+| `theme/` | Màu, kiểu chữ, hình dạng, theme sáng/tối |
+
+#### `domain/` — nghiệp vụ
+
+Kotlin thuần, không phụ thuộc Android, Room, Retrofit hay Hilt.
+
+| Thư mục | Vai trò |
+| --- | --- |
+| `model/` | Đối tượng nghiệp vụ, chia theo mảng: `auth/`, `sign/`, `map/`, `report/`, `recognition/`, `submission/`, `location/`, `settings/` |
+| `repository/` | Interface mô tả dữ liệu cần lấy hoặc gửi; `data/repository` triển khai |
+| `vision/` | Interface xử lý ảnh (`PhotoProcessor`) để ViewModel không gọi thẳng `vision/` |
+
+#### `data/` — nguồn dữ liệu
+
+| Thư mục | Vai trò |
+| --- | --- |
+| `remote/signa/api/` | Khai báo endpoint backend bằng Retrofit, mỗi đối tượng một tệp |
+| `remote/signa/dto/` | Dạng JSON gửi và nhận với backend |
+| `remote/signa/client/` | Tạo OkHttp/Retrofit, địa chỉ server, timeout |
+| `remote/signa/interceptor/` | Gắn Bearer token; gặp 401 thì hủy phiên |
+| `remote/signa/error/` | `apiCall` đổi lỗi HTTP thành `ApiException` (mã HTTP, mã lỗi backend, `Retry-After`) |
+| `remote/vietmap/` | Client VietMap riêng: tìm địa chỉ, tính tuyến, giải mã polyline |
+| `local/database/` | Một Room database `signa.db` gồm phiên, danh mục ngoại tuyến, hàng đợi đề xuất, cùng migration; `dao/` chứa truy vấn, `entity/` là bảng |
+| `local/datastore/` | Lưu dạng khóa–giá trị: cài đặt và bộ lọc bản đồ |
+| `local/security/` | Mã hóa nội dung phiên bằng khóa Android Keystore |
+| `local/session/` | Lưu, khôi phục và hủy phiên khi hết hạn |
+| `mapper/` | Đổi DTO/entity sang model domain và ngược lại |
+| `repository/` | `<X>RepositoryImpl`: phối hợp API, Room, DataStore để triển khai interface domain |
+| `worker/` | `SubmissionSyncWorker` chạy nền, gửi dần hàng đợi đề xuất khi có mạng phù hợp |
+
+#### `vision/` — nhận diện trên máy
+
+Luồng camera: `camera` → `analyzer` → `detector` → `tracker` → `geo`.
+
+| Thư mục | Vai trò |
+| --- | --- |
+| `camera/` | Mở/đóng CameraX theo vòng đời màn hình, xử lý xoay, nhả tài nguyên |
+| `analyzer/` | Nhận từng khung hình, tiền xử lý, chạy cả chuỗi và đo FPS |
+| `detector/` | Chạy YOLOv8n trong `assets/models` bằng LiteRT, giải mã đầu ra thành khung biển |
+| `tracker/` | Nối cùng một biển qua nhiều khung hình, tránh báo hoặc đề xuất trùng |
+| `geo/` | Gắn vị trí GPS cho biển đã theo dõi xong |
+| `photo/` | Đọc ảnh chụp, xoay theo EXIF, nén, cắt; cấp URI cho camera hệ thống |
+| `replay/` | Phát lại video để thử nhận diện, chỉ dùng ở bản debug |
+
+#### `di/` — lắp ghép
+
+Các module Hilt chỉ định bản triển khai cho từng interface và tạo client, database, DataStore, detector, worker, coroutine scope.
+`SessionModule` gắn `SessionCipher`/`SessionStore`; `RepositoryModule` gắn mọi repository, kể cả `LocationRepository`;
+`VisionModule` gắn `PhotoProcessor` và nối `VideoReplayRunner` với `vision/replay`.
+`CoroutineModule` cấp `@ApplicationScope`, `@IoDispatcher`, `@DefaultDispatcher` và `Clock` để test thay được.
+
+#### Ngoài `main/`
+
+| Thư mục | Vai trò |
+| --- | --- |
+| `src/debug/.../preview/` | Dữ liệu mẫu và `@Preview`, không đóng gói vào bản release |
+| `src/test/` | Unit test chạy trên JVM; repository giả nằm trong `fake/` |
+| `src/testDebug/`, `src/test/snapshots/` | Chụp ảnh màn hình bằng Paparazzi và ảnh kết quả |
+| `src/androidTest/` | Test trên thiết bị: Room, migration, DataStore, Keystore, camera, LiteRT |
+| `app/schemas/` | Schema Room xuất theo từng phiên bản, dùng để kiểm thử migration |
+| `src/main/assets/models/` | Mô hình TFLite và nhãn cho nhận diện trên máy |
+
+Hiện không có use case: chỉ tạo `domain/usecase/` khi có nghiệp vụ phối hợp nhiều nguồn, không tạo lớp chỉ để chuyển tiếp một lời gọi repository.
+Biển camera đã theo dõi xong đi thẳng vào hàng đợi qua `SubmissionRepository.enqueueSighting`.
+
+## Quy tắc đặt tên
+
+Tên lớp là `<Đối tượng><Vai trò>`. Mỗi đối tượng nghiệp vụ dùng cùng một tên ở mọi tầng, ví dụ
+`Sign` → `SignRepository` → `SignRepositoryImpl` → `SignApi` → `SignDto` → `SignMapper.kt`.
+Không dùng tiền tố nguồn (`Remote`, `Cached`, `Fake`) trong mã chạy thật.
+
+| Tầng | Vai trò | Ví dụ |
+| --- | --- | --- |
+| ui | `Route`, `Screen`, `UiState`, `Event`, `ViewModel` | `RecognitionViewModel`, `AuthEvent` |
+| ui | `NavHost`, `BottomBar` | `MainNavHost`, `MainBottomBar` |
+| ui | tên widget trong `components/` | `SignMarker`, `OtpInput` |
+| domain | không hậu tố | `Sign`, `SignDetail`, `Report` |
+| domain | `Error`/`Exception` | `SignError`, `SignException` |
+| domain | `Repository`, `UseCase` | `ReportRepository` |
+| data | `Api`, `Dto` | `ReportApi`, `ReportDto` |
+| data | `Database`, `Dao`, `Entity` | `SignaDatabase`, `SubmissionDao` |
+| data | `DataStore` | `MapFilterDataStore` |
+| data | tệp `<X>Mapper.kt`, hàm `toDomain()`/`toDto()` | `DirectionsMapper.kt` |
+| data | `RepositoryImpl` | `SignRepositoryImpl` |
+| data | `Worker` | `SubmissionSyncWorker` |
+| data | `Cipher`, `Interceptor`, `Factory`, `Config`, `Exception` | `KeystoreSessionCipher` |
+| vision | `Controller`, `Analyzer`, `Preprocessor`, `Pipeline`, `Detector`, `Decoder`, `Tracker`, `Locator` | `CameraController`, `ObservationLocator` |
+| vision | `<X>Impl` khi triển khai interface của domain | `PhotoProcessorImpl` |
+| di | `Module` | `DatabaseModule` |
+| test | `Fake<X>` trong `src/test/.../fake` | `FakeAuthRepository` |
+
+Tiền tố `Signa` chỉ dùng cho thành phần giao diện dùng chung và tên ứng dụng (`SignaTheme`, `SignaPage`, `SignaDatabase`).
+Tên `Keystore` trong `KeystoreSessionCipher` nói cách mã hoá, không phải nguồn dữ liệu.
 
 ## Luồng phụ thuộc
 
 ```text
-Screen ← UiState ← ViewModel → domain.repository
-                                   ↑
-                          data.repository / data.fake
-                                   ↓
-                         Retrofit / Room / DataStore
+ui  ──►  domain  ◄──  data
+ │                     │
+ └──►  vision  ◄───────┘    (vision chỉ trả về domain model)
 ```
 
-- Screen nhận state và callback; Route thu thập Flow theo lifecycle, nối điều hướng.
-- ViewModel gọi interface, xử lý tải/lỗi và sự kiện kết quả; không gọi DAO hoặc Retrofit.
+- Screen nhận state và callback; Route thu thập Flow theo lifecycle, nối điều hướng và quyền Android.
+- ViewModel gọi interface trong domain, xử lý tải/lỗi và sự kiện kết quả; không gọi DAO, Retrofit hoặc vision.
 - Domain không phụ thuộc Android, Compose, Room, Retrofit hoặc Hilt.
 - DTO/entity và ánh xạ thuộc `data`; Hilt lắp ghép các dependency tại `di`.
-- Component riêng đặt cạnh tính năng; component dùng chung đặt trong `ui/components`.
-- `src/debug/java/com/signa/app/preview/PreviewSamples.kt` chuyển dữ liệu `FakeData` thành UiState cho Preview.
-  Preview chỉ giúp xem thiết kế; dữ liệu giả lập chạy trong app nằm ở `data/fake`.
+- Component riêng đặt trong `components/` của tính năng; component dùng chung đặt trong `ui/components`.
+- `src/debug/java/com/signa/app/preview/PreviewSample.kt` chứa dữ liệu mẫu cho Preview và snapshot test.
+  Dữ liệu này chỉ có trong bản debug, không chạy trong app.
 
 ## Khung xác thực và khung chính
 
-`SignaAppViewModel` quan sát phiên và cung cấp `Loading`, `SignedOut`, `Guest`,
+`SignaAppViewModel` quan sát phiên và cung cấp `Loading`, `SignedOut`,
 `Authenticated`. Khi đang đọc phiên lưu, app hiển thị tải thay vì mở tab tạm thời.
 
-- `AuthNavHost`: Đăng nhập, Đăng ký, Quên mật khẩu, OTP/Đặt lại; không có bottom bar.
-- `SignaNavHost`: các tab chính, chi tiết và Đổi mật khẩu trong tài khoản.
+- `AuthNavHost`: Đăng nhập, Đăng ký, Quên mật khẩu → nhập OTP → đặt mật khẩu mới; không có bottom bar.
+- `MainNavHost`: các tab chính, chi tiết và Đổi mật khẩu trong tài khoản.
 - Hai graph có NavController riêng. Khi đổi quyền truy cập, graph cũ bị gỡ bỏ,
   bao gồm back stack và ViewModel của các màn trong graph đó.
-- Đăng ký thành công trở về Đăng nhập; chỉ phiên hợp lệ hoặc lựa chọn khách rõ ràng
-  mới mở các tab. Khách không được tự khôi phục khi app khởi động lạnh.
+- Đăng ký thành công trở về Đăng nhập; chỉ phiên hợp lệ mới mở các tab. Ứng dụng không còn chế độ khách.
 
 ## Nguồn dữ liệu
 
 | Hợp đồng | Bản triển khai đang được cung cấp | Hành vi |
 | --- | --- | --- |
 | SettingsRepository | SettingsRepositoryImpl | DataStore: loại xe, giọng nói, đóng góp, chỉ Wi-Fi |
-| AuthRepository | FakeAuthRepository (mặc định) / RemoteAuthRepository | Cùng hợp đồng đăng ký, đăng nhập, đăng xuất, OTP, đặt lại/đổi mật khẩu |
-| SignRepository | CachedSignRepository | Đọc Room bằng Flow; nạp biển mẫu khi cache trống |
-| ContributionRepository | FakeContributionRepository | Thống kê và quan sát minh họa |
+| AuthRepository | AuthRepositoryImpl | Đăng ký, đăng nhập, đăng xuất, OTP, đặt lại/đổi mật khẩu qua backend |
+| SignCatalogRepository | SignCatalogRepositoryImpl | Nhóm/loại biển, ETag/304, cache bảng `sign_catalog` |
+| SignRepository | SignRepositoryImpl | Biển/cluster theo vùng, chi tiết, đánh giá |
+| ReportRepository | ReportRepositoryImpl | Gửi báo cáo về một biển, danh sách báo cáo của tôi |
+| MapFilterRepository | MapFilterRepositoryImpl | Nhóm biển đang lọc và loại biển bị ẩn, lưu qua MapFilterDataStore |
+| RecognitionRepository | RecognitionRepositoryImpl | Danh sách mô hình và nhận diện ảnh qua server |
+| SubmissionRepository | SubmissionRepositoryImpl | Hàng đợi bảng `submission_queue` (ảnh và biển camera), lên lịch SubmissionSyncWorker, danh sách đề xuất đã gửi |
+| DirectionsRepository | DirectionsRepositoryImpl | Tìm địa chỉ và tuyến qua VietMap |
+| LocationRepository | LocationRepositoryImpl | Vị trí từ Fused Location Provider |
+| PhotoProcessor | PhotoProcessorImpl | Đọc, xoay EXIF, nén và cắt ảnh |
 
-Room `signa.db` có `traffic_signs`, `fake_accounts`, `password_resets` và
-`current_session`. Schema 1 và 2 được xuất tại `app/schemas/`. Migration 1 → 2 thêm tọa độ nullable, giữ dữ liệu đã lưu. Chưa có
-cache biển theo vùng hoặc hàng đợi upload; phần đó nối tiếp khi làm bản đồ và gửi quan sát.
+Chi tiết loại biển là hộp thoại `SignTypeDetailDialog` dùng chung cho bản đồ và trang tra cứu, không mở trang riêng.
+Từ tra cứu, nút **Xem trên bản đồ** điều hướng tới `catalog-map/{mã}`; bản đồ chỉ hiện loại đó và bay tới vùng có biển.
+Trang chi tiết đầy đủ của một biển (ảnh, đánh giá, báo cáo) mở từ nút **Đánh giá, báo cáo** trong hộp thoại trên bản đồ.
 
-Camera dùng CameraX thật ở màn lái xe đang hoạt động; hình minh họa chỉ ở trang chuẩn bị. Bản đồ đã dùng VietMap SDK, GeoJSON, tìm địa chỉ/tuyến và định vị một lần qua LocationRepository; khi thiếu key chỉ có nền trống/marker mẫu, chưa có đường phố. Tìm kiếm lọc biển đã lưu theo tên, mã, vị trí;
-chi tiết nhận `signId` ổn định và có trạng thái không tìm thấy. Cache mẫu chỉ phục vụ
-kiểm thử khung ứng dụng, không dùng làm dữ liệu cảnh báo ngoài thực tế.
+Tra cứu, chi tiết biển và đề xuất mỗi màn một luồng: `SignCatalogRoute` → `SignCatalogScreen`,
+`SignDetailRoute` → danh mục hoặc `SignDetailScreen`, `ReportRoute` → `ReportScreen`,
+`SubmissionRoute` → `SubmissionScreen`.
+
+Room dùng `signa.db` phiên bản 5 với các bảng `current_session`, `sign_catalog`, `submission_queue` và `imported_queue`.
+Schema 1–5 được xuất tại `app/schemas/com.signa.app.data.local.database.SignaDatabase/`.
+
+| Migration | Thay đổi |
+| --- | --- |
+| 1 → 2 | Thêm tọa độ nullable cho `traffic_signs` |
+| 2 → 3 | Xóa `traffic_signs`, `fake_accounts`, `password_resets` và phiên giả lập cũ |
+| 3 → 4 | Tạo `sign_catalog` và `submission_queue` |
+| 4 → 5 | Tạo `imported_queue` để ghi nhận các hàng đợi đã nhập |
+
+Khi Room mở `signa.db`, `LegacyQueueImport` chép hàng đợi từ `signa-photo-queue.db/photo_queue`
+và `submission.db/submission_queue`. Mỗi nguồn được ghi nhận cùng giao dịch chép và chỉ được xóa
+sau khi commit thành công. Nếu lỗi, tệp nguồn còn nguyên để thử lại ở lần mở DB kế tiếp.
+Danh mục dùng bộ nhớ đệm mới hoặc dữ liệu đóng gói. `SubmissionRepositoryImpl` hủy hai công việc WorkManager cũ
+(`signa-photo-submissions`, `signa-photo-submissions-recovery`) trước khi lên lịch công việc mới.
+
+Camera dùng CameraX thật ở màn lái xe đang hoạt động; hình minh họa chỉ ở trang chuẩn bị. Bản đồ dùng VietMap SDK, GeoJSON, tìm địa chỉ/tuyến và định vị một lần qua LocationRepository; khi thiếu key chỉ có nền trống, chưa có đường phố.
+Biển trên bản đồ lấy từ backend theo vùng nhìn qua `SignViewport` do `MapViewModel` giữ.
+Khi lọc theo loại, repository chia `signTypeCodes` thành các nhóm tối đa 50 mã và gộp số đếm của từng ô.
+Tìm kiếm lọc các biển đang tải theo tên và mã. Chi tiết nhận `signId`.
 
 ## Tài khoản và phiên
 
-1. Mở app chưa có phiên sẽ vào Đăng nhập, không có bottom bar. Chọn Đăng ký và nhập email, tên, mật khẩu từ 8 ký tự.
+1. Người dùng mở được Bản đồ, Lái xe và Tra cứu khi chưa có phiên. Vào tab Tài khoản để đăng nhập hoặc đăng ký.
 2. Đăng ký thành công trở về đăng nhập; email trùng và sai mật khẩu có lỗi riêng.
-3. Đăng nhập thành công mở khung các tab, bắt đầu ở Bản đồ. Đóng/mở app sẽ kiểm tra và khôi phục phiên Room hợp lệ trước khi hiển thị khung chính.
-4. Quên mật khẩu → Gửi OTP → đọc **mã thử nghiệm** trên màn hình → nhập mã và mật khẩu mới.
+3. Sau khi đăng nhập, ứng dụng lưu phiên trong Room. Khi mở lại, ứng dụng khôi phục phiên còn hạn.
+4. Quên mật khẩu → Gửi OTP → nhận mã qua email từ backend → nhập mã và mật khẩu mới.
 5. Đổi mật khẩu cần mật khẩu hiện tại. Backend giữ phiên hiện tại khi đổi thành công
-   và thu hồi các phiên khác. Đặt lại mật khẩu hoặc đổi trong chế độ fake yêu cầu đăng nhập lại.
-6. Đăng xuất hoặc hết hạn phiên sẽ xóa khung chính và trở về Đăng nhập; nút Back không quay lại các tab.
-7. Chế độ khách chỉ mở khi người dùng chủ động chọn “Tiếp tục với khách”. Từ Tài khoản → Đăng nhập sẽ trở lại khung xác thực.
+   và thu hồi các phiên khác.
+6. Đăng xuất hoặc hết hạn phiên vẫn giữ điều hướng của khung chính. Gửi đề xuất, đánh giá và báo cáo yêu cầu đăng nhập.
 
-Fake auth lưu tài khoản cục bộ, mật khẩu/OTP dưới dạng PBKDF2-HMAC-SHA256 có salt
-(120.000 vòng). OTP có 6 chữ số, sống 5 phút, tối đa 5 lần nhập sai, gửi lại sau 30 giây;
-mã dùng thành công bị hủy. Mã thử nghiệm chỉ hiển thị trong chế độ fake, không gửi email.
-
-Phiên fake sống 24 giờ. Phiên API dùng `expiresAt` từ server. Nội dung phiên được
+Phiên dùng `expiresAt` từ server. Nội dung phiên được
 mã hóa AES-GCM bằng khóa Android Keystore, dùng IV mới mỗi lần ghi. Database bị loại
 khỏi Android backup vì khóa không chuyển sang thiết bị khác. Không lưu mật khẩu thô.
-Hết hạn, dữ liệu mã hóa hỏng, đổi chế độ fake/API hoặc 401 của request đã xác thực
-đều hủy phiên và chuyển về khung Đăng nhập. Xóa phiên theo token cũ không xóa nhầm lần đăng nhập mới.
+Hết hạn, dữ liệu mã hóa hỏng, phiên giả lập cũ hoặc 401 của request đã xác thực đều hủy phiên.
+Xóa phiên theo token cũ bảo toàn lần đăng nhập mới.
 Ứng dụng kiểm tra hết hạn cả khi đang mở và khi trở lại foreground.
 
 Cài đặt mặc định: ô tô con, giọng nói bật, đóng góp tắt, chỉ Wi-Fi bật. DataStore
@@ -139,26 +312,23 @@ BasicTextField để hỗ trợ dán mã, xóa và đọc bằng trợ năng. G�
 AuthViewModel → AuthRepository; chỉ xóa mã đang nhập khi gửi lại thành công.
 
 `AccountViewModel` kết hợp phiên với SettingsRepository để hiển thị loại xe đã lưu.
-ProfileScreen nhận dữ liệu/callback và quản lý hộp thoại thông tin cá nhân
+`AccountScreen` nhận dữ liệu/callback và quản lý hộp thoại thông tin cá nhân
 và trợ giúp. Với backend thật, mở thông tin cá nhân tải hồ sơ qua `GET /me`
 và lưu tên hiển thị qua `PATCH /me`. Loại xe lấy từ cài đặt cục bộ.
-ContributionSummary chứa các quan sát có biển, trạng thái và thời điểm; UI
-ánh xạ thành nhãn trạng thái và ngày, không tự gán kết quả xác minh.
-FakeData cung cấp các quan sát minh họa từ danh mục biển mẫu hiện có.
 
 ## Cấu hình API
 
-Chạy mặc định không cần backend. Để build chế độ API:
+Ứng dụng cần backend đang chạy. Để build với một URL cụ thể:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug -Psigna.useFakeBackend=false -Psigna.apiBaseUrl=http://10.0.2.2:8080/api/v1/
+.\gradlew.bat :app:assembleDebug -Psigna.apiBaseUrl=http://10.0.2.2:8080/api/v1/
 ```
 
-URL lấy theo thứ tự: `-Psigna.apiBaseUrl`, biến môi trường `SIGNA_API_BASE_URL`,
+Bản debug lấy URL theo thứ tự `-Psigna.apiBaseUrl`, biến môi trường `SIGNA_API_BASE_URL`,
 `API_BASE_URL` trong `local.properties`, rồi mặc định emulator ở trên.
 URL chỉ có host được bổ sung `/api/v1/`; URL đã có path được chuẩn hóa dấu `/` cuối.
-Chế độ fake/API là cấu hình lúc build: cờ `-Psigna.useFakeBackend` ưu tiên, sau đó `USE_FAKE_BACKEND` trong local.properties, mặc định true nếu cả hai đều thiếu. Cấu hình local hiện dùng backend thật.
-Debug cho HTTP để kiểm thử nội bộ; release yêu cầu HTTPS.
+Debug cho phép HTTP để kiểm thử nội bộ. Khi build release, truyền URL HTTPS qua
+`-Psigna.apiBaseUrl` hoặc biến môi trường `SIGNA_API_BASE_URL`.
 
 AuthApi gọi các endpoint tài khoản theo `docs/07-api.md`. Đăng nhập gửi
 `client: "MOBILE"` và đọc `token`, `expiresAt`, `user`. Hồ sơ đọc và cập nhật qua
@@ -170,7 +340,7 @@ và ngữ cảnh thao tác, với mã HTTP dự phòng. Khi bị giới hạn t�
 hiển thị số giây từ `Retry-After` nếu có. Không ghi log token, mật khẩu hoặc OTP.
 
 API tài khoản được kiểm thử với MockWebServer bằng mẫu phản hồi từ backend Signa.
-`RemoteAuthRepositoryE2eTest` chạy luồng tài khoản JVM với backend dev khi đặt
+`AuthRepositoryImplE2eTest` chạy luồng tài khoản JVM với backend dev khi đặt
 `SIGNA_E2E_BASE_URL` (ví dụ `http://localhost:8080/api/v1/`) trước khi chạy
 `testDebugUnitTest --rerun-tasks`. Test tạo một tài khoản riêng cho mỗi lần chạy.
 
@@ -181,66 +351,36 @@ API tài khoản được kiểm thử với MockWebServer bằng mẫu phản h
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-Unit test kiểm tra validation, ViewModel, băm mật khẩu, vòng đời phiên và HTTP giả lập
+Unit test kiểm tra validation, ViewModel, vòng đời phiên và HTTP giả lập
 (serialize DTO, lỗi, timeout, header, 401 và chống xóa phiên mới).
-Instrumented test kiểm tra Room trên file thật, Android Keystore, mở lại phiên/cache,
-đăng ký trùng, OTP sai/hết hạn/gửi lại, đặt lại/đổi mật khẩu, đăng xuất và DataStore.
+Instrumented test kiểm tra Room trên file thật và migration 1 → 5, gồm chép hàng đợi cũ
+và giữ nguồn nếu chép lỗi. Các ca khác kiểm Android Keystore, vòng đời phiên và DataStore.
 Kiểm thử lưu trữ chạy trên Android để sử dụng đúng hành vi filesystem của nền tảng.
 
-Mốc bản đồ đầu tiên và phần cần key/API theo vùng được ghi riêng tại [MAP_SETUP.md](MAP_SETUP.md).
+Bản đồ, key VietMap và xem trước tuyến được ghi riêng tại [MAP_SETUP.md](MAP_SETUP.md).
 
 ## Camera thật
 
-`vision/camera/CameraPreviewSession` sở hữu CameraX Preview và nhả tài nguyên theo
-vòng đời màn hình. `ui/drive/ActiveDriveRoute` xin quyền và điều khiển tạm dừng;
-`ActiveDriveScreen` hiển thị trạng thái và lớp phủ kết quả từ ImageAnalysis.
+`vision/camera/CameraController` sở hữu CameraX Preview và nhả tài nguyên theo
+vòng đời màn hình. `ui/drive/DriveRoute` xin quyền và điều khiển tạm dừng;
+`DriveScreen` hiển thị trạng thái và lớp phủ `DetectionOverlay` từ ImageAnalysis.
 Thiết kế và hướng dẫn kiểm tra nằm trong [CAMERA_SETUP.md](CAMERA_SETUP.md).
 
 ## Quy tắc tổ chức và nguồn dữ liệu
 
 - Screen chỉ hiển thị và phát callback. Route nối state, điều hướng và quyền Android. ViewModel gọi hợp đồng domain, không giữ Activity/View/camera session.
+- UI chỉ import `domain`, không import `data`. ViewModel cũng không import `vision`: camera trả về `SignSighting`, ảnh chọn từ máy đi qua `PhotoProcessor`, ViewModel chỉ đưa `CaptureSource` (phiên + vị trí mới nhất), còn `vision/geo/ObservationLocator` quyết định vị trí có đủ chính xác để gắn cho khung hình. Chỉ `ui/drive/components/CameraPreview.kt` gọi thẳng `vision` vì phải giữ PreviewView và CameraX, giống `VietMapView` gọi SDK bản đồ. Phát lại video đi qua interface `ui/drive/replay/VideoReplayRunner`, bản cài đặt nằm trong `di/VisionModule`.
 - Domain không import Compose, Android framework, Retrofit hoặc Room. Data chịu trách nhiệm API, lưu trữ và mapper. Không đưa DTO backend hoặc Room entity thành state trực tiếp của Screen.
 - Backend và VietMap dùng client riêng; không gắn token tài khoản vào request VietMap.
-- Các màn thiết kế nằm trong src/debug, không được tham chiếu từ navigation hoặc main. Khách có giao diện riêng; hồ sơ đăng nhập lấy từ phiên, giữ các thao tác làm mới/sửa tên/đổi mật khẩu thật.
-- Tài khoản chọn RemoteAuthRepository khi USE_FAKE_BACKEND=false. Cache biển và đóng góp vẫn có dữ liệu mẫu; refactor package không đồng nghĩa đã nối mọi API.
-- Không thay schema Room, không xóa tài khoản local và không di chuyển key/token trong lần tổ chức lại này.
+- Các màn thiết kế nằm trong src/debug, không được tham chiếu từ navigation hoặc main. Hồ sơ đăng nhập lấy từ phiên, giữ các thao tác làm mới/sửa tên/đổi mật khẩu thật.
 
-Cấu hình và kiểm chứng tài khoản thật xem [hướng dẫn Android local](../infra/README.md#chạy-tài-khoản-android-qua-usb-trên-windows). Các kết quả tuần 2 được ghi theo mốc lịch sử trong WEEK2_ACCEPTANCE.md, không thay thế kiểm thử checkout mới.
-
-## Kiểm chứng sau khi tổ chức lại package
-
-- 151 file Kotlin trong main/debug/test/androidTest có package khớp đường dẫn; domain không import Android, UI, Retrofit hoặc data.
-- Build debug và compile Kotlin release thành công; release không có lớp PreviewSamples/ScreenPreviews.
-- 54 kiểm thử đạt, không bỏ qua: gồm 53 unit test và 1 E2E qua backend local thật. E2E kiểm tra đăng ký, đăng nhập, lấy/sửa hồ sơ, đổi mật khẩu giữ phiên, đăng xuất và đăng nhập bằng mật khẩu mới.
-- Lint Android không có lỗi; Markdown được kiểm tra theo lệnh của repo.
-- Không chạy lại kiểm thử UI trên điện thoại trong lần đổi cấu trúc này. APK debug mới cần cài hoặc chạy lại từ Android Studio để thấy thay đổi giao diện khách.
+Cấu hình và kiểm chứng tài khoản thật xem [hướng dẫn Android local](../infra/README.md#chạy-tài-khoản-android-qua-usb-trên-windows).
 
 ## Nhận diện trên thiết bị
 
 Preview và ImageAnalysis cùng ViewPort. Analyzer nhận khung mới nhất và chạy tiền xử lý, TFLite, NMS và tracker trên cùng luồng. Lớp phủ chiếu box sang PreviewView. Chế độ phát lại debug dùng chung pipeline.
 
-ActiveDriveViewModel lấy vị trí từ LocationRepository. Khi track kết thúc, ViewModel dùng GPS ở khung giữ ảnh cắt và đưa đề xuất vào hàng đợi Room hiện có. [Cấu trúc vision](app/src/main/java/com/signa/app/vision/README.md)
+`DriveViewModel` lấy vị trí từ LocationRepository và cung cấp `CaptureSource` cho camera. Analyzer dùng `ObservationLocator` gắn GPS cho khung giữ ảnh cắt; khi track kết thúc, analyzer trả `SignSighting` và ViewModel gọi `SubmissionRepository.enqueueSighting` để đưa đề xuất vào hàng đợi. [Cấu trúc vision](app/src/main/java/com/signa/app/vision/README.md)
 
-## Tích hợp PR 59: bản đồ và danh mục
-
-Đã merge commit d950add (PR 59, mobile/2-ban-do-danh-muc) vào nhánh Android hiện tại, sau đó áp lại các thay đổi local về cấu trúc và cấu hình. API/DTO mới được chuyển sang `data/remote/backend/api/SignaMapApi.kt` và `data/remote/backend/dto/SignaMapDtos.kt`; các import và test được cập nhật cùng thay đổi.
-
-| Phần mới | Trách nhiệm |
-| --- | --- |
-| SignMapModule | Chọn remote/fake theo USE_FAKE_BACKEND, cấp Retrofit API và kho danh mục |
-| RemoteSignCatalogRepository | Lấy nhóm/loại biển, ETag/304, tra cứu bằng cache khi lỗi mạng phù hợp |
-| SignCatalogDatabase | Database Room riêng sign-catalog.db, schema 1, không thay schema signa.db |
-| SignMapFilters | Lưu bộ lọc bản đồ bằng DataStore |
-| RemoteSignMapRepository | Biển/cluster theo viewport, chi tiết, đánh giá, báo cáo và báo cáo của tôi |
-| SignViewportViewModel | Quản lý vùng nhìn và bộ lọc, hủy kết quả yêu cầu cũ |
-| SignCatalogViewModel/Content | Tra cứu danh mục thật và danh mục được lưu offline |
-| LiveSignDetailViewModel/Content | Chi tiết biển backend, đánh giá và gửi báo cáo |
-| MySignReportsViewModel/Route | Danh sách và phân trang báo cáo của tài khoản |
-
-Nguồn đóng gói `assets/sign-catalog-v1.json` phục vụ danh mục tra cứu ban đầu, không phải bộ biển tọa độ đã được server công nhận. Offline danh mục không đồng nghĩa tải bản đồ nền offline. Repository và model mới của PR giữ thiết kế hiện có; việc đưa hợp đồng/model danh mục ra domain nếu cần là bước refactor riêng, không coi việc đổi package HTTP là hoàn tất mọi ranh giới Clean Architecture.
-
-Hồ sơ mẫu không được đưa lại vào graph chính, preview thiết kế tiếp tục chỉ ở debug, các package vision đã chuẩn bị vẫn được giữ. Cấu hình private local và index staged trước merge được bảo toàn; bản sao stash được giữ để khôi phục khi cần.
-
-Kiểm tra đọc trên backend local sau merge: sign-categories trả 200 với 5 nhóm, sign-types trả 200 với 46 loại, truy vấn signs trong một vùng Hà Nội trả 200 và 0 biển. Không thêm biển giả vào database để làm có marker. Bản đồ nền ở cấu hình local hiện chưa có key VietMap; cần cấu hình key riêng để xem nền đường phố.
-
-Kiểm chứng bản ghép PR 59: build debug, compile release và lint thành công; 64 kiểm thử đạt, không bỏ qua (gồm E2E tài khoản thật và 10 ca mới về bản đồ/danh mục). Chưa cài lại hoặc kiểm thử giao diện bản ghép này trên điện thoại trong lượt tích hợp.
+Nguồn đóng gói `assets/sign-catalog-v1.json` phục vụ danh mục tra cứu ban đầu, không phải bộ biển tọa độ
+đã được server công nhận. Offline danh mục không đồng nghĩa tải bản đồ nền offline.

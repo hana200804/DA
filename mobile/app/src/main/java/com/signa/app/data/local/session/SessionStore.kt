@@ -1,6 +1,6 @@
 package com.signa.app.data.local.session
 
-import com.signa.app.domain.model.Session
+import com.signa.app.domain.model.auth.Session
 import kotlinx.coroutines.flow.Flow
 
 interface SessionStore {

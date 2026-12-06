@@ -158,6 +158,50 @@ theo `unless-stopped`. Flyway chạy một lần và thoát trước khi backend
 Xem [kịch bản k6](../backend/src/test/k6/README.md) để kiểm thử sau khi
 nạp dữ liệu mẫu và khi nhận diện đã sẵn sàng.
 
+## HTTPS tạm thời qua Cloudflare Tunnel
+
+Quick Tunnel cấp origin HTTPS tạm và chuyển tiếp tới gateway
+`http://127.0.0.1:8080`. Ghép `infra/compose.tunnel.yaml` sau các cấu hình
+Compose local. Override này chỉ publish listener tunnel qua loopback host.
+Đặt `SIGNA_PUBLIC_BASE_URL` thành origin HTTPS hiện tại, bỏ dấu `/` ở cuối.
+Web gọi API cùng origin. Backend dùng origin này cho CORS và để ký URL ảnh
+MinIO qua gateway. Các dịch vụ nội bộ chỉ nghe trong Docker hoặc trên host
+local.
+
+Đặt `SIGNA_TUNNEL_NGINX_DIR` thành thư mục chứa hai tệp cấu hình nginx.
+`peer.conf` chứa `set_real_ip_from <IP peer Docker>;` và `peer.map` chứa
+`<IP peer Docker> 1;`. Dùng đúng IP gateway của mạng Compose chuyển tiếp
+kết nối từ cổng loopback vào container, ví dụ `172.18.0.1`.
+Nginx đọc `CF-Connecting-IP` trên listener này từ đúng peer đã cấu hình.
+HTTPS tại Cloudflare được nhận biết qua `X-Forwarded-Proto` trên cùng kết
+nối tin cậy. Chế độ HTTPS trực tiếp dựa vào TLS của nginx.
+
+Mỗi lần tạo tunnel mới, cập nhật origin và build lại APK bằng
+`-Psigna.apiBaseUrl=https://<host>/api/v1/ -Psigna.useFakeBackend=false`.
+Khi dừng tunnel, chạy lại bộ cấu hình Compose local gốc để phục hồi listener
+và địa chỉ ảnh local.
+
+## Email OTP
+
+Đăng ký tạo tài khoản hoạt động ngay. Email chỉ dùng cho quên mật khẩu và
+gửi lại OTP. Mailpit là mặc định local và chỉ nhận thư trong máy chạy
+Signa.
+
+Để gửi thư qua Gmail, đặt các biến sau trong `infra/.env`. Dùng địa chỉ
+Gmail của người vận hành cho cả `SIGNA_SMTP_USERNAME` và `SIGNA_SMTP_FROM`.
+Tạo Gmail App Password trong Google Account sau khi bật xác minh hai bước,
+rồi lưu vào `SIGNA_SMTP_PASSWORD`. Giữ `infra/.env` ở quyền `600` và
+tạo lại container backend sau khi sửa.
+
+```dotenv
+SIGNA_SMTP_HOST=smtp.gmail.com
+SIGNA_SMTP_PORT=587
+SIGNA_SMTP_STARTTLS=true
+SIGNA_SMTP_USERNAME=
+SIGNA_SMTP_FROM=
+SIGNA_SMTP_PASSWORD=
+```
+
 ## Chạy tài khoản Android qua USB trên Windows
 
 Dùng override local để thử tài khoản thật mà không cần nạp checkpoint AI hay build web quản trị. Các container dùng project riêng `signa-android-local`; không dùng chung volume với project mặc định. Backend nghe tại `127.0.0.1:18080`.
@@ -173,13 +217,12 @@ Cần có `infra/.env` với mật khẩu riêng và `SIGNA_OTP_SECRET`. Không 
 Trong `mobile/local.properties`, giữ nguyên sdk.dir và các key bản đồ, thêm:
 
 ```properties
-USE_FAKE_BACKEND=false
 API_BASE_URL=http://127.0.0.1:18080/api/v1/
 ```
 
-Build lại debug. `-Psigna.useFakeBackend` vẫn có ưu tiên cao hơn cấu hình local. Chỉ cấu hình này của máy đang thử được đổi sang backend thật; không đổi mặc định fake cho các máy khác. Cần chạy lại adb reverse sau khi ngắt/cắm USB hoặc đổi thiết bị; thêm `adb -s SERIAL` khi có nhiều thiết bị.
+Build lại debug. Ứng dụng luôn gọi backend thật; không còn chế độ giả lập. Cần chạy lại adb reverse sau khi ngắt/cắm USB hoặc đổi thiết bị; thêm `adb -s SERIAL` khi có nhiều thiết bị.
 
-Tài khoản fake cũ không tự chuyển vào MySQL. Tạo tài khoản qua API/app thật. Việc cài APK dùng install -r, không xóa dữ liệu ứng dụng. Luồng hiện tại chỉ nghiệm thu tài khoản; nhận diện AI và đường dẫn ảnh/gateway cần cấu hình, kiểm tra riêng trước khi dùng.
+Tài khoản giả lập ở các bản cài cũ không chuyển vào MySQL; khi nâng cấp, phiên giả lập bị xóa và người dùng đăng nhập lại. Tạo tài khoản qua API/app thật. Việc cài APK dùng install -r, không xóa dữ liệu ứng dụng. Luồng hiện tại chỉ nghiệm thu tài khoản; nhận diện AI và đường dẫn ảnh/gateway cần cấu hình, kiểm tra riêng trước khi dùng.
 
 Dừng riêng bộ container local, giữ dữ liệu:
 

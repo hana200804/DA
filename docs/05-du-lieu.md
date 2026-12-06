@@ -147,6 +147,12 @@ Cách dùng:
 
 Video gốc lưu riêng tư. Ảnh đưa vào báo cáo phải làm mờ khuôn mặt và biển số xe.
 
+Mapillary v1 bổ sung ảnh đường phố Việt Nam có GPS cho AI-03 sau khi gán
+nhãn và kiểm tra chất lượng. Giữ nguyên chuỗi ảnh trong tập `test`, dùng
+ngưỡng mô hình đã khóa trên val VN82. Nghiệm thu FPS và recall sau tracker
+(NFR-01, NFR-06) vẫn cần video thực địa có GPS do nhóm tự quay theo quy
+trình trên. [Nguồn ảnh, gán nhãn và cách chấm Mapillary](../ai/data/sources/mapillary.md)
+
 ## 5. Phân chia tập dữ liệu
 
 - Chia theo **chuỗi ảnh / tuyến đường**, không chia ngẫu nhiên từng khung, để các khung gần giống nhau không rơi vào cả train và test.

@@ -9,10 +9,10 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
-import com.signa.app.vision.analyzer.FrameTiming
-import com.signa.app.vision.analyzer.VisionFrame
+import com.signa.app.domain.model.recognition.FrameTiming
+import com.signa.app.domain.model.recognition.VisionFrame
 import com.signa.app.vision.analyzer.VisionPipeline
-import com.signa.app.vision.detector.TfliteSignDetector
+import com.signa.app.vision.detector.SignDetector
 import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -35,7 +35,7 @@ internal suspend fun replayVideo(
         val thermalAtStart = if (Build.VERSION.SDK_INT >= 29) power?.currentThermalStatus else null
         val timings = mutableListOf<ReplayTiming>()
         var dimensions = ""
-        VisionPipeline(TfliteSignDetector.load(context.assets)).use { pipeline ->
+        VisionPipeline(SignDetector.load(context.assets)).use { pipeline ->
             val started = SystemClock.elapsedRealtimeNanos()
             for (index in 0 until count) {
                 ensureActive()
@@ -55,7 +55,7 @@ internal suspend fun replayVideo(
                 .put("android", Build.VERSION.SDK_INT)
                 .put("abi", Build.SUPPORTED_ABIS.firstOrNull())
                 .put("runtime", "LiteRT CPU XNNPACK")
-                .put("threads", TfliteSignDetector.THREADS)
+                .put("threads", SignDetector.THREADS)
                 .put("thermalStart", thermalAtStart)
                 .put("thermalEnd", if (Build.VERSION.SDK_INT >= 29) power?.currentThermalStatus else null)
             Log.i("SignaReplay", summary.toString())

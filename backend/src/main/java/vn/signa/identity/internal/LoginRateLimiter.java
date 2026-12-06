@@ -25,8 +25,12 @@ class LoginRateLimiter {
 
   /** Giữ chỗ một lần thử; ném {@code RATE_LIMITED} nếu đã thử đủ {@value #MAX_FAILURES} lần. */
   void acquire(String key) {
-    if (counter.increment(key, WINDOW) > MAX_FAILURES) {
-      long seconds = Math.max(1, counter.remaining(key).toSeconds());
+    acquire(key, MAX_FAILURES);
+  }
+
+  void acquire(String key, int limit) {
+    if (counter.increment(key, WINDOW) > limit) {
+      long seconds = Math.max(1, counter.remaining(key).plusMillis(999).toSeconds());
       throw ApiException.rateLimited((int) Math.min(seconds, WINDOW.toSeconds()));
     }
   }

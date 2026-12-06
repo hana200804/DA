@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.signa.app.BuildConfig
 
 @Composable
 fun AuthRoute(
@@ -18,11 +17,15 @@ fun AuthRoute(
     onBack: () -> Unit = {},
     onRegister: () -> Unit = {},
     onForgot: () -> Unit = {},
-    onReset: (String) -> Unit = {},
-    onGuest: () -> Unit = {},
+    onOtpSent: (email: String) -> Unit = {},
+    onOtpEntered: (email: String, code: String) -> Unit = { _, _ -> },
+    showBackOnLogin: Boolean = false,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val latestState by rememberUpdatedState(state)
+    val latestOtpSent by rememberUpdatedState(onOtpSent)
+    val latestOtpEntered by rememberUpdatedState(onOtpEntered)
     val latestSignedIn by rememberUpdatedState(onSignedIn)
     val latestRegistered by rememberUpdatedState(onRegistered)
     val latestReset by rememberUpdatedState(onPasswordReset)
@@ -32,6 +35,10 @@ fun AuthRoute(
             when (event) {
                 AuthEvent.SignedIn -> latestSignedIn()
                 AuthEvent.Registered -> latestRegistered()
+                AuthEvent.OtpSent -> latestOtpSent(latestState.form[AuthField.Email].trim())
+                AuthEvent.OtpEntered -> latestOtpEntered(
+                    latestState.form[AuthField.Email].trim(), latestState.form[AuthField.Otp]
+                )
                 AuthEvent.PasswordReset -> latestReset()
                 AuthEvent.PasswordChanged -> latestChanged()
             }
@@ -45,9 +52,7 @@ fun AuthRoute(
         onBack = onBack,
         onRegister = onRegister,
         onForgot = onForgot,
-        onReset = { onReset(state.resetChallenge?.email.orEmpty()) },
-        onGuest = onGuest,
         onResend = viewModel::resendOtp,
-        isFakeBackend = BuildConfig.USE_FAKE_BACKEND
+        showBackOnLogin = showBackOnLogin
     )
 }

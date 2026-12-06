@@ -91,22 +91,22 @@ Content-Type: application/json
 
 `GET /me` trả trực tiếp đối tượng `user` như trên, thêm trường `email`. Đối tượng này không được bọc trong `{ "user": … }`.
 
-`client` là `MOBILE` hoặc `WEB`, quyết định thời hạn phiên. Web quản trị chỉ chấp nhận đăng nhập của tài khoản có `review:decide`. Sai mật khẩu quá 10 lần trong 15 phút theo email + IP thì trả `429`.
+`client` là `MOBILE` hoặc `WEB`, quyết định thời hạn phiên. Web quản trị chỉ chấp nhận đăng nhập của tài khoản có `review:decide`. Trong 15 phút, đăng nhập cho phép tối đa 10 lần thử mật khẩu theo tài khoản và theo cặp tài khoản/IP, cùng 120 yêu cầu theo IP. Xác thực đúng mật khẩu xoá bộ đếm theo tài khoản và theo cặp.
 
 Ràng buộc đầu vào: email được trim và chuyển chữ thường, ≤ 255 ký tự. Mật khẩu mới dài 8–72 ký tự và không quá 72 byte UTF-8, vì BCrypt chỉ dùng 72 byte đầu. `displayName` được trim, dài 1–100 ký tự.
 
 | Endpoint | Thành công | Lỗi riêng |
 | --- | --- | --- |
-| `POST /auth/register` `{ email, password, displayName }` | `201`, thân như `GET /me` | `409 CONFLICT` khi email đã đăng ký |
+| `POST /auth/register` `{ email, password, displayName }` | `201`, thân như `GET /me` | `409 CONFLICT` khi email đã đăng ký; `429` khi quá 30 yêu cầu/IP hoặc 5 yêu cầu/email trong 15 phút |
 | `POST /auth/login` | `200` | `401` cùng một thông điệp dù email có tồn tại hay không; `403` khi tài khoản `LOCKED` hoặc `WEB` thiếu `review:decide`, chỉ sau khi mật khẩu đúng; `429` kèm `Retry-After` |
 | `POST /auth/logout` | `204` | |
-| `POST /auth/password/forgot` `{ email }` | `202`, thân rỗng, bất kể email có tồn tại | `429 RATE_LIMITED` kèm `Retry-After` sau 3 yêu cầu trong 15 phút theo cặp email và IP |
+| `POST /auth/password/forgot` `{ email }` | `202`, thân rỗng, bất kể email có tồn tại | `429 RATE_LIMITED` kèm `Retry-After` sau 3 yêu cầu theo cặp email/IP, 6 theo email hoặc 30 theo IP trong 15 phút |
 | `POST /auth/password/reset` `{ email, code, newPassword }` | `204`; thu hồi mọi phiên | Cùng lỗi `422 BUSINESS_RULE` khi mã sai, hết hạn hoặc đã bị xoá sau 5 lần sai |
 | `GET /me` | `200` | |
 | `PATCH /me` `{ displayName }` | `200`, thân như `GET /me` | |
 | `PUT /me/password` `{ currentPassword, newPassword }` | `204`; phiên đang dùng vẫn hợp lệ | `422 BUSINESS_RULE` khi sai mật khẩu hiện tại; `429` khi sai quá 10 lần trong 15 phút |
 
-OTP chỉ gửi cho tài khoản `ACTIVE`. Mã gồm 6 chữ số, có hiệu lực 10 phút và thay thế mã trước đó. Gửi `code` dưới dạng chuỗi để giữ chữ số 0 ở đầu.
+Đăng ký tạo tài khoản hoạt động ngay. Quên mật khẩu và gửi lại mã dùng cùng endpoint `/auth/password/forgot`. OTP chỉ gửi cho tài khoản `ACTIVE`. Mã gồm 6 chữ số, có hiệu lực 10 phút và thay thế mã trước đó. Gửi `code` dưới dạng chuỗi để giữ chữ số 0 ở đầu.
 
 Token thiếu, sai hoặc đã thu hồi ở endpoint cần đăng nhập trả `401` kèm `WWW-Authenticate: Bearer`. Ở endpoint công khai, token như vậy bị bỏ qua và request được xử lý như khách. `expiresAt` tính tại lúc đăng nhập; mỗi lần dùng, phiên được gia hạn thêm một khoảng thời hạn đầy đủ.
 
@@ -195,7 +195,7 @@ model=yolov8        # yolov5 | yolov8 | detr | bỏ trống = mặc định
 }
 ```
 
-Ứng dụng chuẩn hóa hướng ảnh trước khi tải lên. Với JPEG còn thẻ EXIF Orientation, backend dùng hướng hiển thị sau khi áp dụng thẻ. `image.width` và `image.height` là kích thước ảnh gốc theo hướng này, trước khi thu nhỏ để suy luận. Backend quy đổi box về cùng hệ tọa độ, với gốc ở góc trên trái. Ứng dụng dùng ảnh đã tải lên để cắt. Giới hạn là 10 yêu cầu/phút mỗi tài khoản và 30/phút mỗi IP cho khách.
+Ứng dụng chuẩn hóa hướng ảnh trước khi tải lên. Với JPEG còn thẻ EXIF Orientation, backend dùng hướng hiển thị sau khi áp dụng thẻ. `image.width` và `image.height` là kích thước ảnh gốc theo hướng này, trước khi thu nhỏ để suy luận. Backend quy đổi box về cùng hệ tọa độ, với gốc ở góc trên trái. Ứng dụng dùng ảnh đã tải lên để cắt. Giới hạn là 10 yêu cầu/phút mỗi tài khoản, 30/phút mỗi IP cho khách và 60/phút mỗi IP tính chung.
 
 Toạ độ box là số thực theo pixel. `name`, `description`, `iconUrl` là `null` khi danh mục chưa có thông tin. Lỗi riêng của endpoint:
 
@@ -288,6 +288,9 @@ họa chuẩn theo `signTypeCode` trong danh mục.
 
 ### Gửi đề xuất
 
+Cửa sổ 60 giây cho phép tối đa 20 đề xuất/tài khoản và 60 đề xuất/IP.
+Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
+
 ```http
 POST /api/v1/submissions
 Authorization: Bearer q7Zr…
@@ -328,6 +331,10 @@ dụng gửi tuần tự từng đề xuất.
 `GET /api/v1/me/submissions?page=0&size=20` chỉ trả đề xuất của tài khoản đang đăng nhập, theo `receivedAt` giảm dần. Kết quả theo phân trang ở §1. Mỗi mục gồm `id`, `signTypeCode`, `status` (`RECEIVED`, `GROUPED`, `ACCEPTED`, `REJECTED`), `rejectReason`, `signId`, `location`, `receivedAt` và `capturedAt`. `signId` và `rejectReason` có thể là `null`.
 
 ### Đánh giá và báo cáo
+
+Cửa sổ 60 giây cho phép tối đa 30 đánh giá/tài khoản và 120 đánh giá/IP.
+Báo cáo dùng chung hạn mức cho JSON và multipart, 10/tài khoản và 30/IP.
+Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
 
 ```json
 PUT /api/v1/signs/{id}/rating
@@ -576,7 +583,7 @@ API trả đối tượng sau.
 - `signsByCategory` đếm toàn bộ biển `FIELD` ở trạng thái `APPROVED` theo nhóm và trả tên nhóm từ danh mục. `densityCells` gom cùng tập biển theo ô lưới của bản đồ ở zoom 12. Hai trường này phản ánh độ phủ tại thời điểm truy vấn.
 - `signSourceCounts.communityApproved` đếm biển `FIELD` đã duyệt có đề xuất. `osmDemo` đếm biển `OSM_DEMO` đang công bố trên bản đồ. Hai số đếm theo trạng thái hiện tại và độc lập với bộ lọc ngày.
 
-`/admin/recognition/compare` nhận multipart `image` và dùng cùng quy tắc kiểm tra ảnh với `/recognition/detect`. Mỗi tài khoản được tối đa 10 lượt so sánh trong một cửa sổ 60 giây, với bộ đếm riêng. Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
+`/admin/recognition/compare` nhận multipart `image` và dùng cùng quy tắc kiểm tra ảnh với `/recognition/detect`. Mỗi tài khoản được tối đa 10 lượt so sánh và mỗi IP tối đa 30 lượt trong một cửa sổ 60 giây, với bộ đếm riêng. Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
 
 Kết quả theo thứ tự `yolov5`, `yolov8`, `detr`. Kích thước `image` và toạ độ `box` tính theo ảnh gốc trước khi thu nhỏ, theo hướng hiển thị sau khi áp dụng EXIF Orientation của JPEG nếu có. `name` lấy từ danh mục biển và có thể là `null` khi chưa có mã.
 

@@ -24,6 +24,7 @@ camera = "1.6.1"
 litert = "1.4.2"
 exifInterface = "1.4.2"
 workManager = "2.10.4"
+paparazzi = "2.0.0-alpha05.1"
 
 [libraries]
 androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camera" }
@@ -77,3 +78,4 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+paparazzi = { id = "app.cash.paparazzi", version.ref = "paparazzi" }

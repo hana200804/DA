@@ -1,0 +1,29 @@
+mapillary_value,signa_code,needs_review,note
+regulatory--no-entry--g1,P.102,false,Cấm đi ngược chiều
+regulatory--no-left-turn--g1,P.123a,false,Cấm rẽ trái
+regulatory--no-right-turn--g1,P.123b,false,Cấm rẽ phải
+regulatory--no-u-turn--g1,P.124a,true,Kiểm tra chiều quay và biển cấm rẽ kèm theo
+regulatory--maximum-speed-limit-40--g1,P.127_40,true,Đọc lại giá trị và đơn vị km/h
+regulatory--maximum-speed-limit-50--g1,P.127_50,true,Đọc lại giá trị và đơn vị km/h
+regulatory--maximum-speed-limit-60--g1,P.127_60,true,Đọc lại giá trị và đơn vị km/h
+regulatory--maximum-speed-limit-80--g1,P.127_80,true,Đọc lại giá trị và đơn vị km/h
+regulatory--no-stopping--g1,P.130,true,Đối chiếu hình và ngoại lệ biển phụ
+regulatory--no-parking--g1,P.131a,true,Phân biệt các biến thể cấm đỗ
+regulatory--keep-right--g1,R.302a,true,Phân biệt đi vòng chướng ngại vật với chỉ dẫn hướng
+regulatory--roundabout--g1,R.303,true,Phân biệt biển hiệu lệnh và biển báo trước vòng xuyến
+regulatory--stop--g1,other_prohibitory,false,Mã P.122 không có trong danh mục Signa v1
+regulatory--yield--g1,W.208,true,Kiểm tra biển giao nhau với đường ưu tiên
+regulatory--turn-*,other_mandatory,true,Đối chiếu hướng đi bắt buộc
+regulatory--keep-*,other_mandatory,true,Đối chiếu hướng đi bắt buộc
+regulatory--no-*,other_prohibitory,true,Đối chiếu ký hiệu và phạm vi cấm
+regulatory--maximum-speed-limit-*,other_prohibitory,true,Đọc lại giá trị và đơn vị km/h
+regulatory--*,,true,Tiền tố regulatory có cả biển cấm và biển hiệu lệnh
+warning--road-narrows--g1,W.203a,true,Đối chiếu chiều thu hẹp
+warning--pedestrians-crossing--g1,W.224,true,Phân biệt biển cảnh báo và biển tại vị trí sang đường
+warning--children--g1,W.225,true,Đối chiếu hình dạng biển cảnh báo
+warning--roadworks--g1,other_warning,true,Kiểm tra biển W.227 ngoài danh mục Signa v1
+warning--*,other_warning,true,Chưa xác định mã cảnh báo cụ thể
+information--pedestrians-crossing--g1,I.423,true,Đối chiếu biển tại vị trí sang đường
+information--bus-stop--g1,I.434a,true,Đối chiếu biển bến xe hoặc điểm dừng
+information--*,other_indication,true,Chưa xác định mã chỉ dẫn cụ thể
+complementary--*,,true,Đối chiếu biển phụ và ghi lớp S trong hồ sơ QC

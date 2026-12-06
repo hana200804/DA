@@ -1,17 +1,16 @@
 package com.signa.app.data.local.session
 
-import com.signa.app.domain.model.Session
-import com.signa.app.domain.model.SessionSource
-import com.signa.app.domain.model.User
-import com.signa.app.support.MemorySessionStore
+import com.signa.app.domain.model.auth.Session
+import com.signa.app.domain.model.auth.User
+import com.signa.app.fake.MemorySessionStore
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -21,8 +20,8 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionManagerTest {
     private val base = 1_800_000_000_000L
-    private fun session(id: String, expires: Long, source: SessionSource = SessionSource.FAKE) =
-        Session(id, User("u", "An", "an@example.com"), expires, source)
+    private fun session(id: String, expires: Long) =
+        Session(id, User("u", "An", "an@example.com"), expires)
 
     @Test fun restoresAndAutomaticallyExpiresSession() = runTest {
         val clock = object : Clock() {
@@ -33,7 +32,7 @@ class SessionManagerTest {
         }
         val stored = session("a", base + 1_000)
         val store = MemorySessionStore(stored)
-        val manager = SessionManager(store, clock, SessionSource.FAKE, backgroundScope)
+        val manager = SessionManager(store, clock, backgroundScope)
         runCurrent()
         assertEquals(stored, manager.session.first())
         advanceTimeBy(1_001)
@@ -42,24 +41,19 @@ class SessionManagerTest {
         assertNull(store.current)
     }
 
-    @Test fun expiredOrWrongBackendSessionIsDiscarded() = runTest {
+    @Test fun expiredSessionIsDiscarded() = runTest {
         val clock = Clock.fixed(Instant.ofEpochMilli(base), ZoneOffset.UTC)
         val expired = MemorySessionStore(session("old", base - 1))
-        val manager = SessionManager(expired, clock, SessionSource.FAKE, backgroundScope)
+        val manager = SessionManager(expired, clock, backgroundScope)
         runCurrent()
         assertNull(manager.session.first())
         assertNull(expired.current)
-        val wrongSource = MemorySessionStore(session("remote", base + 60_000, SessionSource.REMOTE))
-        val other = SessionManager(wrongSource, clock, SessionSource.FAKE, backgroundScope)
-        runCurrent()
-        assertNull(other.session.first())
-        assertNull(wrongSource.current)
     }
 
     @Test fun staleUnauthorizedResponseCannotClearNewLogin() = runTest {
         val clock = Clock.fixed(Instant.ofEpochMilli(base), ZoneOffset.UTC)
         val store = MemorySessionStore(session("old", base + 60_000))
-        val manager = SessionManager(store, clock, SessionSource.FAKE, backgroundScope)
+        val manager = SessionManager(store, clock, backgroundScope)
         runCurrent()
         val replacement = session("new", base + 90_000)
         manager.save(replacement)
@@ -73,7 +67,7 @@ class SessionManagerTest {
         val previous = session("old", base + 60_000)
         val replacement = session("new", base + 60_000)
         val store = MemorySessionStore(previous)
-        val manager = SessionManager(store, Clock.fixed(Instant.ofEpochMilli(base), ZoneOffset.UTC), SessionSource.FAKE, backgroundScope)
+        val manager = SessionManager(store, Clock.fixed(Instant.ofEpochMilli(base), ZoneOffset.UTC), backgroundScope)
         runCurrent()
         manager.clear(previous.id)
         val updated = previous.copy(user = previous.user.copy(displayName = "Tên đã sửa"))
@@ -93,7 +87,7 @@ class SessionManagerTest {
             override suspend fun updateProfile(session: Session) { throw IOException("Storage unavailable") }
             override suspend fun clear(expectedSessionId: String?) { throw IOException("Storage unavailable") }
         }
-        val manager = SessionManager(store, Clock.fixed(Instant.ofEpochMilli(base), ZoneOffset.UTC), SessionSource.FAKE, backgroundScope)
+        val manager = SessionManager(store, Clock.fixed(Instant.ofEpochMilli(base), ZoneOffset.UTC), backgroundScope)
         runCurrent()
         assertNull(manager.session.first())
         manager.revalidate()

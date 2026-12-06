@@ -8,6 +8,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.util.StringUtils;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -16,7 +17,7 @@ class OtpConfiguration {
   @Bean
   OtpCodes otpCodes(OtpProperties properties, Environment environment) {
     String secret = properties.secret();
-    if (secret == null || secret.isBlank()) {
+    if (secret == null || secret.isBlank() || secret.startsWith("change-me-")) {
       if (!environment.matchesProfiles("test")) {
         throw new IllegalStateException("Phải đặt SIGNA_OTP_SECRET");
       }
@@ -32,6 +33,21 @@ class OtpConfiguration {
     sender.setPort(properties.smtpPort());
     sender.setDefaultEncoding("UTF-8");
     var smtp = sender.getJavaMailProperties();
+    boolean hasUser = StringUtils.hasText(properties.smtpUsername());
+    boolean hasPassword = StringUtils.hasText(properties.smtpPassword());
+    if (hasUser != hasPassword || (hasUser && !properties.smtpStarttls())) {
+      throw new IllegalStateException("SMTP cần cả thông tin xác thực và STARTTLS");
+    }
+    if (hasUser) {
+      sender.setUsername(properties.smtpUsername());
+      sender.setPassword(properties.smtpPassword());
+      smtp.setProperty("mail.smtp.auth", "true");
+    }
+    if (properties.smtpStarttls()) {
+      smtp.setProperty("mail.smtp.starttls.enable", "true");
+      smtp.setProperty("mail.smtp.starttls.required", "true");
+      smtp.setProperty("mail.smtp.ssl.checkserveridentity", "true");
+    }
     smtp.setProperty("mail.smtp.connectiontimeout", "3000");
     smtp.setProperty("mail.smtp.timeout", "3000");
     smtp.setProperty("mail.smtp.writetimeout", "3000");

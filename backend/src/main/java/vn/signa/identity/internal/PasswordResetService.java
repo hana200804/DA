@@ -62,21 +62,23 @@ public class PasswordResetService {
   }
 
   public void forgot(String email, String ip) {
-    String emailHash = OtpCodes.emailHash(email);
+    // MySQL có thể coi các email khác dấu là tương đương với cùng một tài khoản.
+    String canonicalEmail = canonicalEmail(email);
+    String emailHash = OtpCodes.emailHash(canonicalEmail);
     long retryAfter = otp.reserveSend(emailHash, ip);
     if (retryAfter > 0) {
       throw ApiException.rateLimited((int) retryAfter);
     }
     try {
       // Cả email không tồn tại cũng đi qua cùng đường gửi việc vào hàng đợi.
-      worker.execute(() -> issueAndSend(email, emailHash));
+      worker.execute(() -> issueAndSend(canonicalEmail, emailHash));
     } catch (TaskRejectedException e) {
       log.warn("Hàng đợi gửi OTP đặt lại mật khẩu đã đầy");
     }
   }
 
   public void reset(String email, String code, String newPassword) {
-    String emailHash = OtpCodes.emailHash(email);
+    String emailHash = OtpCodes.emailHash(canonicalEmail(email));
     Challenge challenge = otp.find(emailHash);
     if (challenge == null) {
       throw invalidCode();
@@ -98,6 +100,10 @@ public class PasswordResetService {
       }
       sessions.revokeOlderAfterCommit(user.id(), user.credentialVersion() + 1);
     });
+  }
+
+  private String canonicalEmail(String email) {
+    return users.findByEmail(email).map(UserRecord::email).orElse(email);
   }
 
   private void issueAndSend(String email, String emailHash) {

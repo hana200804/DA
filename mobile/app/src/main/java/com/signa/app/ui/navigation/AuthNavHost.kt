@@ -1,23 +1,28 @@
 package com.signa.app.ui.navigation
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.navigation.navigation
 import com.signa.app.R
 import com.signa.app.ui.auth.AuthMode
 import com.signa.app.ui.auth.AuthRoute
+import com.signa.app.ui.auth.CODE_ARGUMENT
+import com.signa.app.ui.auth.EMAIL_ARGUMENT
 
-/** This graph has no main-app destinations and never displays the bottom bar. */
-@Composable
-internal fun AuthNavHost(
+private fun stringArguments(vararg names: String) = names.map { name ->
+    navArgument(name) {
+        type = NavType.StringType
+        defaultValue = ""
+    }
+}
+
+/** Luồng xác thực trở về màn đã yêu cầu đăng nhập. */
+internal fun NavGraphBuilder.authDestinations(
     controller: NavHostController,
-    onGuest: () -> Unit,
-    onMessage: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    onMessage: (Int) -> Unit
 ) {
     val goBack: () -> Unit = { controller.popBackStack() }
     val returnToLogin: () -> Unit = {
@@ -26,13 +31,15 @@ internal fun AuthNavHost(
             launchSingleTop = true
         }
     }
-    NavHost(controller, startDestination = AppRoutes.LOGIN, modifier = modifier) {
+    navigation(startDestination = AppRoutes.LOGIN, route = AppRoutes.AUTH) {
         composable(AppRoutes.LOGIN) {
             AuthRoute(
                 mode = AuthMode.Login,
+                onSignedIn = { controller.popBackStack(AppRoutes.AUTH, inclusive = true) },
+                onBack = goBack,
+                showBackOnLogin = true,
                 onRegister = { controller.navigate(AppRoutes.REGISTER) },
-                onForgot = { controller.navigate(AppRoutes.FORGOT_PASSWORD) },
-                onGuest = onGuest
+                onForgot = { controller.navigate(AppRoutes.FORGOT_PASSWORD) }
             )
         }
         composable(AppRoutes.REGISTER) {
@@ -45,16 +52,17 @@ internal fun AuthNavHost(
             AuthRoute(
                 mode = AuthMode.ForgotPassword,
                 onBack = goBack,
-                onReset = { email -> controller.navigate(AppRoutes.resetPassword(email)) }
+                onOtpSent = { email -> controller.navigate(AppRoutes.verifyOtp(email)) }
             )
         }
-        composable(
-            AppRoutes.RESET_PASSWORD,
-            arguments = listOf(navArgument("email") {
-                type = NavType.StringType
-                defaultValue = ""
-            })
-        ) {
+        composable(AppRoutes.VERIFY_OTP, arguments = stringArguments(EMAIL_ARGUMENT)) {
+            AuthRoute(
+                mode = AuthMode.VerifyOtp,
+                onBack = goBack,
+                onOtpEntered = { email, code -> controller.navigate(AppRoutes.resetPassword(email, code)) }
+            )
+        }
+        composable(AppRoutes.RESET_PASSWORD, arguments = stringArguments(EMAIL_ARGUMENT, CODE_ARGUMENT)) {
             AuthRoute(mode = AuthMode.ResetPassword, onBack = goBack, onPasswordReset = {
                 onMessage(R.string.auth_reset_success)
                 returnToLogin()

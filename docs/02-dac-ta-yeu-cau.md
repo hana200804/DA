@@ -390,7 +390,7 @@ Endpoint trong [hợp đồng API](07-api.md#tìm-địa-điểm) là khung tíc
 | NFR-07 | Tài nguyên | Kích thước mô hình đóng gói trong ứng dụng | < 15 MB |
 | NFR-08 | Khả dụng | Nhận diện qua camera và tra cứu danh mục hoạt động không cần mạng | 100% FR-03, FR-08 |
 | NFR-09 | Riêng tư | Lưu ảnh cắt của đề xuất và ảnh đính kèm báo cáo trong các bucket riêng tư; ảnh gốc gửi để nhận diện không được lưu; không lưu lộ trình di chuyển | Review mã và kiểm tra bucket |
-| NFR-10 | Bảo mật | Mật khẩu băm BCrypt; phiên có thời hạn và thu hồi được; phân quyền theo vai trò ở mọi API; giới hạn tần suất đăng nhập và nhận diện; HTTPS ở môi trường demo | Đạt các ca kiểm thử bảo mật |
+| NFR-10 | Bảo mật | Mật khẩu băm BCrypt; phiên có thời hạn và thu hồi được; phân quyền theo vai trò ở mọi API; giới hạn đăng ký, đăng nhập, gửi OTP, nhận diện và đóng góp theo IP và tài khoản; HTTPS ở môi trường demo | API quá hạn mức trả 429 kèm thời gian chờ; gateway HTTPS có header bảo mật và chỉ công bố web, API và ảnh được phép |
 | NFR-11 | Truy vết | Tạo biển và thay đổi trạng thái, mã hoặc vị trí phải có lịch sử xử lý trong cùng giao dịch | 100%, kiểm tra bằng test tích hợp |
 | NFR-12 | Tương thích | Android 8.0 (API 26) trở lên; GPU delegate, dự phòng CPU | Chạy trên ≥ 2 thiết bị khác phân khúc |
 | NFR-13 | Bảo trì | Test tự động cho backend, dịch vụ nhận diện, logic trên ứng dụng; API mô tả bằng OpenAPI; cấu hình qua biến môi trường | CI xanh |
