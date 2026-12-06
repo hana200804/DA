@@ -15,6 +15,7 @@ Dữ liệu được lưu đúng các nhóm đề tài yêu cầu: MySQL lưu ng
 
 - Mô hình server đạt mAP@0.5 84,90% trên test, **thiếu 0,10 điểm phần trăm** so với mốc 85%, dù mốc này nằm trong khoảng tin cậy 95% (82,95–86,75%).
 - Các chỉ tiêu cần thiết bị và server tham chiếu (FPS trên điện thoại, thời gian nhận diện qua HTTP) mới đo tham khảo trên laptop và máy ảo. DETR chạy trên CPU chưa đáp ứng mốc 3 giây ở tải 2 yêu cầu/giây.
+- Mapillary v1 gồm 500 ảnh đường phố tại 12 quận Hà Nội, khoảng 82% ban ngày, theo CC BY-SA 4.0; tập đang chờ gán nhãn chuẩn (ước tính 22–34 giờ-người), chưa có kết quả chấm. Tập ảnh tĩnh không thay thế video thực địa cho NFR-01 và NFR-06.
 - Chưa có tập thực địa (video có GPS và nhãn chuẩn), nên chưa đo được recall sau tracker, độ chính xác của bản đồ và mức giảm công kiểm duyệt (mục tiêu G4).
 - Mỗi cấu hình mô hình chỉ chạy một seed, nên khoảng tin cậy mới phản ánh dao động theo ảnh, chưa phản ánh dao động giữa các lần huấn luyện; tập test cùng nguồn với tập train; dữ liệu chưa có thẻ điều kiện ngày, đêm, mưa.
 - Gửi đề xuất từ ảnh thư viện chưa đọc được GPS trong EXIF và chưa cho ghim vị trí; giấy phép của bộ dữ liệu nguồn cần được xác nhận trước khi phát hành dữ liệu.
@@ -22,7 +23,6 @@ Dữ liệu được lưu đúng các nhóm đề tài yêu cầu: MySQL lưu ng
 ## 3. Hướng phát triển
 
 - **Hoàn tất nghiệm thu:** chốt thiết bị và server tham chiếu để đo NFR-01, NFR-02, NFR-12; thu video thực địa để đánh giá chuỗi camera có tracker và hiệu quả phê duyệt có trợ giúp.
-- **Kết hợp ba mô hình:** hợp nhất kết quả của YOLOv5, YOLOv8 và DETR bằng Weighted Boxes Fusion [48] để tăng độ chính xác của nhận diện trên server.
 - **Dùng độ tin cậy đã hiệu chỉnh:** kiểm định hệ số Platt (mục 3.8.5) trên đề xuất thực địa có nhãn đã xác minh, trước hết với DETR-R50, rồi mới đưa vào thành phần p của trọng số đề xuất.
 - **Cập nhật thời gian thực:** bản đồ và hàng đợi phê duyệt nhận thay đổi qua Server-Sent Events thay vì tải lại.
 - **Mô hình điện thoại tốt hơn:** chưng cất tri thức từ mô hình server sang YOLO cỡ n, hoặc lượng tử hoá có huấn luyện để dùng được INT8.

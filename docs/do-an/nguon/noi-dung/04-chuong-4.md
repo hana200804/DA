@@ -62,7 +62,7 @@ Endpoint `POST /v1/detect` nhận ảnh và tên mô hình, chạy tiền xử l
 
 !fig h16-android.png | 14 | Kiến trúc các tầng của ứng dụng Android | android
 
-Hàng đợi đề xuất dùng WorkManager: mỗi đề xuất được lưu vào Room trước, sau đó một tác vụ nền gửi lên khi có mạng phù hợp (FR-12). Mỗi đề xuất mang một `clientId` sinh khi tạo, nên nếu tác vụ gửi lại sau khi mất kết nối giữa chừng, server nhận ra và không tạo bản ghi trùng. Danh mục biển được đồng bộ bằng ETag và lưu trong Room để tra cứu khi mất mạng (FR-08, NFR-08).
+Hàng đợi đề xuất dùng WorkManager: mỗi đề xuất được lưu vào Room trước, sau đó một tác vụ nền gửi lên khi có mạng phù hợp (FR-12). Mỗi đề xuất mang một `clientId` sinh khi tạo, nên nếu tác vụ gửi lại sau khi mất kết nối giữa chừng, server nhận ra và không tạo bản ghi trùng. Hàng đợi đề xuất được giữ khi nâng cấp ứng dụng. Bản phát hành yêu cầu URL backend HTTPS. Danh mục biển được đồng bộ bằng ETag và lưu trong Room để tra cứu khi mất mạng (FR-08, NFR-08).
 
 ### 4.4.2. Chuỗi nhận diện qua camera
 
@@ -85,13 +85,13 @@ Tracker viết thuần Kotlin, không phụ thuộc Android, nên được kiể
 
 ### 4.4.4. Giao diện
 
-Ứng dụng có thanh điều hướng dưới với năm mục: Bản đồ, Lái xe, Tra cứu, Cài đặt và Tài khoản. Bản đồ dùng VietMap SDK, hiển thị biển bằng biểu tượng của loại biển và gộp thành ô đếm khi thu nhỏ. Mục Lái xe là chế độ nhận diện qua camera không cần mạng. Nhận diện ảnh trên server cho phép chụp hoặc chọn ảnh, chọn mô hình và gửi kết quả lên bản đồ. Mục Tra cứu dùng danh mục lưu trên máy. @fig:ui-ban-do, @fig:ui-nhan-dien và @fig:ui-camera là một số màn hình chính.
+Ứng dụng có thanh điều hướng dưới với năm mục: Bản đồ, Lái xe, Tra cứu, Cài đặt và Tài khoản. Bản đồ dùng VietMap SDK, hiển thị biển bằng biểu tượng của loại biển và gộp thành ô đếm khi thu nhỏ. Mục Lái xe là chế độ nhận diện qua camera không cần mạng. Nhận diện ảnh trên server cho phép chụp hoặc chọn ảnh, chọn mô hình và gửi kết quả lên bản đồ. Mục Tra cứu dùng danh mục lưu trên máy. Khi hết phiên, người dùng vẫn mở được bản đồ, camera và danh mục; gửi đề xuất, đánh giá và báo cáo cần phiên hợp lệ. Biển `OSM_DEMO` được ghi “Minh hoạ từ OSM” và bản đồ ghi công ODbL. @fig:ui-ban-do, @fig:ui-nhan-dien và @fig:ui-camera là một số màn hình chính.
 
-!ph 9 | Màn hình bản đồ biển báo và chi tiết biển | ui-ban-do
+!fig ban-do-ha-noi-zoom17.png | 7 | Bản đồ biển báo tại Hà Nội | ui-ban-do
 
-!ph 9 | Màn hình kết quả nhận diện ảnh trên server | ui-nhan-dien
+!fig chi-tiet-osm.png | 7 | Chi tiết biển minh hoạ từ OSM | ui-nhan-dien
 
-!ph 9 | Màn hình nhận diện qua camera ở chế độ lái xe | ui-camera
+!fig camera-het-phien.png | 7 | Camera khi hết phiên | ui-camera
 
 ## 4.5. Web quản trị
 
@@ -253,7 +253,7 @@ Dự án được lập kế hoạch 16 tuần với sáu cột mốc (@fig:mile
 | Mốc | Hạng mục còn mở | Lý do |
 | --- | --- | --- |
 | M1 | Duyệt bộ thiết kế với GVHD; chốt giấy phép dữ liệu (Q3); đo trên server tham chiếu | Chờ GVHD, chờ Q7 |
-| M2 | Gán nhãn kiểm tra chéo bởi hai người; video thực địa ngày, đêm, mưa có GPS và nhãn chuẩn | Chưa thu video thực địa |
+| M2 | Gán nhãn chuẩn Mapillary v1 và kiểm tra chéo; video thực địa ngày, đêm, mưa có GPS và nhãn chuẩn | Mapillary v1 có 500 ảnh, chờ gán nhãn 22–34 giờ-người; chưa thu video thực địa |
 | M3 | Chấm ba mô hình trên tập thực địa; đo NFR-02 qua HTTP và TFLite trên thiết bị tham chiếu | Chờ tập thực địa và Q7 |
 | M5 | Đọc GPS từ EXIF và ghim vị trí khi gửi đề xuất từ ảnh thư viện; đo trên điện thoại thật; FR-15, FR-16 (P2) | Ứng dụng hiện lấy vị trí từ thiết bị khi gửi |
 | M6 | Đánh giá trên thiết bị, thực địa; đo hiệu quả phê duyệt có trợ giúp (G4); triển khai bản demo có HTTPS | Chờ Q7 và dữ liệu thực địa |

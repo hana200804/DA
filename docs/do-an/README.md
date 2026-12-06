@@ -17,7 +17,7 @@ Tải `Signa-quyen-do-an-v1.docx` lên Google Drive, nhấp chuột phải và c
 ## Việc cần làm trước khi nộp
 
 - Điền họ tên, mã sinh viên, lớp, khoá trong `nguon/thong-tin.json` và chèn logo Học viện ở bìa.
-- Thay các khung nét đứt ở mục 4.4.4 và 4.5 bằng ảnh chụp màn hình thật.
+- Thay hai khung nét đứt ở mục 4.5 bằng ảnh chụp web quản trị thật; mục 4.4.4 đã có ảnh Android nghiệm thu.
 - Cập nhật số liệu khi đo xong NFR-01, NFR-02, NFR-06, NFR-12 và mục tiêu G3–G5.
 - Đối chiếu lề và giãn dòng với mẫu mới nhất của khoa.
 

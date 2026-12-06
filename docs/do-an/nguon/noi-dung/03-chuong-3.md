@@ -197,7 +197,7 @@ Bản YOLOv8n 640 FP16 sau đó được xuất lại từ lượt huấn luyệ
 
 ### 3.8.4. Khoảng tin cậy bootstrap theo ảnh
 
-Mỗi cấu hình chỉ chạy một seed, nên nhóm bổ sung phân tích bootstrap theo ảnh [50] (ADR-0009, phần mở rộng) để biết chênh lệch giữa các mô hình trên test có vượt qua dao động do việc chọn ảnh hay không. Mỗi mẫu lấy lại 1.700 ảnh test có hoàn lại, giữ nguyên mọi nhãn và dự đoán của ảnh được lấy, rồi tổng hợp lại AP bằng `pycocotools`. Chín bộ dự đoán đã lưu dùng chung 1.000 mẫu với cùng seed, nên trong từng mẫu có thể lấy AP của mô hình này trừ mô hình kia để được hiệu số ghép cặp. Khoảng tin cậy 95% là phân vị 2,5% và 97,5% của các mẫu. Trước khi chạy, script kiểm tra mã băm SHA-256 của nhãn và tệp dự đoán, rồi tính lại mAP toàn tập; kết quả khớp @tab:ket-qua-test. Cả phân tích chạy trên CPU laptop trong khoảng 89 giây.
+Mỗi cấu hình chỉ chạy một seed, nên nhóm bổ sung phân tích bootstrap theo ảnh [49] (ADR-0009, phần mở rộng) để biết chênh lệch giữa các mô hình trên test có vượt qua dao động do việc chọn ảnh hay không. Mỗi mẫu lấy lại 1.700 ảnh test có hoàn lại, giữ nguyên mọi nhãn và dự đoán của ảnh được lấy, rồi tổng hợp lại AP bằng `pycocotools`. Chín bộ dự đoán đã lưu dùng chung 1.000 mẫu với cùng seed, nên trong từng mẫu có thể lấy AP của mô hình này trừ mô hình kia để được hiệu số ghép cặp. Khoảng tin cậy 95% là phân vị 2,5% và 97,5% của các mẫu. Trước khi chạy, script kiểm tra mã băm SHA-256 của nhãn và tệp dự đoán, rồi tính lại mAP toàn tập; kết quả khớp @tab:ket-qua-test. Cả phân tích chạy trên CPU laptop trong khoảng 89 giây.
 
 !tab bootstrap | Khoảng tin cậy bootstrap 95% của mAP trên test (1.000 mẫu) | 4.2,2.2,3,3.4,3
 | Mô hình | mAP@0.5 | Khoảng 95% | mAP@0.5:0.95 | Khoảng 95% |
@@ -225,11 +225,11 @@ Khoảng bootstrap chỉ mô tả dao động theo ảnh với checkpoint cố �
 
 ### 3.8.5. Hiệu chỉnh độ tin cậy
 
-Độ tin cậy (confidence) của mô hình đi vào thành phần p của trọng số đề xuất (mục 2.9), nên nhóm kiểm tra xem confidence có khớp với tỷ lệ đúng thực tế không. Một phát hiện được tính là đúng nếu ghép được với một box thật cùng lớp có IoU ≥ 0,5; các phát hiện được xét theo confidence giảm dần và mỗi box thật chỉ được ghép một lần. Sai số hiệu chỉnh kỳ vọng (ECE) [51] chia confidence thành 15 khoảng đều trên [0, 1]:
+Độ tin cậy (confidence) của mô hình đi vào thành phần p của trọng số đề xuất (mục 2.9), nên nhóm kiểm tra xem confidence có khớp với tỷ lệ đúng thực tế không. Một phát hiện được tính là đúng nếu ghép được với một box thật cùng lớp có IoU ≥ 0,5; các phát hiện được xét theo confidence giảm dần và mỗi box thật chỉ được ghép một lần. Sai số hiệu chỉnh kỳ vọng (ECE) [50] chia confidence thành 15 khoảng đều trên [0, 1]:
 
 $$ ECE = Σ_b (n_b / N) × | conf(b) − acc(b) |
 
-trong đó n_b là số phát hiện trong khoảng b, N là tổng số phát hiện, conf(b) và acc(b) là confidence trung bình và tỷ lệ phát hiện đúng trong khoảng đó. Nhóm thử hiệu chỉnh Platt [52] riêng cho từng mô hình: khớp hàm sigmoid(a × logit(p) + b) trên val, khoá hệ số rồi đo trên test. Hai cột cuối của @tab:ece chỉ tính các phát hiện vượt ngưỡng vận hành đã chốt trong báo cáo test.
+trong đó n_b là số phát hiện trong khoảng b, N là tổng số phát hiện, conf(b) và acc(b) là confidence trung bình và tỷ lệ phát hiện đúng trong khoảng đó. Nhóm thử hiệu chỉnh Platt [51] riêng cho từng mô hình: khớp hàm sigmoid(a × logit(p) + b) trên val, khoá hệ số rồi đo trên test. Hai cột cuối của @tab:ece chỉ tính các phát hiện vượt ngưỡng vận hành đã chốt trong báo cáo test.
 
 !tab ece | ECE trên test trước và sau hiệu chỉnh Platt | 5.2,2.4,2.4,2.6,2.6
 | Mô hình | ECE gốc | ECE Platt | ECE gốc tại ngưỡng | ECE Platt tại ngưỡng |
@@ -280,7 +280,7 @@ Trên GPU, cả năm mô hình đều dưới 60 ms mỗi ảnh. Trên CPU, các
 
 Từ các kết quả trên, nhóm rút ra một số nhận xét:
 
-- **Hai họ YOLO phù hợp với bài toán hơn DETR gốc.** DETR-R50 có nhiều tham số và GFLOPs nhất, huấn luyện lâu nhất nhưng chính xác thấp nhất, và yếu rõ ở biển nhỏ. Kết quả này đúng với DETR gốc; các biến thể như Deformable DETR [49] hay RT-DETR [23] dùng đặc trưng đa tỉ lệ và có thể thu hẹp khoảng cách.
+- **Hai họ YOLO phù hợp với bài toán hơn DETR gốc.** DETR-R50 có nhiều tham số và GFLOPs nhất, huấn luyện lâu nhất nhưng chính xác thấp nhất, và yếu rõ ở biển nhỏ. Kết quả này đúng với DETR gốc; các biến thể như Deformable DETR [48] hay RT-DETR [23] dùng đặc trưng đa tỉ lệ và có thể thu hẹp khoảng cách.
 - **YOLOv8 hơn YOLOv5 cùng cỡ trên val, nhưng khoảng cách ở cỡ s biến mất trên test.** Khoảng hiệu số bootstrap giữa YOLOv5s và YOLOv8s chứa 0 ở cả hai chỉ số (mục 3.8.4), nên chưa thể khẳng định thế hệ nào tốt hơn ở cỡ s.
 - **Độ phân giải là đòn bẩy hiệu quả nhất.** Tăng ảnh từ 640 lên 960 cải thiện mAP@0.5 trên test 3,75 điểm và recall biển cấm 6,26 điểm, nhiều hơn mọi khác biệt giữa các kiến trúc YOLO.
 - **Lỗi chủ yếu là nhầm giữa các biển gần giống nhau**, đặc biệt các biển tốc độ và các biển cấm rẽ, quay đầu. Đây là lý do hệ thống luôn đưa kết quả nhận diện qua bước kiểm duyệt của con người trước khi công bố.

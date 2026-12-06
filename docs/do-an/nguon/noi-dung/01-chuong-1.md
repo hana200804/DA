@@ -30,7 +30,7 @@ Bài toán đặt ra là: với một ảnh RGB, tìm mọi biển báo trong �
 
 ## 1.2. Các nghiên cứu và sản phẩm liên quan
 
-**Bộ dữ liệu biển báo.** GTSRB [16] là bộ phân loại biển báo Đức với hơn 50.000 ảnh đã cắt sẵn, phù hợp bài toán phân loại nhưng không có ngữ cảnh toàn cảnh. GTSDB [17] bổ sung bài toán phát hiện trên ảnh toàn cảnh. Tsinghua-Tencent 100K [18] gồm ảnh đường phố Trung Quốc độ phân giải cao, trong đó biển chiếm tỉ lệ rất nhỏ. Mapillary Traffic Sign Dataset [19] thu thập ảnh cộng đồng trên nhiều quốc gia với hơn 300 lớp biển. Với Việt Nam, các bộ dữ liệu công khai như bộ dữ liệu phát hiện biển báo trên Hugging Face [29] và dữ liệu của cuộc thi Zalo AI Challenge cung cấp ảnh đường phố trong nước. Đồ án dùng bộ dữ liệu [29] (gọi là VN82 vì có 82 lớp gốc) làm nguồn chính.
+**Bộ dữ liệu biển báo.** GTSRB [16] là bộ phân loại biển báo Đức với hơn 50.000 ảnh đã cắt sẵn, phù hợp bài toán phân loại nhưng không có ngữ cảnh toàn cảnh. GTSDB [17] bổ sung bài toán phát hiện trên ảnh toàn cảnh. Tsinghua-Tencent 100K [18] gồm ảnh đường phố Trung Quốc độ phân giải cao, trong đó biển chiếm tỉ lệ rất nhỏ. Mapillary Traffic Sign Dataset [19] thu thập ảnh cộng đồng trên nhiều quốc gia với hơn 300 lớp biển. Với Việt Nam, các bộ dữ liệu công khai như bộ dữ liệu phát hiện biển báo trên Hugging Face [29] và dữ liệu của cuộc thi Zalo AI Challenge cung cấp ảnh đường phố trong nước. Đồ án dùng bộ dữ liệu [29] (gọi là VN82 vì có 82 lớp gốc) làm nguồn chính. Tập kiểm thử ảnh đường phố Mapillary v1 gồm 500 ảnh tại 12 quận Hà Nội, khoảng 82% ban ngày, theo CC BY-SA 4.0; tập đang chờ gán nhãn chuẩn và chưa có kết quả chấm.
 
 **Mô hình.** Các nghiên cứu nhận diện biển báo những năm gần đây chủ yếu dùng bộ phát hiện một giai đoạn họ YOLO vì tốc độ cao, hoặc hai giai đoạn như Faster R-CNN [7] khi ưu tiên độ chính xác. Gần đây các bộ phát hiện dựa trên Transformer như DETR [5] và RT-DETR [23] được đánh giá cao nhờ bỏ được bước NMS. Phần lớn công bố chỉ so sánh trên một bộ công cụ đánh giá của từng mô hình, nên các con số khó so sánh trực tiếp.
 
@@ -97,7 +97,7 @@ DETR (DEtection TRansformer) do Carion và cộng sự công bố năm 2020 [5].
 3. **Decoder Transformer** gồm 6 tầng nhận N = 100 truy vấn đối tượng (object query) đã học. Mỗi truy vấn sinh một dự đoán gồm lớp (kể cả lớp “không có đối tượng”) và khung.
 4. **Ghép cặp Hungary** [13] tìm phép ghép một–một giữa N dự đoán và các đối tượng thật có tổng chi phí nhỏ nhất. Chi phí gồm xác suất lớp, sai số L1 và GIoU [37] của khung. Mất mát chỉ tính trên các cặp đã ghép.
 
-Vì mỗi đối tượng thật chỉ ghép với một dự đoán, DETR không cần NMS và không có tham số anchor. Đổi lại, DETR **hội tụ chậm** (bài báo gốc huấn luyện 300–500 epoch trên COCO) và **yếu với đối tượng nhỏ** vì chỉ dùng một bản đồ đặc trưng độ phân giải thấp [5], [49]. Đây đúng là đặc thù của biển báo, nên đồ án đặt giả thuyết DETR sẽ kém hai họ YOLO ở biển nhỏ.
+Vì mỗi đối tượng thật chỉ ghép với một dự đoán, DETR không cần NMS và không có tham số anchor. Đổi lại, DETR **hội tụ chậm** (bài báo gốc huấn luyện 300–500 epoch trên COCO) và **yếu với đối tượng nhỏ** vì chỉ dùng một bản đồ đặc trưng độ phân giải thấp [5], [48]. Đây đúng là đặc thù của biển báo, nên đồ án đặt giả thuyết DETR sẽ kém hai họ YOLO ở biển nhỏ.
 
 Đề tài ghi đích danh DETR, nên nhóm dùng **DETR-R50 gốc** qua thư viện Hugging Face Transformers [32]. Biến thể thời gian thực RT-DETR [23] được ghi nhận là hướng mở rộng. @tab:so-sanh-3-mo-hinh tóm tắt ba hướng thiết kế.
 
