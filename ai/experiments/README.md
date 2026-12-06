@@ -26,7 +26,7 @@ Ghi SHA-256 của bản gốc và bản nén vào cấu hình hoặc `provenance
 
 Khóa cấu hình chấm trước khi chạy test. Đo hiệu năng trên thiết bị tham chiếu để chốt cấu hình triển khai, rồi dùng cấu hình đó để nghiệm thu thực địa. [Thiết kế AI §4](../../docs/04-thiet-ke-ai.md#chọn-mô-hình-triển-khai--ai-04)
 
-Các báo cáo v1.1 gồm [kết quả lượt chính](main-v1.1.md), [phân tích lỗi trên val](error-analysis-v1.1-val.md), [test PyTorch](test-v1.1.md), [test hai bản YOLOv8n TFLite 640 FP16](test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại), [phép đo HTTP](service-v1.1/README.md), [thí nghiệm YOLOv8s 640/960 đã hoàn tất trên val](yolov8s-960-v1.1-main-s0/README.md), [đối chiếu YOLOv8n 640](yolov8n-640-v1.1-syn-main-s0/README.md) và [YOLOv8s 960 với dữ liệu tổng hợp trên val và test](yolov8s-960-v1.1-syn-main-s0/README.md), cùng [đề xuất triển khai](model-selection-v1.1.md).
+Các báo cáo v1.1 gồm [kết quả lượt chính](main-v1.1.md), [phân tích lỗi trên val](error-analysis-v1.1-val.md), [test PyTorch](test-v1.1.md), [test hai bản YOLOv8n TFLite 640 FP16](test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại), [phép đo HTTP](service-v1.1/README.md), [thí nghiệm YOLOv8s 640/960 đã hoàn tất trên val](yolov8s-960-v1.1-main-s0/README.md), [đối chiếu YOLOv8n 640](yolov8n-640-v1.1-syn-main-s0/README.md) và [YOLOv8s 960 với dữ liệu tổng hợp trên val và test](yolov8s-960-v1.1-syn-main-s0/README.md), cùng [đề xuất triển khai](model-selection-v1.1.md) và [kiểm chứng trên dữ liệu khác nguồn](ngoai-nguon-v1.1/README.md).
 
 ## Sinh thẻ mô hình
 

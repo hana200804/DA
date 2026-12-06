@@ -1,0 +1,56 @@
+{
+  "source": "https://huggingface.co/datasets/vtdung23/zalo-traffic-2020",
+  "revision": "d7f74bd49d9077722c0ad72c1a98f6d307ea352f",
+  "source_annotations_sha256": "5a38da0e3a4465057d2f5c3ffb13423a6de8641f1119db3c4c70c62670b02cbd",
+  "sample_seed": 1729,
+  "sample_count": 1000,
+  "kept_count": 734,
+  "reference_counts": {
+    "VN82": 9978,
+    "VNTS_available": 1170
+  },
+  "vn82_test_gt_sha256": "38cad06f9b0c2960d4c4049f0ebd0de71f8bcefbef472022af10acc0031a9950",
+  "vn82_val_gt_sha256": "e3ccd276014eadd148030941675efeaf06db1c1ad8deddcd80747d40ec8b08e2",
+  "zalo_filtered_csv_sha256": "2a13122658cc0bc190c75c045f987b9f9c1aaeb6b441da06a3c2afc503d594b3",
+  "zalo_detect_gt_sha256": "de4efa59f52f7a4c1e05a820dedf45bef976dbe36291d48e3ee3235d641da310",
+  "zalo_group_gt_sha256": "9d911b28252fe1268448240e97da190fdbb51c5833fcba4b50e9086344724f4d",
+  "vn82_detect_gt_sha256": "02a5fca12e460be9632512d260902b0a7c92dfaa79a08982aa1f0b30f965beb7",
+  "vn82_group_gt_sha256": "fd9903e4c59c1b8fd8a1ac643405a488ea89b3f06f5a0f5e3376fb4da7e5c676",
+  "yolov8s_model_sha256": "0c112880f3ee2f90d645d129b9c80e53af93479f61f2ea57f77a1b8459b41f89",
+  "tflite_model_sha256": "63738ac0f4e006c1e0ec3aab341a624c64cf5eaf9790cded56cc3d329ff31ad0",
+  "runtime": {
+    "python": "3.11.18",
+    "torch": "2.8.0+cpu",
+    "ultralytics": "8.3.203",
+    "numpy": "2.4.6",
+    "pillow": "13.0.0",
+    "opencv": "5.1.0",
+    "ai-edge-litert": "1.2.0"
+  },
+  "runtime_smoke": {
+    "tflite": {
+      "images": 30,
+      "ap50": 0.8808817728326275,
+      "ap50_95": 0.6900701792667031,
+      "recall": 0.8857142857142857,
+      "matched_archived_metrics": true
+    },
+    "yolov8s": {
+      "images": 10,
+      "ap50": 1.0,
+      "ap50_95": 0.7404840484048405,
+      "recall": 1.0,
+      "matched_archived_metrics": true
+    }
+  },
+  "sampling_python": "3.10.12",
+  "evaluation_python": "3.12.15",
+  "evaluation_packages": {
+    "numpy": "2.5.5",
+    "pycocotools": "2.0.11"
+  },
+  "tflite_zalo_predictions_sha256": "7a89673638ec348e1aef0ca295f285feaa44129c9ed986ce5fb74852c4a507c8",
+  "tflite_zalo_predictions_gz_sha256": "e57748dbef40654b7e3984310bc470830ba22ab9657854e545c93660e6fe722e",
+  "yolov8s_zalo_predictions_sha256": "5ec67b61da5717e91280f75229b2109c9fdd4ef6a25d75ff128742b977f666a8",
+  "yolov8s_zalo_predictions_gz_sha256": "f2e1a8eb6dfa7bc4021d00ad52173fe65baf12d9cc4f6cb97e83cc9a22062bd2"
+}
