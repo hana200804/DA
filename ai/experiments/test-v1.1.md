@@ -66,7 +66,7 @@ Cả hai bản dùng cùng 1.700 ảnh test và ngưỡng riêng đã khóa trê
 | [v1.1](yolov8n-640-v1.1-main-s0/tflite-640-fp16-evaluation/README.md) | 78,91% | 63,88% | 85,80% | Chưa đạt | Đạt |
 | [v1.1-syn](yolov8n-640-v1.1-syn-main-s0/tflite-kaggle.md#số-liệu-test) | **81,98%** | 65,25% | **84,82%** | Đạt | Chưa đạt |
 
-Bản syn tăng **3,07 điểm phần trăm** mAP@0.5 và giảm **0,98 điểm phần trăm** recall biển cấm so với bản đang đóng gói. Bản syn vượt mốc NFR-05 của điện thoại **1,98 điểm phần trăm** và còn thiếu **3,02 điểm phần trăm** so với mốc mAP@0.5 85% của server. Recall trước tracker còn thiếu **0,18 điểm phần trăm** để đạt 85%. NFR-01 cần đo FPS trên Android tham chiếu. NFR-06 còn cần đo recall trên video thực địa có tracker. [Đặc tả NFR](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
+Bản syn tăng **3,07 điểm phần trăm** mAP@0.5 và giảm **0,98 điểm phần trăm** recall biển cấm so với bản v1.1. Bản syn vượt mốc NFR-05 của điện thoại **1,98 điểm phần trăm** và còn thiếu **3,02 điểm phần trăm** so với mốc mAP@0.5 85% của server. Recall trước tracker còn thiếu **0,18 điểm phần trăm** để đạt 85%. NFR-01 cần đo FPS trên Android tham chiếu. NFR-06 còn cần đo recall trên video thực địa có tracker. [Đặc tả NFR](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 CSV lưu đủ các chỉ số test và SHA-256 của JSON dự đoán sau giải nén cho cả hai bản TFLite. Thời gian `invoke()` ghi trong hồ sơ TFLite. Các cột thời gian pipeline trong CSV để trống cho hai bản này. [Bảng số liệu CSV](test-v1.1.csv)
 

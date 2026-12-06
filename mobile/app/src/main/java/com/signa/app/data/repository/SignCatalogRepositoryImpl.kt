@@ -47,14 +47,16 @@ class SignCatalogRepositoryImpl internal constructor(
         context.assets.open(BUNDLED_CATALOG).bufferedReader().use { json.decodeFromString<SignCatalogSnapshot>(it.readText()) }
     }, config, json, dispatcher)
 
-    /** Danh mục đóng gói chỉ đọc khi chưa có bản lưu, trên [dispatcher] chứ không ở luồng chính. */
     private val bundled by lazy(readBundled)
+    private val bundledDescriptions by lazy { bundled.types.items.associate { it.code to it.description } }
     private val refreshMutex = Mutex()
     private val source = config.baseUrl.toString()
 
     /** Bản lưu gần nhất theo máy chủ; chưa có thì dùng danh mục đóng gói trong assets. */
     private val snapshots = dao.observe(source).map { entity ->
-        entity?.let { json.decodeFromString<SignCatalogSnapshot>(it.payload) } ?: bundled
+        if (entity == null) return@map bundled
+        val cached = json.decodeFromString<SignCatalogSnapshot>(entity.payload)
+        cached.copy(types = cached.types.copy(items = cached.types.items.map { it.withBundledDescription() }))
     }.flowOn(dispatcher)
     override val catalog = snapshots.map { it.toDomain() }
 
@@ -88,7 +90,7 @@ class SignCatalogRepositoryImpl internal constructor(
             if (failure is ApiException && failure.status < 500) throw failure
             snapshots.first().types.items.firstOrNull { it.code == code } ?: throw failure
         }
-        return type.toDomain()
+        return withContext(dispatcher) { type.withBundledDescription().toDomain() }
     }
 
     private suspend fun save(snapshot: SignCatalogSnapshot) = withContext(dispatcher) {
@@ -96,6 +98,9 @@ class SignCatalogRepositoryImpl internal constructor(
     }
 
     private fun SignTypeDto.withResolvedIcon() = copy(iconUrl = iconUrl?.let(::publicUrl))
+
+    private fun SignTypeDto.withBundledDescription() =
+        if (description.isNullOrBlank()) copy(description = bundledDescriptions[code]) else this
 
     private fun publicUrl(value: String): String? = config.baseUrl.resolve(value)
         ?.takeIf { it.username.isEmpty() && it.password.isEmpty() }

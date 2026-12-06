@@ -1,18 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { reviewApi } from '../api';
-import {
-  Empty,
-  ErrorPanel,
-  Loading,
-  SignGraphic,
-  useLoad,
-} from '../components';
+import { Empty, ErrorPanel, Loading, SignImage, useLoad } from '../components';
 import { errorMessage, SessionExpiredError } from '../domain';
-import { isPublished, type MapSignInput, type MapSignPatch } from '../mapTypes';
+import {
+  isPublished,
+  signTypeIcons,
+  type MapSignInput,
+  type MapSignPatch,
+} from '../mapTypes';
 import { ReviewApiError } from '../reviewApi';
-import { ReviewMap, type MapViewport } from '../reviewMap';
-import type { Location, ReviewDetail } from '../reviewTypes';
+import { ReviewMap } from '../lazyReviewMap';
+import type { MapViewport } from '../reviewMap';
+import { osmDemoLabel, type Location, type ReviewDetail } from '../reviewTypes';
 
 const initialCenter = { lat: 21.019, lng: 105.811 };
 const initialZoom = 14;
@@ -70,6 +70,7 @@ export function MapSigns({
     zoom: initialZoom,
   });
   const [viewport, setViewport] = useState<MapViewport | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -91,6 +92,7 @@ export function MapSigns({
     [token, selectedId],
   );
   const catalog = useLoad(() => reviewApi.mapSignTypes(), [token]);
+  const icons = useMemo(() => signTypeIcons(catalog.data), [catalog.data]);
   const sign = detail.data?.id === selectedId ? detail.data : null;
   const published = sign && isPublished(sign.status) ? sign : null;
   const signs = map.data?.mode === 'SIGNS' ? map.data.items : undefined;
@@ -314,11 +316,49 @@ export function MapSigns({
                 : published?.location
             }
             nearby={signs}
+            icons={icons}
             clusters={clusters}
             onChange={draft && !busy ? changePosition : undefined}
             onViewport={setViewport}
             onSelect={!action ? (marker) => select(marker.id) : undefined}
           />
+          <div className="map-osm-legend">
+            <span>● {osmDemoLabel}</span>
+            <a href="https://www.openstreetmap.org/copyright">
+              © OpenStreetMap contributors (ODbL)
+            </a>
+          </div>
+          {!!signs?.length && !action && (
+            <details
+              onToggle={(event) => setListOpen(event.currentTarget.open)}
+            >
+              <summary>Danh sách biển trong vùng ({signs.length})</summary>
+              {listOpen && (
+                <label className="field">
+                  Chọn biển trong vùng
+                  <select
+                    value={
+                      signs.some((item) => item.id === selectedId)
+                        ? (selectedId ?? '')
+                        : ''
+                    }
+                    onChange={(event) => {
+                      if (event.target.value) select(event.target.value);
+                    }}
+                  >
+                    <option value="">Chọn biển</option>
+                    {signs.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.signTypeCode} · {item.location.lat.toFixed(5)},{' '}
+                        {item.location.lng.toFixed(5)}
+                        {item.source === 'OSM_DEMO' ? ` · ${osmDemoLabel}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </details>
+          )}
           {map.loading && (
             <p className="muted" role="status">
               Đang tải biển trong vùng…
@@ -327,6 +367,12 @@ export function MapSigns({
           {map.error && <ErrorPanel message={map.error} retry={map.refresh} />}
           {map.data?.mode === 'CLUSTERS' && (
             <p className="muted">Chọn một cụm để phóng to và xem từng biển.</p>
+          )}
+          {map.data?.mode === 'SIGNS' && map.data.truncated && (
+            <p className="muted" role="status">
+              Vùng có nhiều biển hơn giới hạn hiển thị. Hãy phóng to hoặc thu
+              hẹp vùng xem.
+            </p>
           )}
           {signs?.length === 0 && (
             <p className="muted">Chưa có biển trong vùng đang xem.</p>
@@ -349,7 +395,10 @@ export function MapSigns({
           {published && !action && (
             <section className="duplicates">
               <div className="review-sign-title">
-                <SignGraphic code={published.signTypeCode} />
+                <SignImage
+                  code={published.signTypeCode}
+                  src={icons.get(published.signTypeCode)}
+                />
                 <div>
                   <span className="code">{published.signTypeCode}</span>
                   <h3>{published.signName || published.signTypeCode}</h3>
@@ -359,9 +408,11 @@ export function MapSigns({
                 <div>
                   <dt>Trạng thái</dt>
                   <dd>
-                    {published.status === 'APPROVED'
-                      ? 'Đã duyệt'
-                      : 'Đang rà soát'}
+                    {published.source === 'OSM_DEMO'
+                      ? osmDemoLabel
+                      : published.status === 'APPROVED'
+                        ? 'Đã duyệt'
+                        : 'Đang rà soát'}
                   </dd>
                 </div>
                 <div>
@@ -380,6 +431,12 @@ export function MapSigns({
                   </dd>
                 </div>
               </dl>
+              {published.source === 'OSM_DEMO' && (
+                <p className="muted">
+                  Vị trí suy từ thuộc tính đường của OpenStreetMap, chưa khảo
+                  sát thực địa.
+                </p>
+              )}
               {(canReadAudit || canEdit) && (
                 <div className="modal-actions">
                   {canReadAudit && (

@@ -101,8 +101,8 @@ function Brand() {
         </svg>
       </span>
       <span>
-        vision<span>map</span>
-        <small>ADMIN WORKSPACE</small>
+        Signa
+        <small>QUẢN TRỊ BIỂN BÁO</small>
       </span>
     </span>
   );
@@ -201,7 +201,7 @@ function Workspace() {
     return () => clearTimeout(timer);
   }, [toast]);
   useEffect(() => {
-    document.title = `VisionMap · ${menu.find((m) => m.id === page)?.title}`;
+    document.title = `Signa · ${menu.find((m) => m.id === page)?.title}`;
   }, [page]);
   async function doLogout() {
     if (!admin) return;
@@ -321,7 +321,7 @@ function Workspace() {
           className="brand-link"
           href="#overview"
           onClick={() => navigate('overview')}
-          aria-label="VisionMap — Tổng quan"
+          aria-label="Signa — Tổng quan"
         >
           <Brand />
         </a>
@@ -330,7 +330,7 @@ function Workspace() {
             <ShieldCheck size={17} />
           </span>
           <span>
-            Quản trị hệ thống<small>VisionMap Workspace</small>
+            Quản trị hệ thống<small>Dữ liệu biển báo</small>
           </span>
           <ChevronRight size={15} />
         </div>
@@ -446,7 +446,7 @@ function Workspace() {
         <main id="main-content" tabIndex={-1} key={version}>
           <div className="content-wrap">{renderPage(admin)}</div>
           <footer className="site-footer">
-            <span>© {new Date().getFullYear()} VisionMap</span>
+            <span>© {new Date().getFullYear()} Signa</span>
             <span>
               Thông tin chính xác. Hành trình an toàn.
               <span className="footer-leaf">✳</span>
@@ -471,7 +471,7 @@ function Workspace() {
       )}
       {logout && (
         <Modal
-          title="Đăng xuất khỏi VisionMap?"
+          title="Đăng xuất khỏi Signa?"
           eyebrow="TÀI KHOẢN"
           onClose={() => setLogout(false)}
           busy={busy}
@@ -525,7 +525,7 @@ function Workspace() {
       )}
       {help && (
         <Modal
-          title="Làm quen với VisionMap"
+          title="Làm quen với Signa"
           eyebrow="HƯỚNG DẪN SỬ DỤNG"
           onClose={() => setHelp(false)}
         >
@@ -554,8 +554,9 @@ function Workspace() {
             <div>
               <h3>Theo dõi cộng đồng</h3>
               <p>
-                Xem thống kê và lịch sử đăng tải của từng người dùng. Mở bản ghi
-                để xử lý hoặc xóa biển sai.
+                {isDemo
+                  ? 'Xem thống kê và lịch sử đăng tải của từng người dùng. Mở bản ghi để xử lý hoặc xóa biển sai.'
+                  : 'Mở Báo cáo cộng đồng để xem phản hồi về biển sai và Lịch sử xử lý để tra cứu các quyết định.'}
               </p>
             </div>
           </div>
@@ -604,7 +605,7 @@ function Login({
       <section className="login-story">
         <Brand />
         <div className="login-story-copy">
-          <span className="eyebrow">VISIONMAP ADMIN WORKSPACE</span>
+          <span className="eyebrow">QUẢN TRỊ BIỂN BÁO SIGNA</span>
           <h1>
             Biển báo rõ ràng.
             <br />
@@ -666,7 +667,7 @@ function Login({
             <ShieldCheck size={25} />
           </span>
           <div className="eyebrow">CHÀO MỪNG TRỞ LẠI</div>
-          <h2>{isDemo ? 'Khám phá VisionMap' : 'Đăng nhập quản trị'}</h2>
+          <h2>{isDemo ? 'Khám phá Signa' : 'Đăng nhập quản trị'}</h2>
           <p>
             {isDemo
               ? 'Thử các chức năng quản lý biển báo với dữ liệu mẫu.'
@@ -750,7 +751,7 @@ function Login({
           )}
         </form>
         <footer>
-          © {new Date().getFullYear()} VisionMap{' '}
+          © {new Date().getFullYear()} Signa{' '}
           <span>Thông tin chính xác. Hành trình an toàn.</span>
         </footer>
       </section>

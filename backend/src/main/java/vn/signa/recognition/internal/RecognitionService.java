@@ -62,6 +62,8 @@ public class RecognitionService {
    * @param clientIp {@code request.getRemoteAddr()}, đã qua {@code forward-headers-strategy}
    */
   public DetectResult detect(MultipartFile upload, String model, String clientIp) {
+    int ipLimit = Math.max(properties.guestPerMinute(), properties.userPerMinute()) * 2;
+    limiter.acquire(new RateLimit("rl:recognize:all-ip:" + clientIp, ipLimit));
     limiter.acquire(
         RateLimit.forCaller(
             caller.userId(), clientIp, properties.guestPerMinute(), properties.userPerMinute()));
@@ -76,7 +78,8 @@ public class RecognitionService {
         detections(image, detection));
   }
 
-  public CompareResult compare(MultipartFile upload, String userId) {
+  public CompareResult compare(MultipartFile upload, String userId, String clientIp) {
+    limiter.acquire(new RateLimit("rl:compare:ip:" + clientIp, 30));
     limiter.acquire(new RateLimit("rl:compare:user:" + userId, COMPARISONS_PER_MINUTE));
     PreparedImage image = prepare(upload);
     List<CompareResult.ModelResult> results =

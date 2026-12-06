@@ -15,12 +15,12 @@ import {
   Loading,
   Modal,
   Pagination,
-  SignGraphic,
+  SignImage,
   useLoad,
 } from '../components';
 import { dateLabel, errorMessage, SessionExpiredError } from '../domain';
 import { ReviewApiError } from '../reviewApi';
-import { ReviewMap } from '../reviewMap';
+import { ReviewMap } from '../lazyReviewMap';
 import {
   reportReasonLabels,
   type ReportDecision,
@@ -51,6 +51,7 @@ export function SignReports({
     [token, page, status],
   );
   const data = result.data;
+  const catalog = useLoad(() => reviewApi.mapSignTypes(), [token]);
   const selected = data?.rows.find((group) => group.sign.id === selectedId);
 
   useEffect(() => {
@@ -141,7 +142,15 @@ export function SignReports({
                                 onClick={() => setSelectedId(sign.id)}
                               >
                                 <span className="sign-tile">
-                                  <SignGraphic code={sign.signTypeCode} />
+                                  <SignImage
+                                    code={sign.signTypeCode}
+                                    src={
+                                      catalog.data?.find(
+                                        ({ code }) =>
+                                          code === sign.signTypeCode,
+                                      )?.iconUrl
+                                    }
+                                  />
                                 </span>
                                 <span>
                                   <span className="code">
@@ -219,6 +228,11 @@ export function SignReports({
               .join(',')
           }
           group={selected}
+          iconUrl={
+            catalog.data?.find(
+              ({ code }) => code === selected.sign.signTypeCode,
+            )?.iconUrl
+          }
           conflict={conflict}
           token={token}
           onClose={() => setSelectedId(null)}
@@ -241,6 +255,7 @@ export function SignReports({
 
 function ReportDialog({
   group,
+  iconUrl,
   conflict,
   token,
   onClose,
@@ -248,6 +263,7 @@ function ReportDialog({
   onConflict,
 }: {
   group: ReportGroup;
+  iconUrl?: string | null;
   conflict: string;
   token: string;
   onClose: () => void;
@@ -353,6 +369,7 @@ function ReportDialog({
             <Evidence
               src={report.photoUrl}
               code={sign.signTypeCode}
+              iconUrl={iconUrl}
               demo={isDemo}
             />
           ) : (
@@ -367,7 +384,7 @@ function ReportDialog({
         </div>
         <div>
           <div className="review-sign-title">
-            <SignGraphic code={sign.signTypeCode} />
+            <SignImage code={sign.signTypeCode} src={iconUrl} />
             <div>
               <span className="code">{sign.signTypeCode}</span>
               <h3>{sign.signName || sign.signTypeCode}</h3>

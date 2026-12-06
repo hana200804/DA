@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.RatingValue;
 import vn.signa.sign.internal.map.MapResult.LatLng;
 import vn.signa.sign.internal.map.MapResult.MapCluster;
@@ -25,7 +26,7 @@ public class MapSignRepository {
       """
       SELECT id, sign_type_code, category_code,
              ST_Latitude(location) AS lat, ST_Longitude(location) AS lng,
-             heading_deg, status, confidence
+             heading_deg, status, confidence, source
       FROM signs
       """;
 
@@ -43,7 +44,7 @@ public class MapSignRepository {
       SELECT s.id, s.sign_type_code, s.category_code,
              ST_Latitude(s.location) AS lat, ST_Longitude(s.location) AS lng,
              s.heading_deg, s.status, s.confidence, s.confirm_count, s.deny_count,
-             s.updated_at, s.cover_crop_key, r.value AS my_rating
+             s.updated_at, s.cover_crop_key, s.source, r.value AS my_rating
       FROM signs s
       LEFT JOIN sign_ratings r ON r.sign_id = s.id AND r.user_id = :user
       WHERE s.id = :id AND
@@ -71,7 +72,8 @@ public class MapSignRepository {
 
   /** Mật độ toàn bộ biển đã duyệt cho thống kê quản trị. */
   public List<MapCluster> countApprovedByCell(int zoom) {
-    var approved = jdbc.sql(CLUSTERS_SQL + " WHERE status = 'APPROVED'" + CLUSTERS_GROUP);
+    var approved =
+        jdbc.sql(CLUSTERS_SQL + " WHERE status = 'APPROVED' AND source = 'FIELD'" + CLUSTERS_GROUP);
     return clusters(approved, GridCell.sizeDeg(zoom));
   }
 
@@ -104,7 +106,8 @@ public class MapSignRepository {
                   rs.getInt("confirm_count"),
                   rs.getInt("deny_count"),
                   utc(rs.getObject("updated_at", LocalDateTime.class)),
-                  rs.getString("cover_crop_key"));
+                  rs.getString("cover_crop_key"),
+                  SignSource.valueOf(rs.getString("source")));
           String value = rs.getString("my_rating");
           return new RatedDetailRow(sign, value == null ? null : RatingValue.valueOf(value));
         })
@@ -125,7 +128,8 @@ public class MapSignRepository {
       int confirmCount,
       int denyCount,
       Instant updatedAt,
-      String coverCropKey) {}
+      String coverCropKey,
+      SignSource source) {}
 
   private static String where(MapQuery query) {
     StringBuilder sql =
@@ -156,7 +160,8 @@ public class MapSignRepository {
         location(rs),
         rs.getObject("heading_deg", Integer.class),
         rs.getString("status"),
-        rs.getDouble("confidence"));
+        rs.getDouble("confidence"),
+        SignSource.valueOf(rs.getString("source")));
   }
 
   private static LatLng location(ResultSet rs) throws SQLException {

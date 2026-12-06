@@ -3,11 +3,15 @@ import {
   Map as LibreMap,
   Marker,
   NavigationControl,
+  setWorkerUrl,
+  type MapLayerMouseEvent,
   type StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { MapBounds, MapCluster } from './mapTypes';
-import type { Location, NearbySign } from './reviewTypes';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import type { MapBounds, MapCluster, SignTypeIcons } from './mapTypes';
+import { drawSignLayer, signHitLayer } from './reviewMapSigns';
+import { osmDemoLabel, type Location, type NearbySign } from './reviewTypes';
 
 const rasterStyle: StyleSpecification = {
   version: 8,
@@ -30,10 +34,13 @@ const rasterStyle: StyleSpecification = {
 
 export type MapViewport = { bounds: MapBounds; center: Location; zoom: number };
 
-type MapProps = {
+setWorkerUrl(workerUrl);
+
+export type MapProps = {
   center: Location;
   location?: Location;
   nearby?: NearbySign[];
+  icons?: SignTypeIcons;
   clusters?: MapCluster[];
   density?: MapCluster[];
   fitBounds?: MapBounds;
@@ -52,6 +59,7 @@ export function ReviewMap({
   center,
   location,
   nearby,
+  icons,
   clusters,
   density,
   fitBounds,
@@ -66,6 +74,8 @@ export function ReviewMap({
   const pinRef = useRef<Marker | null>(null);
   const change = useRef(onChange);
   const select = useRef(onSelect);
+  const visibleSigns = useRef(new Map<string, NearbySign>());
+  const loadedIcons = useRef(new Map<string, string>());
   const [unavailable, setUnavailable] = useState(false);
   const editable = !!onChange;
   const selectable = !!onSelect;
@@ -103,6 +113,7 @@ export function ReviewMap({
     return () => {
       pinRef.current?.remove();
       pinRef.current = null;
+      loadedIcons.current.clear();
       map.remove();
       mapRef.current = null;
     };
@@ -197,6 +208,59 @@ export function ReviewMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    visibleSigns.current = new Map(nearby?.map((sign) => [sign.id, sign]));
+    if (!nearby && !map.getLayer(signHitLayer)) return;
+    const updateLayer = () =>
+      drawSignLayer(map, nearby ?? [], icons, loadedIcons.current);
+    if (map.getLayer(signHitLayer) || map.isStyleLoaded()) updateLayer();
+    else {
+      const paintWhenReady = () => {
+        if (map.getLayer(signHitLayer)) return;
+        updateLayer();
+      };
+      const load = map.on('load', paintWhenReady);
+      const idle = map.on('idle', paintWhenReady);
+      return () => {
+        load.unsubscribe();
+        idle.unsubscribe();
+      };
+    }
+  }, [nearby, icons]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const hoveredSign = (event: MapLayerMouseEvent) =>
+      visibleSigns.current.get(event.features?.[0]?.properties.id);
+    const clearHover = () => {
+      map.getCanvas().title = '';
+      map.getCanvas().style.cursor = '';
+    };
+    const hover = map.on('mousemove', signHitLayer, (event) => {
+      const sign = hoveredSign(event);
+      if (!sign) return;
+      map.getCanvas().title =
+        sign.source === 'OSM_DEMO'
+          ? `${sign.signTypeCode} · ${osmDemoLabel}`
+          : sign.signTypeCode;
+      if (selectable) map.getCanvas().style.cursor = 'pointer';
+    });
+    const leave = map.on('mouseleave', signHitLayer, clearHover);
+    const click = map.on('click', signHitLayer, (event) => {
+      const sign = hoveredSign(event);
+      if (sign) select.current?.(sign);
+    });
+    return () => {
+      hover.unsubscribe();
+      leave.unsubscribe();
+      click.unsubscribe();
+      clearHover();
+    };
+  }, [selectable]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
     const markers: Marker[] = [];
     const add = (element: HTMLElement, point: Location, click?: () => void) => {
       if (element instanceof HTMLButtonElement) element.type = 'button';
@@ -210,21 +274,6 @@ export function ReviewMap({
       );
     };
 
-    for (const sign of nearby ?? []) {
-      const element = document.createElement(selectable ? 'button' : 'span');
-      element.className = 'review-map-sign';
-      element.title = sign.signTypeCode;
-      if (selectable)
-        element.setAttribute(
-          'aria-label',
-          `Chọn biển ${sign.signTypeCode} · ${sign.id}`,
-        );
-      add(
-        element,
-        sign.location,
-        selectable ? () => select.current?.(sign) : undefined,
-      );
-    }
     for (const cluster of clusters ?? []) {
       const element = document.createElement('button');
       element.className = 'review-map-cluster';
@@ -253,7 +302,7 @@ export function ReviewMap({
     }
 
     return () => markers.forEach((marker) => marker.remove());
-  }, [nearby, clusters, density, selectable]);
+  }, [clusters, density]);
 
   return (
     <div

@@ -61,6 +61,7 @@ logging:
       console: logstash
 
 signa:
+  public-base-url: ${SIGNA_PUBLIC_BASE_URL:}
   minio:
     endpoint: ${SIGNA_MINIO_ENDPOINT:http://localhost:9000}
     public-endpoint: ${SIGNA_MINIO_PUBLIC_ENDPOINT:http://localhost:9000}
@@ -82,6 +83,9 @@ signa:
       smtp-host: ${SIGNA_SMTP_HOST:localhost}
       smtp-port: ${SIGNA_SMTP_PORT:1025}
       smtp-from: ${SIGNA_SMTP_FROM:no-reply@signa.local}
+      smtp-username: ${SIGNA_SMTP_USERNAME:}
+      smtp-password: ${SIGNA_SMTP_PASSWORD:}
+      smtp-starttls: ${SIGNA_SMTP_STARTTLS:false}
   catalog:
     # Lát 2. Nạp ai/data/labels.yaml (signa.labels-path) khi khởi động; cũng bật bằng --import-labels.
     import-on-startup: ${SIGNA_CATALOG_IMPORT_ON_STARTUP:false}

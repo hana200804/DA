@@ -35,7 +35,7 @@ class SignRepository implements SignCategoryUpdater {
                AS deny_since_review,
              ST_Latitude(location) AS lat, ST_Longitude(location) AS lng
       FROM signs
-      WHERE category_code = :category AND status <> 'REMOVED'
+      WHERE category_code = :category AND source = 'FIELD' AND status <> 'REMOVED'
         AND (status <> 'REJECTED' OR reviewed_at >= :rejectedSince)
         AND ST_Distance_Sphere(location, ST_GeomFromText(:point, 4326, 'axis-order=long-lat'),
                                :earthRadius) <= :radius

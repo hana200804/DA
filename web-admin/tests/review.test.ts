@@ -1068,6 +1068,16 @@ test('FR-35 chỉ gửi ảnh minh họa không vượt quá 1.000.000 byte', as
   });
 });
 
+test('demo FR-35 nạp mô tả cho toàn bộ 46 lớp nhận diện', () =>
+  withDemoStorage(async () => {
+    const types = (await catalogDemo.catalogTypes()).filter(
+      (row) => row.recognizable,
+    );
+    assert.equal(types.length, 46);
+    assert.ok(types.every((row) => row.description?.trim()));
+    assert.equal(types.find((row) => row.code === 'P.127_80')?.speedKmh, 80);
+  }));
+
 test('demo FR-35 sửa danh mục, tải ảnh và giữ lịch sử loại đã ngừng dùng', () =>
   withDemoStorage(async () => {
     const code = 'P.999';
@@ -1448,6 +1458,7 @@ test('FR-38 gọi thống kê với quyền Bearer và ngày UTC, giữ dữ li�
       { categoryCode: 'PROHIBITORY', name: 'Biển cấm', count: 2 },
     ],
     densityCells: [{ location: { lat: 21.03, lng: 105.8 }, count: 2 }],
+    signSourceCounts: { communityApproved: 2, osmDemo: 5 },
   };
   await mockFetch([Response.json(statistics)], async (calls) => {
     assert.deepEqual(

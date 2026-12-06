@@ -76,7 +76,7 @@
   "field": null,
   "inputSize": 960,
   "weightsSha256": "0c112880f3ee2f90d645d129b9c80e53af93479f61f2ea57f77a1b8459b41f89",
-  "sizeMb": null,
+  "sizeMb": 22.632362,
   "cpuMsPerImage": null,
   "gpuMsPerImage": null,
   "serverLatencyP95Ms": null,

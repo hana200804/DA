@@ -138,6 +138,7 @@ public final class LabelsYamlParser {
         String code = null;
         String category = null;
         String name = null;
+        String description = null;
         for (NodeTuple field : fields.getValue()) {
           Node value = field.getValueNode();
           switch (key(field)) {
@@ -145,13 +146,15 @@ public final class LabelsYamlParser {
             case "code" -> code = text(value, "code");
             case "category" -> category = text(value, "category");
             case "name" -> name = text(value, "name");
+            case "description" -> description = text(value, "description");
             case "speed_kmh" -> speed = integer(value, "speed_kmh");
             default -> {
               // Trường khác được bỏ qua.
             }
           }
         }
-        result.add(new LabelMap.LabelClass(id, code, category, name, speed, line(item)));
+        result.add(
+            new LabelMap.LabelClass(id, code, category, name, description, speed, line(item)));
       }
       return result;
     }

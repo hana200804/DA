@@ -1,0 +1,18 @@
+# Ghép sau compose.yaml và các override local. Chỉ bật khi chạy Cloudflare Tunnel.
+services:
+  backend:
+    environment:
+      SIGNA_PUBLIC_BASE_URL: ${SIGNA_PUBLIC_BASE_URL:?Đặt origin HTTPS cho tunnel}
+      SIGNA_MINIO_PUBLIC_ENDPOINT: ${SIGNA_PUBLIC_BASE_URL:?Đặt origin HTTPS cho tunnel}
+
+  nginx:
+    ports: !override
+      - "127.0.0.1:8080:8081"
+    volumes:
+      - ./nginx/tunnel.conf:/etc/nginx/conf.d/tunnel.conf:ro
+      - type: bind
+        source: ${SIGNA_TUNNEL_NGINX_DIR:?Đặt thư mục cấu hình peer tunnel}
+        target: /etc/nginx/signa/tunnel
+        read_only: true
+        bind:
+          create_host_path: false

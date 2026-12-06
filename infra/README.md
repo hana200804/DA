@@ -12,7 +12,8 @@ và tạo cấu hình local.
 cp infra/.env.example infra/.env
 ```
 
-Đổi các mật khẩu và khoá truy cập mẫu trong `infra/.env`. Đặt
+Đổi các mật khẩu và khoá truy cập mẫu trong `infra/.env`. Tạo bí mật bằng
+`openssl rand -hex 32` và lưu vào `SIGNA_OTP_SECRET` để backend khởi động. Đặt
 `SIGNA_BOOTSTRAP_ADMIN_EMAIL` và `SIGNA_BOOTSTRAP_ADMIN_PASSWORD` nếu cần tạo
 quản trị viên đầu tiên. Giữ `infra/.env` ngoài Git.
 
@@ -45,7 +46,9 @@ Khi khởi tạo volume MySQL, script dùng `SIGNA_DB_MIGRATOR_USER` và
 khác `root` và có 1–32 ký tự trong tập `A–Z`, `a–z`, `0–9`, `_`, `.`, `-`.
 Với volume đã tạo, cần đổi tài khoản trong MySQL trước khi đổi cấu hình kết nối.
 
-Mặc định Compose dùng checkpoint và thẻ mô hình trong `ai/models/`. Để dùng
+Mặc định Compose dùng checkpoint và thẻ mô hình trong `ai/models/`. Script
+tải từng thẻ mô hình cập nhật từ Release `models-v1.1` và kiểm SHA-256 theo
+manifest trong repo. Nếu trọng số đã khớp, script chỉ tải thẻ mô hình. Để dùng
 thư mục khác, truyền đường dẫn cho `./ai/scripts/download_models.sh` và đặt
 `SIGNA_RECOGNITION_MODELS_DIR` trong `infra/.env` trỏ tới thư mục đó.
 Đường dẫn tương đối tính từ `infra/`. Compose mount thư mục ở chế độ chỉ
@@ -154,6 +157,50 @@ theo `unless-stopped`. Flyway chạy một lần và thoát trước khi backend
 
 Xem [kịch bản k6](../backend/src/test/k6/README.md) để kiểm thử sau khi
 nạp dữ liệu mẫu và khi nhận diện đã sẵn sàng.
+
+## HTTPS tạm thời qua Cloudflare Tunnel
+
+Quick Tunnel cấp origin HTTPS tạm và chuyển tiếp tới gateway
+`http://127.0.0.1:8080`. Ghép `infra/compose.tunnel.yaml` sau các cấu hình
+Compose local. Override này chỉ publish listener tunnel qua loopback host.
+Đặt `SIGNA_PUBLIC_BASE_URL` thành origin HTTPS hiện tại, bỏ dấu `/` ở cuối.
+Web gọi API cùng origin. Backend dùng origin này cho CORS và để ký URL ảnh
+MinIO qua gateway. Các dịch vụ nội bộ chỉ nghe trong Docker hoặc trên host
+local.
+
+Đặt `SIGNA_TUNNEL_NGINX_DIR` thành thư mục chứa hai tệp cấu hình nginx.
+`peer.conf` chứa `set_real_ip_from <IP peer Docker>;` và `peer.map` chứa
+`<IP peer Docker> 1;`. Dùng đúng IP gateway của mạng Compose chuyển tiếp
+kết nối từ cổng loopback vào container, ví dụ `172.18.0.1`.
+Nginx đọc `CF-Connecting-IP` trên listener này từ đúng peer đã cấu hình.
+HTTPS tại Cloudflare được nhận biết qua `X-Forwarded-Proto` trên cùng kết
+nối tin cậy. Chế độ HTTPS trực tiếp dựa vào TLS của nginx.
+
+Mỗi lần tạo tunnel mới, cập nhật origin và build lại APK bằng
+`-Psigna.apiBaseUrl=https://<host>/api/v1/ -Psigna.useFakeBackend=false`.
+Khi dừng tunnel, chạy lại bộ cấu hình Compose local gốc để phục hồi listener
+và địa chỉ ảnh local.
+
+## Email OTP
+
+Đăng ký tạo tài khoản hoạt động ngay. Email chỉ dùng cho quên mật khẩu và
+gửi lại OTP. Mailpit là mặc định local và chỉ nhận thư trong máy chạy
+Signa.
+
+Để gửi thư qua Gmail, đặt các biến sau trong `infra/.env`. Dùng địa chỉ
+Gmail của người vận hành cho cả `SIGNA_SMTP_USERNAME` và `SIGNA_SMTP_FROM`.
+Tạo Gmail App Password trong Google Account sau khi bật xác minh hai bước,
+rồi lưu vào `SIGNA_SMTP_PASSWORD`. Giữ `infra/.env` ở quyền `600` và
+tạo lại container backend sau khi sửa.
+
+```dotenv
+SIGNA_SMTP_HOST=smtp.gmail.com
+SIGNA_SMTP_PORT=587
+SIGNA_SMTP_STARTTLS=true
+SIGNA_SMTP_USERNAME=
+SIGNA_SMTP_FROM=
+SIGNA_SMTP_PASSWORD=
+```
 
 ## Chạy tài khoản Android qua USB trên Windows
 

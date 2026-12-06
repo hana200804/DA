@@ -703,6 +703,20 @@ tbody tr:hover {
   width: 100px;
   height: 100px;
 }
+.sign-code {
+  border: 1px solid #b8bec4;
+  border-radius: 4px;
+  background: #f3f4f5;
+  color: #343a40;
+  font:
+    700 9px/1.1 Consolas,
+    monospace;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sign-graphic.sign-code.large {
+  font-size: 16px;
+}
 .sign-image {
   height: 32px;
   width: 32px;
@@ -1691,7 +1705,7 @@ tbody tr:hover {
   border-radius: 8px;
   overflow: hidden;
 }
-.evidence-empty .sign-graphic {
+.evidence-empty :is(.sign-graphic, .sign-image) {
   z-index: 1;
   filter: drop-shadow(0 6px 8px #6f8d6420);
   margin-bottom: 25px;
@@ -2997,7 +3011,6 @@ tbody tr:hover {
 .review-map-pin[role='img'] {
   pointer-events: none;
 }
-.review-map-sign,
 .review-map-cluster,
 .review-map-density {
   display: grid;
@@ -3012,13 +3025,17 @@ tbody tr:hover {
   font-weight: 700;
   line-height: 1;
 }
-.review-map-sign {
-  width: 12px;
-  height: 12px;
+.map-osm-legend {
+  color: #503e94;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: space-between;
+  margin-block: 8px;
 }
-.admin-map .review-map-sign {
-  width: 18px;
-  height: 18px;
+.map-osm-legend a {
+  color: inherit;
+  text-decoration: underline;
 }
 .review-map-cluster {
   width: 34px;
@@ -3027,11 +3044,9 @@ tbody tr:hover {
 .review-map-density {
   color: #162c23;
 }
-button.review-map-sign,
 button.review-map-cluster {
   cursor: pointer;
 }
-button.review-map-sign:focus-visible,
 button.review-map-cluster:focus-visible {
   outline: 2px solid #0b392b;
 }

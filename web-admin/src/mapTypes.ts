@@ -16,11 +16,17 @@ export interface MapCluster {
   count: number;
 }
 export type MapResult =
-  | { mode: 'SIGNS'; items: MapSign[] }
+  | { mode: 'SIGNS'; items: MapSign[]; truncated?: boolean }
   | { mode: 'CLUSTERS'; items: MapCluster[] };
 export interface MapSignType {
   code: string;
   name: string;
+  iconUrl?: string | null;
+}
+export type SignTypeIcons = ReadonlyMap<string, string | null | undefined>;
+
+export function signTypeIcons(types?: MapSignType[] | null): SignTypeIcons {
+  return new Map(types?.map(({ code, iconUrl }) => [code, iconUrl]));
 }
 export interface MapSignInput {
   signTypeCode: string;

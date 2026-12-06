@@ -79,6 +79,28 @@ Quy tắc:
 - Biển lắp theo QCVN 41:2019 vẫn còn trên đường: dữ liệu gồm cả hai kiểu biển; mã khác nhau giữa hai phiên bản được ghi bảng đối chiếu trong `labels.yaml`.
 - Loại biển chỉ quản trị viên nhập tay (mô hình không nhận diện) nằm trong CSDL với `label_id = NULL`, không có trong `labels.yaml`.
 
+Mô tả ý nghĩa và hiệu lực của 46 lớp v1 nằm trong trường `description` của
+[`labels.yaml`](../ai/data/labels.yaml), kèm [bảng đối chiếu phụ lục QCVN 41:2024/BGTVT](../ai/data/sources/qcvn41-descriptions.md).
+Sau khi cập nhật dữ liệu, chạy lệnh dưới đây từ gốc kho để sinh lại danh mục Android,
+ảnh 128 px và dữ liệu mẫu của web và backend. Nếu cần điền mô tả vào CSDL đã triển khai,
+truyền thêm `--migration` với đường dẫn migration Flyway mới. Khi sửa một
+mô tả mặc định đã tồn tại, migration cần so với nội dung mặc định trước đó
+để giữ mô tả do quản trị viên chỉnh sửa.
+
+```sh
+PYTHONPATH=ai/src python3 ai/scripts/export_sign_catalog.py
+```
+
+### Biển minh hoạ trên bản đồ demo
+
+Các biển có nguồn `OSM_DEMO` là dữ liệu minh hoạ suy từ thuộc tính đường của
+OpenStreetMap, không phải kết quả khảo sát thực địa. Vị trí, loại biển và hướng
+suy ra có thể khác hiện trường. Web quản trị gắn nhãn cho các mục này và
+tách chúng khỏi thống kê kiểm duyệt thực địa (FR-05, FR-38).
+
+© OpenStreetMap contributors. Dữ liệu theo
+[Open Database License (ODbL)](https://www.openstreetmap.org/copyright).
+
 ## 3. Hướng dẫn gán nhãn
 
 Công cụ: CVAT (tự cài bằng Docker) hoặc Label Studio, xuất định dạng YOLO.

@@ -25,6 +25,9 @@ class LabelsYamlParserTest {
         .extracting(LabelMap.Category::sortOrder)
         .containsExactly(1, 2, 3, 4, 5);
     assertThat(map.classes()).hasSize(46);
+    assertThat(map.classes())
+        .extracting(LabelMap.LabelClass::description)
+        .allMatch(description -> description != null && !description.isBlank());
     assertThat(map.classes()).extracting(LabelMap.LabelClass::id).doesNotHaveDuplicates();
     assertThat(map.classes().getFirst())
         .isEqualTo(
@@ -33,6 +36,7 @@ class LabelsYamlParserTest {
                 "P.102",
                 "prohibitory",
                 "Cấm đi ngược chiều",
+                map.classes().getFirst().description(),
                 null,
                 map.classes().getFirst().line()));
 

@@ -107,6 +107,11 @@ class MapIT extends IntegrationTest {
     }
     assertThat(total).isEqualTo(600);
     assertThat(body.get("items").size()).isGreaterThan(1);
+
+    JsonNode detailed = ok("/api/v1/signs?bbox=-130,-10,-129,-9&zoom=17&signTypeCodes=" + q(type));
+    assertThat(detailed.path("mode").asString()).isEqualTo("SIGNS");
+    assertThat(detailed.path("items").size()).isEqualTo(600);
+    assertThat(detailed.path("truncated").asBoolean()).isFalse();
   }
 
   @Test

@@ -27,6 +27,7 @@ import vn.signa.identity.api.AuthenticatedUser;
 import vn.signa.identity.web.WithApiSecurity;
 import vn.signa.shared.web.GlobalExceptionHandler;
 import vn.signa.shared.web.RequestIdFilter;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.RatingValue;
 import vn.signa.sign.internal.map.BoundingBox;
 import vn.signa.sign.internal.map.MapQuery;
@@ -64,7 +65,9 @@ class SignMapControllerTest {
                         new LatLng(21.0285, 105.8048),
                         92,
                         "APPROVED",
-                        0.91))));
+                        0.91,
+                        SignSource.FIELD)),
+                false));
 
     mvc.perform(
             get("/api/v1/signs")
@@ -73,6 +76,7 @@ class SignMapControllerTest {
                 .param("signTypeCodes", "P.123a"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.mode").value("SIGNS"))
+        .andExpect(jsonPath("$.truncated").value(false))
         .andExpect(jsonPath("$.items[0].id").value("c1a9"))
         .andExpect(jsonPath("$.items[0].signTypeCode").value("P.123a"))
         .andExpect(jsonPath("$.items[0].categoryCode").value("PROHIBITORY"))
@@ -133,7 +137,8 @@ class SignMapControllerTest {
                     4,
                     2,
                     Instant.parse("2026-01-15T08:30:12.345Z"),
-                    null)));
+                    null,
+                    SignSource.FIELD)));
 
     mvc.perform(get("/api/v1/signs/s1"))
         .andExpect(status().isOk())
@@ -164,7 +169,8 @@ class SignMapControllerTest {
             1,
             0,
             Instant.parse("2026-01-15T08:30:12.345Z"),
-            null);
+            null,
+            SignSource.FIELD);
     var principal = new AuthenticatedUser("u1", "USER", Set.of("sign:rate"));
     var auth = UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of());
     when(service.detail("s1", "u1"))

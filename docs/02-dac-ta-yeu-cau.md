@@ -38,7 +38,7 @@ Hệ thống cần **nhận diện biển báo từ hình ảnh** bằng học s
 | Không làm | Lý do |
 | --- | --- |
 | Ứng dụng iOS | Tập trung một nền tảng để làm đủ sâu phần nhận diện trên máy |
-| Dẫn đường, tìm tuyến | Không thuộc đề tài; chỉ là tích hợp dịch vụ bên ngoài |
+| Dẫn đường, tìm tuyến | Phần mở rộng ngoài đề tài, tích hợp dịch vụ bên ngoài |
 | Đọc chữ trên biển phụ (khung giờ, loại xe) | Bài toán OCR riêng; biển phụ chỉ được phát hiện vùng |
 | Huấn luyện lại tự động, cập nhật mô hình qua mạng | Cần vận hành lâu dài mới có giá trị; mô hình đóng gói cùng ứng dụng |
 | Vạch kẻ đường, đèn tín hiệu, bảng chỉ dẫn lớn | Bài toán khác (phân đoạn, trạng thái đèn, đọc chữ) |
@@ -48,13 +48,12 @@ Hệ thống cần **nhận diện biển báo từ hình ảnh** bằng học s
 
 | Vai trò | Mã | Kênh | Quyền |
 | --- | --- | --- | --- |
-| Người dùng | `USER` | Ứng dụng di động | Nhận diện, tra cứu, xem bản đồ; gửi đề xuất, đánh giá, báo cáo; xem đề xuất của mình |
+| Khách | — | Ứng dụng di động | Nhận diện, tra cứu, xem bản đồ |
+| Người dùng | `USER` | Ứng dụng di động | Quyền của khách; gửi đề xuất, đánh giá, báo cáo; xem đề xuất của mình |
 | Kiểm duyệt viên | `MODERATOR` | Web quản trị | Phê duyệt đề xuất, xử lý báo cáo, thêm và sửa biển trên bản đồ, xem lịch sử |
 | Quản trị viên | `ADMIN` | Web quản trị | Quyền của kiểm duyệt viên; quản lý danh mục biển, người dùng, vai trò |
 
 Mỗi tài khoản có đúng một vai trò. Phân quyền kiểm tra ở backend cho mọi API, không chỉ ẩn nút trên giao diện.
-
-Ứng dụng di động không có chế độ khách: phải đăng nhập mới dùng được. Các API công khai của backend (nhận diện, danh mục, bản đồ) vẫn nhận yêu cầu chưa đăng nhập và giới hạn theo IP.
 
 **Thuật ngữ dùng trong tài liệu:**
 
@@ -69,7 +68,7 @@ Mỗi tài khoản có đúng một vai trò. Phân quyền kiểm tra ở backe
 
 ## 5. User story
 
-### Người dùng
+### Khách và người dùng
 
 | ID | User story | Ưu tiên |
 | --- | --- | --- |
@@ -179,7 +178,7 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 - [ ] Chọn được YOLOv5, YOLOv8, DETR; mặc định là mô hình được chọn ở AI-04
 - [ ] Ảnh không có biển: thông báo "Không tìm thấy biển báo"
 - [ ] Ảnh lớn hơn 10 MB hoặc không phải ảnh: báo lỗi trước khi gửi
-- [ ] Có giới hạn số lần mỗi phút cho mỗi tài khoản, và cho mỗi IP với yêu cầu chưa đăng nhập
+- [ ] Khách dùng được, có giới hạn số lần mỗi phút
 - [ ] Ảnh gốc không được lưu lại sau khi nhận diện (NFR-09)
 
 ### FR-03 · Nhận diện qua camera
@@ -201,7 +200,7 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 - [ ] Với ảnh chụp, vị trí lấy từ GPS lúc chụp; không có GPS thì người dùng ghim vị trí trên bản đồ
 - [ ] Người dùng sửa được mã trước khi gửi đề xuất từ ảnh chụp
 - [ ] Gửi lại cùng một đề xuất không tạo bản ghi trùng
-- [ ] Yêu cầu chưa đăng nhập không gửi được đề xuất
+- [ ] Khách không gửi được đề xuất
 - [ ] Lựa chọn bật đóng góp thuộc tài khoản đang đăng nhập. Tài khoản khác dùng cùng thiết bị phải tự bật.
 
 [PR #70](https://github.com/hana200804/DA/pull/70) đã tích hợp luồng gửi đề xuất từ ảnh và camera trên Android. Phần đọc GPS EXIF, ghim vị trí khi thiếu GPS và nghiệm thu với backend thật được theo dõi tại [M5](09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động).
@@ -212,8 +211,9 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
   **khi** bản đồ hiển thị một vùng,
   **thì** các biển `APPROVED` và `UNDER_REVIEW` trong vùng được hiển thị bằng biểu tượng của mã biển.
 - [ ] Kéo hoặc phóng bản đồ thì tải biển của vùng mới
-- [ ] Khi vùng có hơn 500 biển sau khi lọc, các biển được gộp theo ô lưới phù hợp mức zoom, mỗi ô có số đếm
+- [ ] Ở zoom dưới 17, vùng có hơn 500 biển sau khi lọc được gộp theo ô lưới, mỗi ô có số đếm. Từ zoom 17, trả tối đa 2.000 biển lẻ và báo nếu còn biển trong vùng.
 - [ ] Biển `UNDER_REVIEW` có dấu hiệu "đang rà soát"
+- [ ] Web quản trị ghi nguồn OSM và nhận diện biển minh hoạ trên bản đồ, danh sách và chi tiết.
 - [ ] Biển `PENDING`, `REJECTED`, `REMOVED` không hiển thị
 - [ ] Chạm vào biển thì mở chi tiết (FR-07)
 
@@ -268,6 +268,9 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 ### FR-14 · Tìm địa điểm
 
 - [ ] Nhập từ khoá, chọn kết quả thì bản đồ di chuyển tới đó
+
+Android gọi trực tiếp VietMap Search để lấy gợi ý và tọa độ. Dẫn đường sau khi chọn địa điểm thuộc phần mở rộng ngoài đề tài.
+Endpoint trong [hợp đồng API](07-api.md#tìm-địa-điểm) là khung tích hợp của backend.
 
 ### FR-15 · Tải trước vùng
 
@@ -372,6 +375,7 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 ### FR-38 · Thống kê
 
 - [ ] Số đề xuất theo ngày, tỉ lệ duyệt/từ chối, thời gian từ đề xuất tới quyết định, số biển theo nhóm, bản đồ mật độ biển
+- [ ] Tách số biển OSM minh hoạ khỏi số biển do người dùng gửi đã duyệt và các chỉ số kiểm duyệt thực địa.
 
 ## 9. Yêu cầu phi chức năng
 
@@ -386,7 +390,7 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 | NFR-07 | Tài nguyên | Kích thước mô hình đóng gói trong ứng dụng | < 15 MB |
 | NFR-08 | Khả dụng | Nhận diện qua camera và tra cứu danh mục hoạt động không cần mạng | 100% FR-03, FR-08 |
 | NFR-09 | Riêng tư | Lưu ảnh cắt của đề xuất và ảnh đính kèm báo cáo trong các bucket riêng tư; ảnh gốc gửi để nhận diện không được lưu; không lưu lộ trình di chuyển | Review mã và kiểm tra bucket |
-| NFR-10 | Bảo mật | Mật khẩu băm BCrypt; phiên có thời hạn và thu hồi được; phân quyền theo vai trò ở mọi API; giới hạn tần suất đăng nhập và nhận diện; HTTPS ở môi trường demo | Đạt các ca kiểm thử bảo mật |
+| NFR-10 | Bảo mật | Mật khẩu băm BCrypt; phiên có thời hạn và thu hồi được; phân quyền theo vai trò ở mọi API; giới hạn đăng ký, đăng nhập, gửi OTP, nhận diện và đóng góp theo IP và tài khoản; HTTPS ở môi trường demo | API quá hạn mức trả 429 kèm thời gian chờ; gateway HTTPS có header bảo mật và chỉ công bố web, API và ảnh được phép |
 | NFR-11 | Truy vết | Tạo biển và thay đổi trạng thái, mã hoặc vị trí phải có lịch sử xử lý trong cùng giao dịch | 100%, kiểm tra bằng test tích hợp |
 | NFR-12 | Tương thích | Android 8.0 (API 26) trở lên; GPU delegate, dự phòng CPU | Chạy trên ≥ 2 thiết bị khác phân khúc |
 | NFR-13 | Bảo trì | Test tự động cho backend, dịch vụ nhận diện, logic trên ứng dụng; API mô tả bằng OpenAPI; cấu hình qua biến môi trường | CI xanh |

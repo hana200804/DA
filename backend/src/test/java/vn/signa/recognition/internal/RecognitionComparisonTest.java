@@ -42,7 +42,7 @@ class RecognitionComparisonTest {
     }
     var jpeg =
         TestImages.jpegWithOrientation(TestImages.solid(2560, 1920), 6, ByteOrder.LITTLE_ENDIAN);
-    var result = service.compare(new MockMultipartFile("image", jpeg), "u1");
+    var result = service.compare(new MockMultipartFile("image", jpeg), "u1", "ip");
 
     assertThat(result.image()).isEqualTo(new DetectResult.ImageSize(1920, 2560));
     assertThat(result.results())
@@ -73,7 +73,7 @@ class RecognitionComparisonTest {
         .thenReturn(Map.of("P.102", new SignInfoLookup.SignInfo("Cấm đi ngược chiều", null, null)));
 
     var image = new MockMultipartFile("image", TestImages.png(2560, 1920));
-    var result = service.compare(image, "u1");
+    var result = service.compare(image, "u1", "ip");
 
     var calls = inOrder(client);
     calls.verify(client).detect(any(), eq("yolov5"));

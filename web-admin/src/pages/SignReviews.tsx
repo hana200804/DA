@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -14,10 +14,11 @@ import {
   Loading,
   Modal,
   Pagination,
-  SignGraphic,
+  SignImage,
   useLoad,
 } from '../components';
 import { errorMessage, SessionExpiredError } from '../domain';
+import { signTypeIcons, type SignTypeIcons } from '../mapTypes';
 import { ReviewApiError } from '../reviewApi';
 import {
   isReviewable,
@@ -32,7 +33,7 @@ import {
   type ReviewSign,
   type ReviewSuggestion,
 } from '../reviewTypes';
-import { ReviewMap } from '../reviewMap';
+import { ReviewMap } from '../lazyReviewMap';
 import { reviewApi, isDemo } from '../api';
 
 const labels = {
@@ -61,6 +62,8 @@ export function SignReviews({
     () => reviewApi.queue(token, { page, size: 7, status, suggestion }),
     [token, page, status, suggestion],
   );
+  const catalog = useLoad(() => reviewApi.mapSignTypes(), [token]);
+  const icons = useMemo(() => signTypeIcons(catalog.data), [catalog.data]);
 
   function done(message: string) {
     setSelected(null);
@@ -147,7 +150,10 @@ export function SignReviews({
                               onClick={() => setSelected(row.id)}
                             >
                               <span className="sign-tile">
-                                <SignGraphic code={row.signTypeCode} />
+                                <SignImage
+                                  code={row.signTypeCode}
+                                  src={icons.get(row.signTypeCode)}
+                                />
                               </span>
                               <span>
                                 <span className="code">{row.signTypeCode}</span>
@@ -207,6 +213,7 @@ export function SignReviews({
         <ReviewDialog
           id={selected}
           token={token}
+          icons={icons}
           onClose={() => setSelected(null)}
           onDone={done}
           refreshQueue={result.refresh}
@@ -219,12 +226,14 @@ export function SignReviews({
 function ReviewDialog({
   id,
   token,
+  icons,
   onClose,
   onDone,
   refreshQueue,
 }: {
   id: string;
   token: string;
+  icons: SignTypeIcons;
   onClose: () => void;
   onDone: (message: string) => void;
   refreshQueue: () => void;
@@ -290,6 +299,7 @@ function ReviewDialog({
           <ReviewForm
             key={detail.data.id + ':' + detail.data.version}
             sign={detail.data}
+            icons={icons}
             busy={busy}
             disabled={staleVersion === detail.data.version}
             onClose={onClose}
@@ -313,12 +323,14 @@ const actionLabels: Record<Action, string> = {
 
 function ReviewForm({
   sign,
+  icons,
   busy,
   disabled,
   onClose,
   onSave,
 }: {
   sign: ReviewDetail;
+  icons: SignTypeIcons;
   busy: boolean;
   disabled: boolean;
   onClose: () => void;
@@ -352,6 +364,9 @@ function ReviewForm({
   const showCover = photo === 'cover' && Boolean(sign.coverCropUrl);
   const photoIndex = photo === 'cover' ? 0 : photo;
   const submission = sign.submissions[photoIndex];
+  const photoCode = showCover
+    ? sign.signTypeCode
+    : (submission?.signTypeCode ?? sign.signTypeCode);
   const inspectionReasons = reviewInspectionReasons(sign);
   const relatedSign = sign.nearbySigns.find(
     (row) => row.id === sign.relatedSignId,
@@ -394,11 +409,8 @@ function ReviewForm({
                 src={
                   (showCover ? sign.coverCropUrl : submission?.cropUrl) ?? ''
                 }
-                code={
-                  showCover
-                    ? sign.signTypeCode
-                    : (submission?.signTypeCode ?? sign.signTypeCode)
-                }
+                code={photoCode}
+                iconUrl={icons.get(photoCode)}
                 demo={isDemo}
               />
               <div className="photo-caption">
@@ -447,7 +459,10 @@ function ReviewForm({
         </div>
         <div>
           <div className="review-sign-title">
-            <SignGraphic code={sign.signTypeCode} />
+            <SignImage
+              code={sign.signTypeCode}
+              src={icons.get(sign.signTypeCode)}
+            />
             <div>
               <span className="code">{sign.signTypeCode}</span>
               <h3>{sign.signName || sign.signTypeCode}</h3>
@@ -524,6 +539,7 @@ function ReviewForm({
             center={sign.location}
             location={editing && validLocation ? coordinate : sign.location}
             nearby={sign.nearbySigns}
+            icons={icons}
             onChange={
               editing && !busy
                 ? (value) => {
@@ -543,12 +559,19 @@ function ReviewForm({
           <div className="duplicate-list">
             {sign.nearbySigns.map((row) => (
               <div key={row.id}>
-                <SignGraphic code={row.signTypeCode} />
+                <SignImage
+                  code={row.signTypeCode}
+                  src={icons.get(row.signTypeCode)}
+                />
                 <div>
                   <b>{row.signTypeCode}</b>
                   <p>{position(row.location)}</p>
                   <p>
-                    {row.status ? labels[row.status] : 'Chưa có trạng thái'}
+                    {row.source === 'OSM_DEMO'
+                      ? 'Minh hoạ từ OSM'
+                      : row.status
+                        ? labels[row.status]
+                        : 'Chưa có trạng thái'}
                   </p>
                 </div>
               </div>

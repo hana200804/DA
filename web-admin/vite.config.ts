@@ -8,6 +8,10 @@ export default defineConfig(({ mode }) => {
   }
   const target = env.SIGNA_TARGET || 'http://localhost:8080';
   return {
+    build: {
+      // MapLibre được tải riêng khi bản đồ xuất hiện và có kích thước khoảng 1,12 MB.
+      chunkSizeWarningLimit: 1150,
+    },
     server: {
       port: 5173,
       strictPort: true,

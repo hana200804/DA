@@ -91,22 +91,22 @@ Content-Type: application/json
 
 `GET /me` trả trực tiếp đối tượng `user` như trên, thêm trường `email`. Đối tượng này không được bọc trong `{ "user": … }`.
 
-`client` là `MOBILE` hoặc `WEB`, quyết định thời hạn phiên. Web quản trị chỉ chấp nhận đăng nhập của tài khoản có `review:decide`. Sai mật khẩu quá 10 lần trong 15 phút theo email + IP thì trả `429`.
+`client` là `MOBILE` hoặc `WEB`, quyết định thời hạn phiên. Web quản trị chỉ chấp nhận đăng nhập của tài khoản có `review:decide`. Trong 15 phút, đăng nhập cho phép tối đa 10 lần thử mật khẩu theo tài khoản và theo cặp tài khoản/IP, cùng 120 yêu cầu theo IP. Xác thực đúng mật khẩu xoá bộ đếm theo tài khoản và theo cặp.
 
 Ràng buộc đầu vào: email được trim và chuyển chữ thường, ≤ 255 ký tự. Mật khẩu mới dài 8–72 ký tự và không quá 72 byte UTF-8, vì BCrypt chỉ dùng 72 byte đầu. `displayName` được trim, dài 1–100 ký tự.
 
 | Endpoint | Thành công | Lỗi riêng |
 | --- | --- | --- |
-| `POST /auth/register` `{ email, password, displayName }` | `201`, thân như `GET /me` | `409 CONFLICT` khi email đã đăng ký |
+| `POST /auth/register` `{ email, password, displayName }` | `201`, thân như `GET /me` | `409 CONFLICT` khi email đã đăng ký; `429` khi quá 30 yêu cầu/IP hoặc 5 yêu cầu/email trong 15 phút |
 | `POST /auth/login` | `200` | `401` cùng một thông điệp dù email có tồn tại hay không; `403` khi tài khoản `LOCKED` hoặc `WEB` thiếu `review:decide`, chỉ sau khi mật khẩu đúng; `429` kèm `Retry-After` |
 | `POST /auth/logout` | `204` | |
-| `POST /auth/password/forgot` `{ email }` | `202`, thân rỗng, bất kể email có tồn tại | `429 RATE_LIMITED` kèm `Retry-After` sau 3 yêu cầu trong 15 phút theo cặp email và IP |
+| `POST /auth/password/forgot` `{ email }` | `202`, thân rỗng, bất kể email có tồn tại | `429 RATE_LIMITED` kèm `Retry-After` sau 3 yêu cầu theo cặp email/IP, 6 theo email hoặc 30 theo IP trong 15 phút |
 | `POST /auth/password/reset` `{ email, code, newPassword }` | `204`; thu hồi mọi phiên | Cùng lỗi `422 BUSINESS_RULE` khi mã sai, hết hạn hoặc đã bị xoá sau 5 lần sai |
 | `GET /me` | `200` | |
 | `PATCH /me` `{ displayName }` | `200`, thân như `GET /me` | |
 | `PUT /me/password` `{ currentPassword, newPassword }` | `204`; phiên đang dùng vẫn hợp lệ | `422 BUSINESS_RULE` khi sai mật khẩu hiện tại; `429` khi sai quá 10 lần trong 15 phút |
 
-OTP chỉ gửi cho tài khoản `ACTIVE`. Mã gồm 6 chữ số, có hiệu lực 10 phút và thay thế mã trước đó. Gửi `code` dưới dạng chuỗi để giữ chữ số 0 ở đầu.
+Đăng ký tạo tài khoản hoạt động ngay. Quên mật khẩu và gửi lại mã dùng cùng endpoint `/auth/password/forgot`. OTP chỉ gửi cho tài khoản `ACTIVE`. Mã gồm 6 chữ số, có hiệu lực 10 phút và thay thế mã trước đó. Gửi `code` dưới dạng chuỗi để giữ chữ số 0 ở đầu.
 
 Token thiếu, sai hoặc đã thu hồi ở endpoint cần đăng nhập trả `401` kèm `WWW-Authenticate: Bearer`. Ở endpoint công khai, token như vậy bị bỏ qua và request được xử lý như khách. `expiresAt` tính tại lúc đăng nhập; mỗi lần dùng, phiên được gia hạn thêm một khoảng thời hạn đầy đủ.
 
@@ -195,7 +195,7 @@ model=yolov8        # yolov5 | yolov8 | detr | bỏ trống = mặc định
 }
 ```
 
-Ứng dụng chuẩn hóa hướng ảnh trước khi tải lên. Với JPEG còn thẻ EXIF Orientation, backend dùng hướng hiển thị sau khi áp dụng thẻ. `image.width` và `image.height` là kích thước ảnh gốc theo hướng này, trước khi thu nhỏ để suy luận. Backend quy đổi box về cùng hệ tọa độ, với gốc ở góc trên trái. Ứng dụng dùng ảnh đã tải lên để cắt. Giới hạn là 10 yêu cầu/phút mỗi tài khoản và 30/phút mỗi IP cho khách.
+Ứng dụng chuẩn hóa hướng ảnh trước khi tải lên. Với JPEG còn thẻ EXIF Orientation, backend dùng hướng hiển thị sau khi áp dụng thẻ. `image.width` và `image.height` là kích thước ảnh gốc theo hướng này, trước khi thu nhỏ để suy luận. Backend quy đổi box về cùng hệ tọa độ, với gốc ở góc trên trái. Ứng dụng dùng ảnh đã tải lên để cắt. Giới hạn là 10 yêu cầu/phút mỗi tài khoản, 30/phút mỗi IP cho khách và 60/phút mỗi IP tính chung.
 
 Toạ độ box là số thực theo pixel. `name`, `description`, `iconUrl` là `null` khi danh mục chưa có thông tin. Lỗi riêng của endpoint:
 
@@ -218,7 +218,7 @@ Toạ độ box là số thực theo pixel. `name`, `description`, `iconUrl` là
 | POST | `/submissions` | `submission:create` | Gửi một đề xuất | FR-04, FR-12 |
 | GET | `/me/submissions` | Đăng nhập | Đề xuất của tôi | FR-11 |
 | GET | `/me/reports` | Đăng nhập | Báo cáo của tôi và kết quả | FR-10 |
-| GET | `/places/search?q=` | Công khai | Tìm địa điểm, kết quả có toạ độ | FR-14 |
+| GET | `/places/search?q=` | Công khai | Khung tìm địa điểm phía backend | FR-14 |
 
 Chi tiết biển công khai áp dụng cùng trạng thái hiển thị như bản đồ. API trả `404` khi ID không tồn tại hoặc biển chưa công bố, đã bị từ chối hay đã gỡ.
 
@@ -226,7 +226,9 @@ Chi tiết biển công khai áp dụng cùng trạng thái hiển thị như b�
 
 `GET /places/search` nhận `q` dài 2–100 ký tự sau khi bỏ khoảng trắng hai đầu. Thiếu `q` hoặc độ dài không hợp lệ trả `400 VALIDATION_ERROR`. Mỗi IP được tối đa 30 truy vấn hợp lệ trong một cửa sổ 60 giây. Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
 
-Với cấu hình mặc định `signa.places.provider=none`, API trả `200` và `{ "items": [] }`. Khi có nhà cung cấp, mỗi mục có dạng `{ name, location: { lat, lng } }`. Nhà cung cấp thực tế sẽ được bổ sung sau khi chốt Q6.
+`PlacesController` và `NoopPlaceSearch` là khung tích hợp phía backend. Với `signa.places.provider=none`, API trả `200` và `{ "items": [] }`. Hợp đồng khi có nhà cung cấp trả các mục dạng `{ name, location: { lat, lng } }`.
+
+Ứng dụng Android thực hiện FR-14 bằng cách gọi trực tiếp VietMap Search để lấy gợi ý và tọa độ.
 
 ### Biển trong vùng
 
@@ -237,6 +239,7 @@ GET /api/v1/signs?bbox=105.79,21.02,105.82,21.05&zoom=14&categories=PROHIBITORY
 ```json
 {
   "mode": "SIGNS",
+  "truncated": false,
   "items": [
     {
       "id": "c1a9…",
@@ -245,11 +248,15 @@ GET /api/v1/signs?bbox=105.79,21.02,105.82,21.05&zoom=14&categories=PROHIBITORY
       "location": { "lat": 21.0285, "lng": 105.8048 },
       "headingDeg": 92,
       "status": "APPROVED",
-      "confidence": 0.91
+      "confidence": 0.91,
+      "source": "FIELD"
     }
   ]
 }
 ```
+
+Mỗi biển trong `GET /signs` và các API chi tiết có `source` là `FIELD` hoặc
+`OSM_DEMO`. `OSM_DEMO` là biển minh hoạ suy từ dữ liệu đường OpenStreetMap.
 
 `bbox` bắt buộc và phải có cận dưới nhỏ hơn cận trên ở cả hai trục. Tách vùng
 vắt qua kinh tuyến 180° thành hai truy vấn. `categories` và `signTypeCodes`
@@ -258,7 +265,10 @@ mã sau khi loại trùng. Nếu gửi cả hai, mỗi biển phải khớp cả
 Tham số không hợp lệ trả `400 VALIDATION_ERROR` với tên tham số trong
 `details[].field`.
 
-Khi còn hơn 500 biển sau khi lọc, API trả `"mode": "CLUSTERS"` theo ô lưới.
+Ở zoom dưới 17, nếu còn hơn 500 biển sau khi lọc thì API trả `"mode": "CLUSTERS"`
+theo ô lưới. Từ zoom 17, API trả `"mode": "SIGNS"` với tối đa 2.000 biển và
+`truncated: true` nếu vùng còn biển ngoài danh sách. Thu hẹp vùng xem để
+lấy các biển còn lại.
 
 ```json
 {
@@ -277,6 +287,9 @@ trong ô. Tổng `count` bằng số biển khớp bộ lọc trong `bbox`.
 họa chuẩn theo `signTypeCode` trong danh mục.
 
 ### Gửi đề xuất
+
+Cửa sổ 60 giây cho phép tối đa 20 đề xuất/tài khoản và 60 đề xuất/IP.
+Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
 
 ```http
 POST /api/v1/submissions
@@ -318,6 +331,10 @@ dụng gửi tuần tự từng đề xuất.
 `GET /api/v1/me/submissions?page=0&size=20` chỉ trả đề xuất của tài khoản đang đăng nhập, theo `receivedAt` giảm dần. Kết quả theo phân trang ở §1. Mỗi mục gồm `id`, `signTypeCode`, `status` (`RECEIVED`, `GROUPED`, `ACCEPTED`, `REJECTED`), `rejectReason`, `signId`, `location`, `receivedAt` và `capturedAt`. `signId` và `rejectReason` có thể là `null`.
 
 ### Đánh giá và báo cáo
+
+Cửa sổ 60 giây cho phép tối đa 30 đánh giá/tài khoản và 120 đánh giá/IP.
+Báo cáo dùng chung hạn mức cho JSON và multipart, 10/tài khoản và 30/IP.
+Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
 
 ```json
 PUT /api/v1/signs/{id}/rating
@@ -457,6 +474,8 @@ Các thao tác ghi khác trả `204`.
 
 `GET /admin/review-queue` nhận `status` (`PENDING` hoặc `UNDER_REVIEW`, bỏ trống thì lấy cả hai), `suggestion`, `categories` (danh sách mã nhóm cách nhau bởi dấu phẩy), `bbox` (như `GET /signs`), `page` tính từ 0 và `size` mặc định 20, tối đa 100. Thứ tự là "Nên duyệt" trước, rồi `confidence` giảm dần, rồi `createdAt` tăng dần, cuối cùng theo `id`.
 
+`POST /admin/signs` nhận `source` tùy chọn, mặc định `FIELD`. Hàng đợi, chi tiết và biển lân cận trả `source`.
+
 `GET /admin/signs/{id}` trả biển ở mọi trạng thái, `404` nếu không có. `submissions` sắp theo `receivedAt` tăng dần, mỗi đề xuất có thêm `status`. `codeWeights` gồm cả mã có trọng số 0. `nearbySigns` không gồm chính biển đang xem, biển gần nhất đứng trước.
 
 Trạng thái áp dụng của từng thao tác:
@@ -553,16 +572,18 @@ API trả đối tượng sau.
   "decisions": { "approved": 30, "rejected": 4 },
   "processingTime": { "averageMs": 5400000, "samples": 34 },
   "signsByCategory": [{ "categoryCode": "PROHIBITORY", "name": "Biển cấm", "count": 120 }],
-  "densityCells": [{ "location": { "lat": 21.03, "lng": 105.80 }, "count": 18 }]
+  "densityCells": [{ "location": { "lat": 21.03, "lng": 105.80 }, "count": 18 }],
+  "signSourceCounts": { "communityApproved": 118, "osmDemo": 500 }
 }
 ```
 
 - `submissionsByDay` đếm đề xuất theo `received_at` và ngày UTC. Danh sách theo thứ tự ngày tăng dần, gồm cả ngày có số đếm 0.
-- `decisions` đếm biển ở trạng thái `APPROVED` hoặc `REJECTED` có `reviewed_at` trong khoảng.
+- `decisions` đếm biển nguồn `FIELD` ở trạng thái `APPROVED` hoặc `REJECTED` có `reviewed_at` trong khoảng.
 - `processingTime` đo mili-giây từ đề xuất đầu tiên của biển tới `reviewed_at` cho các biển được đếm trong `decisions`. Chỉ biển đã có đề xuất tại thời điểm quyết định mới góp mẫu. `averageMs` là `null` khi `samples` bằng 0.
-- `signsByCategory` đếm toàn bộ biển `APPROVED` theo nhóm và trả tên nhóm từ danh mục. `densityCells` gom cùng tập biển theo ô lưới của bản đồ ở zoom 12. Hai trường này phản ánh độ phủ tại thời điểm truy vấn.
+- `signsByCategory` đếm toàn bộ biển `FIELD` ở trạng thái `APPROVED` theo nhóm và trả tên nhóm từ danh mục. `densityCells` gom cùng tập biển theo ô lưới của bản đồ ở zoom 12. Hai trường này phản ánh độ phủ tại thời điểm truy vấn.
+- `signSourceCounts.communityApproved` đếm biển `FIELD` đã duyệt có đề xuất. `osmDemo` đếm biển `OSM_DEMO` đang công bố trên bản đồ. Hai số đếm theo trạng thái hiện tại và độc lập với bộ lọc ngày.
 
-`/admin/recognition/compare` nhận multipart `image` và dùng cùng quy tắc kiểm tra ảnh với `/recognition/detect`. Mỗi tài khoản được tối đa 10 lượt so sánh trong một cửa sổ 60 giây, với bộ đếm riêng. Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
+`/admin/recognition/compare` nhận multipart `image` và dùng cùng quy tắc kiểm tra ảnh với `/recognition/detect`. Mỗi tài khoản được tối đa 10 lượt so sánh và mỗi IP tối đa 30 lượt trong một cửa sổ 60 giây, với bộ đếm riêng. Khi vượt, API trả `429 RATE_LIMITED` kèm `Retry-After`.
 
 Kết quả theo thứ tự `yolov5`, `yolov8`, `detr`. Kích thước `image` và toạ độ `box` tính theo ảnh gốc trước khi thu nhỏ, theo hướng hiển thị sau khi áp dụng EXIF Orientation của JPEG nếu có. `name` lấy từ danh mục biển và có thể là `null` khi chưa có mã.
 
@@ -615,7 +636,7 @@ Tải ảnh minh hoạ dùng multipart part `icon`. Backend xác thực cấu tr
 
 Mã loại biển mới dài từ 1 đến 30 ký tự và khớp `[A-Za-z0-9][A-Za-z0-9._~-]{0,29}`. Khi đổi nhóm của loại, nhóm lưu trên các biển cùng mã cũng đổi trong giao dịch đó.
 
-Mỗi thay đổi danh mục ghi lịch sử `SIGN_CATEGORY` hoặc `SIGN_TYPE` trong cùng giao dịch, với người thực hiện và giá trị trước, sau. Backend xoá `cache:sign-types` sau khi commit.
+Mỗi thay đổi danh mục ghi lịch sử `SIGN_CATEGORY` hoặc `SIGN_TYPE` trong cùng giao dịch, với người thực hiện và giá trị trước, sau. Các thay đổi loại biển tăng `catalog_generation` để lần đọc tiếp theo dùng khoá Redis mới. Khoá cũ tự hết hạn theo TTL.
 
 Người dùng trong danh sách có dạng `{ id, email, displayName, role, status, createdAt, lastLoginAt }`. `q` tìm theo một phần email, không phân biệt hoa thường; `%` và `_` trong `q` được hiểu là ký tự thường. `role` là `USER`, `MODERATOR` hoặc `ADMIN`; `status` là `ACTIVE` hoặc `LOCKED`. Trang mặc định `page = 0`, `size = 20`, sắp theo ngày tạo mới nhất. Quản trị viên tự hạ vai trò hoặc tự khoá chính mình thì nhận `422 BUSINESS_RULE`.
 

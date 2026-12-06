@@ -1,12 +1,14 @@
-# Đề xuất chọn mô hình triển khai v1.1 (AI-04)
+# Chọn mô hình triển khai v1.1 (AI-04)
 
 ## Server (FR-02)
 
-Chọn **YOLOv8s 960-syn** làm ứng viên server dựa trên val v1.1. Quy tắc thay checkpoint 960 gốc yêu cầu mAP@0.5 cao hơn và recall biển cấm giảm tối đa 1 điểm phần trăm. 960-syn đạt mAP@0.5 **87,37%** (+0,94 điểm), mAP@0.5:0.95 **72,02%** (+0,84 điểm) và recall biển cấm **87,75%** (+0,97 điểm), với AP box nhỏ **53,72%** (−2,42 điểm). Mỗi lượt dùng một seed và môi trường huấn luyện khác nhau. Trên test, 960-syn đạt mAP@0.5 **84,90%** và recall biển cấm **87,07%**, nên **chưa đạt NFR-05**. Ứng viên giữ nguyên theo val, không chọn lại theo test. [Hồ sơ đối chiếu 960/960-syn](yolov8s-960-v1.1-syn-main-s0/README.md), [Thẻ ứng viên](yolov8s-960-v1.1-syn-main-s0/model_card.json)
+Chọn **YOLOv8s 960-syn** làm mặc định trên server dựa trên val v1.1. Quy tắc thay checkpoint 960 gốc yêu cầu mAP@0.5 cao hơn và recall biển cấm giảm tối đa 1 điểm phần trăm. 960-syn đạt mAP@0.5 **87,37%** (+0,94 điểm), mAP@0.5:0.95 **72,02%** (+0,84 điểm) và recall biển cấm **87,75%** (+0,97 điểm), với AP box nhỏ **53,72%** (−2,42 điểm). Mỗi lượt dùng một seed và môi trường huấn luyện khác nhau. Trên test, 960-syn đạt mAP@0.5 **84,90%** và recall biển cấm **87,07%**, nên **chưa đạt NFR-05**. Cấu hình triển khai giữ theo quyết định trên val. [Hồ sơ đối chiếu 960/960-syn](yolov8s-960-v1.1-syn-main-s0/README.md), [Thẻ mô hình](yolov8s-960-v1.1-syn-main-s0/model_card.json)
 
 Trên RTX 3050, phép đo val giữ nguyên checkpoint 640 ghi 46,64 giây ở ảnh 960 và 26,08 giây ở ảnh 640 cho vòng suy luận và gom dự đoán, chậm khoảng **1,8 lần**. Đây là số tham khảo cho chi phí đổi kích thước ảnh. Cần đo **NFR-02** qua backend với checkpoint 960-syn ở tải thiết kế trên server tham chiếu (p95 ≤ 1 giây cho YOLO). [Phép đo cùng checkpoint](yolov8s-960-v1.1-main-s0/README.md#kết-quả-suy-luận-trên-val-với-cùng-checkpoint-640), [NFR-02 và Q7](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
 ## Điện thoại (FR-03)
+
+APK dùng **YOLOv8n TFLite 640 px FP16 v1.1-syn** cho nhận diện bằng camera. Bản này đạt mAP@0.5 **81,98%** trên tập test. Recall biển cấm trước tracker đạt **84,82%**. Phép đo FPS và độ trễ trên điện thoại thật còn chờ thiết bị tham chiếu ở Q7. [Cấu hình trong APK](../../mobile/app/src/main/assets/models/model.json), [Thẻ mô hình](yolov8n-640-v1.1-syn-main-s0/model_card.json)
 
 Chọn mAP@0.5 val cao nhất trong số cấu hình đạt NFR-01 (≥ 15 FPS), NFR-07 (< 15 MB) và mốc NFR-06 (recall biển cấm ≥ 0,85 trên val ở ngưỡng ưu tiên recall). Kiểm tra lại mốc này trên ảnh test trước tracker tại ngưỡng đã khóa, không chọn lại theo test. Nghiệm thu NFR-06 trên video thực địa có tracker. [Quy tắc AI-04](../../docs/04-thiet-ke-ai.md#chọn-mô-hình-triển-khai--ai-04), [NFR-06](../../docs/02-dac-ta-yeu-cau.md#9-yêu-cầu-phi-chức-năng)
 
@@ -57,7 +59,7 @@ YOLOv8n TFLite 640 FP16 v1.1-syn đạt test mAP@0.5 **81,98%**, vượt mốc N
 
 ## Chốt cấu hình trước khi đo test
 
-Các cấu hình dưới đây lưu quyết định trước khi đo test. Các lượt PyTorch dùng điểm F1 tối đa trên val. Bản điện thoại dùng điểm ưu tiên recall đã chọn trên val. Việc chọn cấu hình triển khai còn chờ các phép đo hiệu năng trên thiết bị tham chiếu.
+Các cấu hình dưới đây lưu quyết định trước khi đo test. Các lượt PyTorch dùng điểm F1 tối đa trên val. Bản điện thoại dùng điểm ưu tiên recall đã chọn trên val. Phép đo hiệu năng trên server và điện thoại tham chiếu còn chờ Q7.
 
 | Mô hình | Cạnh ảnh (px) | Ngưỡng vận hành (đầy đủ) | SHA-256 trọng số nguồn |
 | --- | --- | --- | --- |

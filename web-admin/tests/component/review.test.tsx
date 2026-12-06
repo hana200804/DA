@@ -1,4 +1,11 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -9,18 +16,57 @@ import { reviewSign } from '../fixtures/review';
 import { ReviewMap } from '../../src/reviewMap';
 
 const mapEvents = vi.hoisted(() => new Map<string, () => void>());
+const mapSource = vi.hoisted(() => ({ setData: vi.fn() }));
 
 vi.mock('maplibre-gl', () => ({
+  setWorkerUrl: vi.fn(),
   Map: class {
     constructor(readonly options: { container: HTMLElement }) {}
+    private readonly canvas = document.createElement('canvas');
+    private readonly layers = new Set<string>();
+    private readonly sources = new Set<string>();
     addControl() {}
+    getCanvas() {
+      return this.canvas;
+    }
+    getLayer(id: string) {
+      return this.layers.has(id);
+    }
+    addLayer({ id }: { id: string }) {
+      this.layers.add(id);
+    }
+    isStyleLoaded() {
+      return true;
+    }
+    getSource(id: string) {
+      return this.sources.has(id) ? mapSource : undefined;
+    }
+    addSource(id: string, { data }: { data: unknown }) {
+      this.sources.add(id);
+      mapSource.setData(data);
+    }
+    hasImage() {
+      return false;
+    }
+    addImage() {}
     jumpTo() {}
     remove() {
       mapEvents.clear();
     }
-    on(type: string, callback: () => void) {
-      mapEvents.set(type, callback);
-      return { unsubscribe: () => this.off(type) };
+    on(
+      type: string,
+      layerOrCallback: string | (() => void),
+      listener?: () => void,
+    ) {
+      const key =
+        typeof layerOrCallback === 'string'
+          ? `${type}:${layerOrCallback}`
+          : type;
+      mapEvents.set(
+        key,
+        typeof layerOrCallback === 'string' ? listener! : layerOrCallback,
+      );
+      return { unsubscribe: () => this.off(key) };
     }
     off(type: string) {
       mapEvents.delete(type);
@@ -68,7 +114,10 @@ vi.mock('maplibre-gl', () => ({
 
 const queue = 'http://localhost/api/v1/admin/review-queue';
 const detail = 'http://localhost/api/v1/admin/signs/sign-1';
-const server = setupServer();
+const catalog = 'http://localhost/api/v1/sign-types';
+const server = setupServer(
+  http.get(catalog, () => HttpResponse.json({ items: [] })),
+);
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
@@ -223,5 +272,112 @@ test('CT-W04 lấy khung nhìn sau moveend và hủy lần tải nếu bản đ�
     expect(onViewport).toHaveBeenCalledTimes(2);
   } finally {
     vi.useRealTimers();
+  }
+});
+
+test('hàng đợi và chi tiết dùng ảnh danh mục, hàng thiếu ảnh hiển thị ô mã', async () => {
+  const oneWay = {
+    ...reviewSign,
+    signTypeCode: 'I.407a',
+    signName: 'Đường một chiều',
+  };
+  const unillustrated = {
+    ...reviewSign,
+    id: 'sign-2',
+    signTypeCode: 'I.409',
+    signName: 'Chỗ quay xe',
+  };
+  server.use(
+    http.get(queue, () =>
+      HttpResponse.json({ items: [oneWay, unillustrated], total: 2 }),
+    ),
+    http.get(detail, () => HttpResponse.json(oneWay)),
+    http.get(catalog, () =>
+      HttpResponse.json({
+        items: [
+          {
+            code: oneWay.signTypeCode,
+            name: oneWay.signName,
+            iconUrl: '/icons/one-way.png',
+          },
+          {
+            code: unillustrated.signTypeCode,
+            name: unillustrated.signName,
+            iconUrl: null,
+          },
+        ],
+      }),
+    ),
+  );
+  const user = renderQueue();
+  const image = await screen.findByRole('img', { name: 'Biển báo I.407a' });
+  expect(image.getAttribute('src')).toBe('/icons/one-way.png');
+  const noImage = screen.getByRole('row', { name: /Chỗ quay xe/ });
+  expect(noImage.querySelector('.sign-tile')?.textContent).toBe('I.409');
+  expect(noImage.querySelector('.sign-tile svg, .sign-tile img')).toBeNull();
+
+  const cell = screen.getByRole('button', { name: /Đường một chiều/ });
+  await user.click(cell);
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(
+    (await dialog.findByRole('img', { name: 'Biển báo I.407a' })).getAttribute(
+      'src',
+    ),
+  ).toBe('/icons/one-way.png');
+  fireEvent.error(image);
+  expect(cell.querySelector('.sign-tile')?.textContent).toBe('I.407a');
+});
+
+test('biển lẻ dùng GeoJSON với kiểu hiển thị theo nguồn', () => {
+  const { location } = reviewSign;
+  const canvas = vi
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue(null);
+  try {
+    const { container, rerender } = render(
+      <ReviewMap
+        center={location}
+        nearby={[
+          {
+            id: 'one-way',
+            signTypeCode: 'I.407a',
+            location,
+            source: 'OSM_DEMO',
+          },
+          { id: 'turn', signTypeCode: 'I.409', location },
+        ]}
+      />,
+    );
+    expect(container.querySelectorAll('.maplibregl-marker')).toHaveLength(0);
+    expect(mapSource.setData).toHaveBeenLastCalledWith({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: [location.lng, location.lat],
+          },
+          properties: { id: 'one-way', sprite: 'sign-code-I.407a', osm: true },
+        },
+        {
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: [location.lng, location.lat],
+          },
+          properties: { id: 'turn', sprite: 'sign-code-I.409', osm: false },
+        },
+      ],
+    });
+    rerender(
+      <ReviewMap center={location} clusters={[{ location, count: 501 }]} />,
+    );
+    expect(mapSource.setData).toHaveBeenLastCalledWith({
+      type: 'FeatureCollection',
+      features: [],
+    });
+  } finally {
+    canvas.mockRestore();
   }
 });

@@ -57,7 +57,8 @@ flowchart LR
 
 | Tác nhân | Mô tả | Kênh |
 | --- | --- | --- |
-| Người dùng | Đăng nhập để dùng ứng dụng: nhận diện, tra cứu, xem bản đồ, thêm đề xuất, đánh giá, báo cáo biển | Ứng dụng di động |
+| Khách | Chưa đăng nhập: nhận diện, tra cứu, xem bản đồ | Ứng dụng di động |
+| Người dùng | Đã đăng nhập: thêm đề xuất, đánh giá, báo cáo biển | Ứng dụng di động |
 | Kiểm duyệt viên | Phê duyệt đề xuất, xử lý báo cáo, sửa biển trên bản đồ | Web quản trị |
 | Quản trị viên | Toàn quyền kiểm duyệt viên, thêm quản lý danh mục biển, người dùng và phân quyền | Web quản trị |
 

@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -11,6 +10,7 @@ import numpy as np
 
 from signa_ai.detection import EVAL_CONFIDENCE, Box, Detection
 from signa_ai.labels import DEFAULT_PATH, LabelMap, load_label_map
+from signa_ai.labels import write_labels_json as write_label_map_json
 
 
 @dataclass(frozen=True)
@@ -148,10 +148,4 @@ def decode_tflite(
 
 def write_labels_json(output: Path, labels_path: Path = DEFAULT_PATH) -> None:
     """Sinh danh mục JSON cho ứng dụng từ labels.yaml."""
-    labels = load_label_map(labels_path)
-    value = {
-        "version": labels.version,
-        "categories": {key: {"name": name} for key, name in labels.categories.items()},
-        "classes": [asdict(labels.by_id(class_id)) for class_id in labels.names],
-    }
-    output.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_label_map_json(output, load_label_map(labels_path))

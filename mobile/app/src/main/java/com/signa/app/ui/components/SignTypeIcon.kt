@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,11 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.signa.app.ui.components.SignRemoteImage
 
 /**
- * Icon loại biển: ảnh từ danh mục (MinIO) nếu có; chưa có ảnh thì vẽ biển tốc độ hoặc mã biển.
- * Ảnh đổi theo danh mục nên loại biển hay ảnh mới tự hiện.
+ * Icon loại biển lấy từ danh mục, ảnh đóng gói hoặc mã biển.
  */
 @Composable
 fun SignTypeIcon(
@@ -29,7 +28,8 @@ fun SignTypeIcon(
     speedKmh: Int?,
     size: Dp,
     modifier: Modifier = Modifier,
-    elevation: Dp = 1.dp
+    elevation: Dp = 1.dp,
+    description: String = code
 ) {
     Surface(modifier.size(size), shape = RoundedCornerShape(size / 5), color = Color.White, shadowElevation = elevation) {
         val fallback: @Composable () -> Unit = {
@@ -39,7 +39,11 @@ fun SignTypeIcon(
                     fontWeight = FontWeight.SemiBold, color = Color(0xFF10233F), maxLines = 2, textAlign = TextAlign.Center)
             }
         }
-        if (iconUrl != null) SignRemoteImage(iconUrl, code, Modifier.fillMaxSize().padding(size / 12), fallback)
-        else fallback()
+        val iconModifier = Modifier.fillMaxSize().padding(size / 12)
+        val bundled: @Composable () -> Unit = {
+            key(code) { BundledSignIcon(code, description, iconModifier, fallback) }
+        }
+        if (iconUrl.isNullOrBlank()) bundled()
+        else SignRemoteImage(iconUrl, description, iconModifier, showFallbackWhileLoading = true, fallback = bundled)
     }
 }

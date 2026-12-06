@@ -1,6 +1,9 @@
 package vn.signa.sign.web;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -56,6 +59,10 @@ public class SignMapController {
   }
 
   @GetMapping("/{id}")
+  @ApiResponse(
+      responseCode = "200",
+      description = "Chi tiết biển. Có myRating khi người dùng đăng nhập.",
+      content = @Content(schema = @Schema(implementation = RatedDetail.class)))
   public ResponseEntity<?> detail(
       @PathVariable String id, @AuthenticationPrincipal AuthenticatedUser user) {
     if (user != null) {

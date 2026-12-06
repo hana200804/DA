@@ -47,5 +47,5 @@ server.on('error', (error) => {
   process.exitCode = 1;
 });
 server.listen(5173, '127.0.0.1', () =>
-  console.log('VisionMap demo: http://127.0.0.1:5173\nNhấn Ctrl+C để dừng.'),
+  console.log('Signa demo: http://127.0.0.1:5173\nNhấn Ctrl+C để dừng.'),
 );

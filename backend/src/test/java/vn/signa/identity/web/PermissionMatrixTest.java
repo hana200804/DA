@@ -61,6 +61,8 @@ import vn.signa.recognition.internal.CompareResult;
 import vn.signa.recognition.internal.DetectResult;
 import vn.signa.recognition.internal.ModelList;
 import vn.signa.recognition.internal.RecognitionService;
+import vn.signa.shared.ratelimit.ContributionRateLimiter;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.SubmissionStatus;
 import vn.signa.sign.internal.SubmissionService;
 import vn.signa.sign.internal.feedback.RatingService;
@@ -383,6 +385,7 @@ class PermissionMatrixTest {
   @MockitoBean ReviewService reviews;
   @MockitoBean ReviewQueryService reviewQueries;
   // Lát 7 · đánh giá và báo cáo
+  @MockitoBean ContributionRateLimiter contributionLimiter;
   @MockitoBean RatingService ratings;
   @MockitoBean ReportService reports;
   @MockitoBean AuditLogService auditLogs;
@@ -398,7 +401,7 @@ class PermissionMatrixTest {
       WebTestSessions.signIn(sessions, role);
     }
     Profile profile = new Profile("u-1", "a@b.vn", "A", "USER", List.of());
-    when(accounts.register(anyString(), anyString(), anyString())).thenReturn(profile);
+    when(accounts.register(anyString(), anyString(), anyString(), anyString())).thenReturn(profile);
     when(accounts.login(anyString(), anyString(), any(), anyString()))
         .thenReturn(new LoginResult("tok", Instant.parse("2026-12-01T00:00:00Z"), profile));
     when(accounts.profile(anyString())).thenReturn(profile);
@@ -410,8 +413,9 @@ class PermissionMatrixTest {
                 new StatisticsView.Decisions(0, 0),
                 new StatisticsView.ProcessingTime(null, 0),
                 List.of(),
-                List.of()));
-    when(recognition.compare(any(), anyString()))
+                List.of(),
+                new StatisticsView.SignSourceCounts(0, 0)));
+    when(recognition.compare(any(), anyString(), anyString()))
         .thenReturn(new CompareResult(new DetectResult.ImageSize(8, 8), List.of()));
     when(places.search("Hanoi")).thenReturn(new PlaceSearch.Result(List.of()));
     when(recognition.models()).thenReturn(new ModelList("yolov8", List.of()));
@@ -422,7 +426,7 @@ class PermissionMatrixTest {
                 new DetectResult.ImageSize(8, 8),
                 1,
                 List.of()));
-    when(map.find(any())).thenReturn(new MapResult.Signs(List.of()));
+    when(map.find(any())).thenReturn(new MapResult.Signs(List.of(), false));
     when(map.detail("s-1"))
         .thenReturn(
             Optional.of(
@@ -437,7 +441,8 @@ class PermissionMatrixTest {
                     0,
                     0,
                     Instant.parse("2026-01-15T08:30:12.345Z"),
-                    null)));
+                    null,
+                    SignSource.FIELD)));
     when(map.detail(anyString(), anyString()))
         .thenAnswer(call ->
             map.detail(call.getArgument(0, String.class))

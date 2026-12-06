@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Images, ScanLine } from 'lucide-react';
 import { comparisonApi, isDemo } from '../api';
 import { Empty, ErrorPanel, Loading, useLoad } from '../components';
-import { referenceEvaluation } from '../compareDemo';
 import {
   boxPercent,
   modelLabels,
@@ -27,11 +26,6 @@ export function ModelComparison({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const evaluation = useLoad(() => comparisonApi.modelEvaluations(), []);
-
-  const evaluationRows = evaluation.data ?? [];
-  const rows = evaluationRows.some((row) => row.model === 'yolov8')
-    ? evaluationRows
-    : [...evaluationRows, referenceEvaluation];
 
   useEffect(() => {
     if (!file) return;
@@ -161,13 +155,24 @@ export function ModelComparison({ token }: { token: string }) {
         <div className="panel-title">
           <div>
             <h2>Chỉ số đánh giá mô hình</h2>
-            <p>Chỉ số theo tập dữ liệu và phiên bản mô hình.</p>
+            <p>
+              Cấu hình so sánh công bằng dùng ảnh đầu vào 640 px, dữ liệu v1.1
+              và cùng bộ chấm <code>pycocotools</code>. Trên tập test, mAP@0.5
+              đạt 82,19% với YOLOv5s, 81,11% với YOLOv8s và 73,65% với DETR-R50.
+            </p>
+            <p>
+              YOLOv8s 960-syn là lượt cải tiến riêng ở 960 px với dữ liệu huấn
+              luyện v1.1-syn, nằm ngoài phép so sánh 640 px.{' '}
+              <a href="https://github.com/hana200804/DA/blob/main/ai/experiments/test-v1.1.md">
+                Hồ sơ chấm test
+              </a>
+            </p>
           </div>
         </div>
         {evaluation.error && (
           <ErrorPanel message={evaluation.error} retry={evaluation.refresh} />
         )}
-        <EvaluationTable rows={rows} />
+        <EvaluationTable rows={evaluation.data ?? []} />
       </section>
     </>
   );

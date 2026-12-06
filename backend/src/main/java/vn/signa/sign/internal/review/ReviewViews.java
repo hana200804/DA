@@ -3,6 +3,7 @@ package vn.signa.sign.internal.review;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import vn.signa.sign.api.SignSource;
 
 /** Response của hàng đợi và chi tiết biển (docs/07 §8). */
 public final class ReviewViews {
@@ -24,7 +25,8 @@ public final class ReviewViews {
       String suggestion,
       int distinctSubmitters,
       List<String> flags,
-      Instant createdAt) {}
+      Instant createdAt,
+      SignSource source) {}
 
   public record QueuePage(List<QueueItem> items, int page, int size, long total) {}
 
@@ -41,7 +43,8 @@ public final class ReviewViews {
       String status,
       String cropUrl) {}
 
-  public record NearbySign(String id, String signTypeCode, LatLng location, String status) {}
+  public record NearbySign(
+      String id, String signTypeCode, LatLng location, String status, SignSource source) {}
 
   /** Chi tiết: mọi trường của mục hàng đợi và các trường bổ sung. */
   public record Detail(
@@ -65,7 +68,8 @@ public final class ReviewViews {
       int denyCount,
       Map<String, Double> codeWeights,
       List<SubmissionView> submissions,
-      List<NearbySign> nearbySigns) {}
+      List<NearbySign> nearbySigns,
+      SignSource source) {}
 
   /** {@code POST /admin/signs}. */
   public record Created(String id, int version) {}

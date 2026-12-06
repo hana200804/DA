@@ -188,6 +188,9 @@ Khi bật nạp danh mục lúc khởi động, backend khoá hàng `catalog_gen
 CSDL chưa có phiên bản hoặc YAML mới hơn thì đồng bộ như lệnh nhập.
 Cùng phiên bản thì chỉ chèn nhóm và loại còn thiếu, với audit `CREATED`
 và tăng bộ đếm khi có chèn. YAML cũ hơn thì bỏ qua và ghi cảnh báo.
+Khi sửa nội dung loại biển có sẵn mà giữ phiên bản nhãn, cần migration dữ liệu
+để cập nhật cơ sở dữ liệu. Migration thay đổi danh mục phải tăng bộ đếm
+`catalog_generation` vô điều kiện sau câu lệnh cập nhật.
 
 ### sign_categories
 
@@ -219,6 +222,10 @@ Chỉ mục: `INDEX(category_code, active)`. Danh mục chỉ vài trăm dòng n
 ## 6. Biển và đề xuất
 
 ### signs
+
+Cột `source` nhận `FIELD` (mặc định cho biển nhập tay và biển gom từ đề xuất)
+hoặc `OSM_DEMO` cho biển minh hoạ. Bộ gom đề xuất chỉ tìm biển cùng nguồn
+`FIELD`. Xem [nguồn dữ liệu demo](05-du-lieu.md#biển-minh-hoạ-trên-bản-đồ-demo).
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 | --- | --- | --- | --- |
@@ -358,7 +365,7 @@ WHERE MBRContains(ST_GeomFromText(:bboxPolygon, 4326, 'axis-order=long-lat'), lo
 LIMIT 501;
 ```
 
-Truy vấn áp dụng các bộ lọc nhóm và mã biển khi có tham số. Nếu tìm được 501 dòng, backend chạy truy vấn gom theo ô lưới với cùng bộ lọc trên toàn vùng. Số đếm mỗi ô lấy từ toàn bộ kết quả, kể cả các biển nằm ngoài 501 dòng đầu.
+Truy vấn áp dụng các bộ lọc nhóm và mã biển khi có tham số. Nếu tìm được 501 dòng, backend chạy truy vấn gom theo ô lưới với cùng bộ lọc trên toàn vùng. Số đếm mỗi ô lấy từ toàn bộ kết quả, kể cả các biển nằm ngoài 501 dòng đầu. Luồng gom chỉ áp dụng ở zoom dưới 17. Từ zoom 17, API đọc tối đa 2.001 dòng để trả tối đa 2.000 biển lẻ và cờ `truncated`.
 
 **Biển gần một đề xuất** (gom cụm, bán kính 20 m): lọc thô bằng `MBRContains` với nửa cạnh `Δlat = 20 / 111 320` và `Δlng = 20 / (111 320 · cos(lat))` độ, mở biên nhỏ theo hình cầu. Qua kinh tuyến đổi ngày thì tách khung và xét cả biên. Nếu vòng tròn chạm cực, chỉ lọc thô theo vĩ độ. Lọc chính xác bằng `ST_Distance_Sphere(location, :p, 6370986) <= 20` để cùng bán kính Trái Đất với lõi gom cụm.
 
@@ -370,9 +377,13 @@ Truy vấn áp dụng các bộ lọc nhóm và mã biển khi có tham số. N�
 | `user-sessions:{userId}` | Set `sha256(token)` | Không; mục đã hết hạn được dọn mỗi lần tạo phiên mới | Dọn các phiên có phiên bản cũ sau commit |
 | `otp:{sha256(email)}` | Hash `codeHash` (HMAC-SHA256 dạng hex), `attempts` | 10 phút, tính từ lần cấp mã gần nhất | FR-13, email đã chuẩn hoá. Xoá khi dùng thành công hoặc nhập sai lần thứ 5 |
 | `rl:otp:{sha256(email)}:{ip}` | Counter | 15 phút, tính từ yêu cầu đầu | Tối đa 3 yêu cầu gửi OTP theo cặp email chuẩn hoá và IP, kể cả email không tồn tại |
+| `rl:otp:email:{sha256(email)}`, `rl:otp:ip:{ip}` | Counter | 15 phút | Tối đa 6 yêu cầu gửi OTP mỗi email và 30 mỗi IP. Cấp hạn mức nguyên tử cùng bộ đếm theo cặp |
+| `rl:register:email:{sha256(email)}`, `rl:register:ip:{ip}` | Counter | 15 phút | Tối đa 5 yêu cầu đăng ký mỗi email và 30 mỗi IP |
+| `rl:login:email:{sha256(email)}`, `rl:login:ip:{ip}` | Counter | 15 phút | Tối đa 10 lần thử theo tài khoản và 120 yêu cầu theo IP. Chỉ xoá bộ đếm theo tài khoản khi đúng mật khẩu |
 | `rl:login:{email}:{ip}` | Counter | 15 phút, tính từ lần thử đầu | Giới hạn đăng nhập: dùng email trong bản ghi nếu tìm thấy tài khoản, hoặc email nhập đã chuẩn hoá. Mỗi lần thử `INCR` trước BCrypt, lần thứ 11 trả `429`; đúng mật khẩu thì xoá |
 | `rl:password:{userId}` | Counter | 15 phút, tính từ lần thử đầu | Giới hạn nhập mật khẩu hiện tại khi đổi mật khẩu, cùng cách đếm với `rl:login` |
-| `rl:recognize:{userId hoặc ip}` | Counter | 1 phút | Giới hạn nhận diện ảnh |
+| `rl:recognize:*`, `rl:compare:*` | Counter | 1 phút | Nhận diện ảnh và so sánh mô hình dùng bộ đếm riêng, theo IP và tài khoản (nếu đã đăng nhập) |
+| `rl:contribution:{action}:{ip hoặc user}:{key}` | Counter | 1 phút | Gửi đề xuất, đánh giá và báo cáo theo hạn mức tại [API §6](07-api.md#6-biển-đề-xuất-đánh-giá-báo-cáo) |
 | `cache:sign-types:{generation}` | String JSON, ETag tính từ nội dung | Phiên bản tăng trong cùng giao dịch đổi loại biển, khoá cũ hết hạn theo TTL | FR-08 |
 | `stream:submissions` | Stream, group `clustering` | Xoá mục sau khi xử lý và xác nhận | Hàng đợi gom cụm ([ADR-0007](adr/0007-gom-cum-tuan-tu-qua-redis-stream.md)) |
 | `{stream:submissions}:queued` | Hash từ ID đề xuất đến ID mục stream | Ghi nguyên tử khi đưa vào stream, xoá cùng `XACK` và `XDEL` | Chống nhân bản khi quét bù |

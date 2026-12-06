@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -33,12 +32,10 @@ import com.signa.app.R
 import com.signa.app.domain.model.sign.SignType
 import com.signa.app.ui.components.SignaPage
 import com.signa.app.ui.components.SignaWordmark
-import com.signa.app.ui.components.SpeedLimitBadge
 import com.signa.app.ui.components.SignTypeDetailDialog
 import com.signa.app.ui.components.SignTypeIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import com.signa.app.ui.components.SignRemoteImage
 
 @Composable
 internal fun SignCatalogScreen(
@@ -86,7 +83,8 @@ internal fun SignCatalogScreen(
                 color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
                 Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    SignTypeIcon(type.code, type.iconUrl, type.speedKmh, 44.dp)
+                    SignTypeIcon(type.code, type.iconUrl, type.speedKmh, 44.dp,
+                        description = stringResource(R.string.sign_catalog_illustration))
                     Column(Modifier.weight(1f)) {
                         Text(type.code, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(type.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -132,13 +130,8 @@ internal fun SignCatalogTypeDetailScreen(
 
 @Composable
 internal fun SignTypeDescription(type: SignType, category: String?) {
-    if (type.iconUrl != null) {
-        SignRemoteImage(type.iconUrl, stringResource(R.string.sign_catalog_illustration), Modifier.size(112.dp)) {
-            SpeedLimitBadge(type.speedKmh, Modifier.size(88.dp))
-        }
-    } else {
-        SpeedLimitBadge(type.speedKmh, Modifier.size(88.dp))
-    }
+    SignTypeIcon(type.code, type.iconUrl, type.speedKmh, 112.dp,
+        description = stringResource(R.string.sign_catalog_illustration))
     Text("${type.code} · ${type.name}", style = MaterialTheme.typography.titleLarge)
     Text(category ?: type.categoryCode, style = MaterialTheme.typography.labelLarge)
     Text(stringResource(R.string.sign_meaning_title), style = MaterialTheme.typography.titleMedium)

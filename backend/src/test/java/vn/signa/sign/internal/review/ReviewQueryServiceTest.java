@@ -24,6 +24,7 @@ import vn.signa.catalog.api.SignCatalog;
 import vn.signa.catalog.api.SignTypeView;
 import vn.signa.shared.storage.Bucket;
 import vn.signa.shared.storage.ObjectStorage;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.GeoPoint;
 import vn.signa.sign.internal.review.ReviewQueries.QueueQuery;
 import vn.signa.sign.internal.review.ReviewQueryRepository.NearbyRow;
@@ -106,7 +107,7 @@ class ReviewQueryServiceTest {
                     "RECEIVED",
                     "s2.jpg")));
     when(repository.nearby(eq("a"), eq(HERE), eq(50.0), eq(50)))
-        .thenReturn(List.of(new NearbyRow("b", "P.123b", HERE, "APPROVED")));
+        .thenReturn(List.of(new NearbyRow("b", "P.123b", HERE, "APPROVED", SignSource.FIELD)));
     when(storage.presignedGet(
             eq(Bucket.SIGN_CROPS), anyString(), eq(ReviewQueryService.CROP_URL_TTL)))
         .thenAnswer(call -> "https://minio/" + call.getArgument(1));
@@ -127,7 +128,9 @@ class ReviewQueryServiceTest {
         .containsExactly("https://minio/s1.jpg", "https://minio/s2.jpg");
     assertThat(detail.submissions().get(1).weight()).isNull();
     assertThat(detail.nearbySigns())
-        .containsExactly(new NearbySign("b", "P.123b", new LatLng(21.0285, 105.8048), "APPROVED"));
+        .containsExactly(
+            new NearbySign(
+                "b", "P.123b", new LatLng(21.0285, 105.8048), "APPROVED", SignSource.FIELD));
     assertThat(detail.signName()).isNull();
   }
 
@@ -158,7 +161,8 @@ class ReviewQueryServiceTest {
         null,
         cover,
         0,
-        0);
+        0,
+        SignSource.FIELD);
   }
 
   private static SignTypeView type() {

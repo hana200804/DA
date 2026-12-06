@@ -25,7 +25,7 @@ class LabelImportIT extends IntegrationTest {
     importer.importFrom(LABELS);
     jdbc.sql(
             "UPDATE sign_types SET description = NULL, icon_key = NULL, name = label_name,"
-                + " active = TRUE WHERE label_id IS NOT NULL")
+                + " active = TRUE WHERE code IN ('P.102', 'P.104') AND label_name IS NOT NULL")
         .update();
   }
 

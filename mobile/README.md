@@ -146,6 +146,9 @@ Mở app chưa có phiên sẽ vào khung xác thực, không có thanh tab. Sau
 
 Mã yêu cầu tham chiếu [Đặc tả yêu cầu](../docs/02-dac-ta-yeu-cau.md).
 
+Backend giữ `PlacesController` và `NoopPlaceSearch` làm khung tích hợp cho `GET /api/v1/places/search`.
+Chức năng chỉ đường sau khi chọn địa điểm là phần mở rộng ngoài đề tài.
+
 ## Yêu cầu hiệu năng
 
 | Chỉ số | Mục tiêu | Cách đo |

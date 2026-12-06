@@ -3,6 +3,7 @@
 | Đường dẫn dưới `ai/data/` | Nội dung | Trong Git |
 | --- | --- | --- |
 | [`labels.yaml`](labels.yaml) | Danh mục nhãn v1, nguồn duy nhất | Có |
+| [`sign-icons/`](sign-icons/ATTRIBUTION.md) | Ảnh minh họa PNG cho danh mục, kèm nguồn và lệnh nạp qua API | Có |
 | [`labels-v0.yaml`](labels-v0.yaml) | Danh mục mẫu v0, chỉ để dựng lại bộ chạy thử v0.1 | Có |
 | [`CHANGELOG.md`](CHANGELOG.md) | Lịch sử phiên bản dữ liệu | Có |
 | [`sources/`](sources/README.md) | Nguồn, giấy phép, ghi công và cách dựng từng bộ công khai | Có |

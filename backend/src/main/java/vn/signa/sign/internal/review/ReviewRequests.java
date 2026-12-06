@@ -14,6 +14,7 @@ import tools.jackson.databind.JsonNode;
 import vn.signa.shared.error.ApiException;
 import vn.signa.shared.error.ErrorCode;
 import vn.signa.shared.error.FieldIssue;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.GeoPoint;
 
 /** Thân request của API phê duyệt và sửa biển (docs/07 §8). */
@@ -116,9 +117,11 @@ public final class ReviewRequests {
   public record NewSign(
       @NotBlank @Size(max = MAX_CODE) String signTypeCode,
       @NotNull @Valid LocationInput location,
-      @Min(0) @Max(359) Integer headingDeg) {
+      @Min(0) @Max(359) Integer headingDeg,
+      SignSource source) {
     public NewSign {
       signTypeCode = trim(signTypeCode);
+      if (source == null) source = SignSource.FIELD;
     }
   }
 

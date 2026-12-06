@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import vn.signa.shared.error.ApiException;
+import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.GeoPoint;
 import vn.signa.sign.internal.review.ReviewRequests.Approve;
 import vn.signa.sign.internal.review.ReviewRequests.Edit;
@@ -98,10 +99,11 @@ class ReviewRequestsTest {
 
   @Test
   void newSignNeedsCodeAndLocation() {
-    assertThat(invalidFields(new NewSign("P.1", HERE, null))).isEmpty();
-    assertThat(invalidFields(new NewSign(" ", null, null)))
+    assertThat(invalidFields(new NewSign("P.1", HERE, null, SignSource.FIELD))).isEmpty();
+    assertThat(invalidFields(new NewSign(" ", null, null, SignSource.FIELD)))
         .containsExactlyInAnyOrder("signTypeCode", "location");
-    assertThat(invalidFields(new NewSign("P.1", HERE, -1))).containsExactly("headingDeg");
+    assertThat(invalidFields(new NewSign("P.1", HERE, -1, SignSource.FIELD)))
+        .containsExactly("headingDeg");
   }
 
   private static JsonNode node(String json) {

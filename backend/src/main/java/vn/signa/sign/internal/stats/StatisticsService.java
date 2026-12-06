@@ -49,7 +49,8 @@ public class StatisticsService {
         decision.decisions(),
         decision.processingTime(),
         categories,
-        map.countApprovedByCell(DENSITY_ZOOM));
+        map.countApprovedByCell(DENSITY_ZOOM),
+        statistics.signSourceCounts());
   }
 
   static List<DailySubmissions> fillDays(StatisticsRange range, List<DailySubmissions> counts) {
