@@ -46,7 +46,7 @@ class RecognitionComparisonControllerTest {
 
   @Test
   void returnsImageAndErrorForFailedModel() throws Exception {
-    when(recognition.compare(image, "u1"))
+    when(recognition.compare(image, "u1", "127.0.0.1"))
         .thenReturn(
             new CompareResult(
                 new DetectResult.ImageSize(32, 24),
@@ -64,7 +64,7 @@ class RecognitionComparisonControllerTest {
         .andExpect(jsonPath("$.results[0].model.version").doesNotHaveJsonPath())
         .andExpect(jsonPath("$.results[0].detections").doesNotHaveJsonPath())
         .andExpect(jsonPath("$.results[0].error.message").value("Dịch vụ bận"));
-    verify(recognition).compare(image, "u1");
+    verify(recognition).compare(image, "u1", "127.0.0.1");
   }
 
   @Test

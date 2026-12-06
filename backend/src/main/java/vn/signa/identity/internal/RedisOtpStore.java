@@ -19,12 +19,24 @@ class RedisOtpStore {
   private static final DefaultRedisScript<Long> RESERVE_SEND =
       new DefaultRedisScript<>(
           """
-          local count = redis.call('INCR', KEYS[1])
-          if count == 1 then
-            redis.call('PEXPIRE', KEYS[1], ARGV[1])
+          local retry = 0
+          for idx, key in ipairs(KEYS) do
+            local limit = tonumber(ARGV[idx + 1])
+            local count = tonumber(redis.call('GET', key) or '0')
+            local ttl = redis.call('PTTL', key)
+            if count >= limit and ttl >= 0 then
+              retry = math.max(retry, math.max(1, math.ceil(ttl / 1000)))
+            end
           end
-          if count <= tonumber(ARGV[2]) then return 0 end
-          return math.max(1, math.ceil(redis.call('PTTL', KEYS[1]) / 1000))
+          if retry > 0 then return retry end
+
+          for _, key in ipairs(KEYS) do
+            local count = redis.call('INCR', key)
+            if count == 1 or redis.call('PTTL', key) < 0 then
+              redis.call('PEXPIRE', key, ARGV[1])
+            end
+          end
+          return 0
           """,
           Long.class);
 
@@ -63,13 +75,15 @@ class RedisOtpStore {
   }
 
   long reserveSend(String emailHash, String ip) {
-    String key = "rl:otp:" + emailHash + ":" + ip;
     Long retryAfter =
         redis.execute(
             RESERVE_SEND,
-            List.of(key),
+            List.of(
+                "rl:otp:" + emailHash + ":" + ip, "rl:otp:email:" + emailHash, "rl:otp:ip:" + ip),
             Long.toString(SEND_WINDOW.toMillis()),
-            Integer.toString(MAX_SENDS));
+            Integer.toString(MAX_SENDS),
+            "6",
+            "30");
     if (retryAfter == null) {
       throw new IllegalStateException("Không nhận được kết quả giới hạn gửi OTP");
     }

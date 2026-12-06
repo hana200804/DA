@@ -63,7 +63,7 @@ class AuthControllerTest {
 
   @Test
   void registerNormalizesEmailAndReturns201() throws Exception {
-    when(accounts.register("a@b.vn", "12345678", "Nguyễn Văn A")).thenReturn(PROFILE);
+    when(accounts.register("a@b.vn", "12345678", "Nguyễn Văn A", "127.0.0.1")).thenReturn(PROFILE);
 
     postJson(
             "/api/v1/auth/register",
@@ -89,7 +89,7 @@ class AuthControllerTest {
         .andExpect(jsonPath("$.details[?(@.field == 'email')]").exists())
         .andExpect(jsonPath("$.details[?(@.field == 'password')]").exists())
         .andExpect(jsonPath("$.details[?(@.field == 'displayName')]").exists());
-    verify(accounts, never()).register(anyString(), anyString(), anyString());
+    verify(accounts, never()).register(anyString(), anyString(), anyString(), anyString());
   }
 
   @Test
@@ -115,7 +115,7 @@ class AuthControllerTest {
 
   @Test
   void duplicateEmailIs409() throws Exception {
-    when(accounts.register(anyString(), anyString(), anyString()))
+    when(accounts.register(anyString(), anyString(), anyString(), anyString()))
         .thenThrow(new ApiException(ErrorCode.CONFLICT, "Email đã được đăng ký"));
 
     postJson(

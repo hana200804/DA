@@ -245,7 +245,7 @@ Token là chuỗi ngẫu nhiên 256 bit, không phải JWT, để thu hồi tứ
 | Biển gặp khi chạy trong phố | Khoảng 1 biển mỗi 200 m, tương đương khoảng 3,3 đề xuất/phút/người ở 40 km/h |
 | Đề xuất | Khoảng 5–6 đề xuất/giây nếu cả 100 người cùng đóng góp. NFR-04 đặt 50 đề xuất/giây để đo khả năng tiếp nhận |
 | Ảnh cắt | Khoảng 20 KB × 5–6 ảnh/giây ≈ 100–120 KB/giây. 1 GB chứa khoảng 50 000 ảnh |
-| Nhận diện ảnh | ≤ 1 yêu cầu/giây trung bình; giới hạn 10 yêu cầu/phút mỗi người, 30/phút mỗi IP khách |
+| Nhận diện ảnh | ≤ 1 yêu cầu/giây trung bình; giới hạn 10 yêu cầu/phút mỗi người, 30/phút mỗi IP khách và 60/phút mỗi IP tính chung |
 | Biển trên bản đồ thử nghiệm | Vài nghìn; truy vấn vùng ≤ 500 biển (NFR-03) |
 
 Cấu hình tham chiếu cho demo là 4 vCPU và 8 GB RAM. Kiểm thử xác nhận khả năng tiếp nhận đề xuất và độ trễ suy luận trên máy này. Dịch vụ nhận diện giới hạn số yêu cầu xử lý đồng thời và trả `503` khi hàng chờ đầy.

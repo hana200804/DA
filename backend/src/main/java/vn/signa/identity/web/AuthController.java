@@ -23,12 +23,14 @@ class AuthController {
 
   @PostMapping("/register")
   @ResponseStatus(HttpStatus.CREATED)
-  AuthResponses.Me register(@Valid @RequestBody AuthRequests.Register body) {
+  AuthResponses.Me register(
+      @Valid @RequestBody AuthRequests.Register body, HttpServletRequest request) {
     return AuthResponses.Me.of(
-        accounts.register(body.email(), body.password(), body.displayName()));
+        accounts.register(
+            body.email(), body.password(), body.displayName(), request.getRemoteAddr()));
   }
 
-  /** IP đã qua {@code ForwardedHeaderFilter} ({@code server.forward-headers-strategy}). */
+  /** IP do {@code RemoteIpValve} xử lý ({@code server.forward-headers-strategy}). */
   @PostMapping("/login")
   AuthResponses.Login login(
       @Valid @RequestBody AuthRequests.Login body, HttpServletRequest request) {

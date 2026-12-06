@@ -83,7 +83,7 @@ class AccountServiceTest {
 
   @Test
   void registerStoresBcryptHashAndUserRole() {
-    var profile = accounts.register("a@b.vn", PASSWORD, "Nguyễn Văn A");
+    var profile = accounts.register("a@b.vn", PASSWORD, "Nguyễn Văn A", "ip");
 
     ArgumentCaptor<UserRecord> saved = ArgumentCaptor.forClass(UserRecord.class);
     verify(users).insert(saved.capture(), eq(clock.instant()));
@@ -100,7 +100,7 @@ class AccountServiceTest {
   void duplicateEmailIsConflict() {
     doThrow(new DuplicateKeyException("uq_users_email")).when(users).insert(any(), any());
 
-    assertThatThrownBy(() -> accounts.register("a@b.vn", PASSWORD, "A"))
+    assertThatThrownBy(() -> accounts.register("a@b.vn", PASSWORD, "A", "ip"))
         .isInstanceOfSatisfying(
             ApiException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.CONFLICT));
   }

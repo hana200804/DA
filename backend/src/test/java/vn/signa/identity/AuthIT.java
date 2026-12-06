@@ -154,6 +154,22 @@ class AuthIT extends IntegrationTest {
   }
 
   @Test
+  void changingIpDoesNotBypassTheAccountLoginLimit() throws Exception {
+    String email = newEmail();
+    assertThat(register(email, PASSWORD).status()).isEqualTo(201);
+    String payload =
+        json.writeValueAsString(
+            java.util.Map.of("email", email, "password", "sai-mat-khau", "client", "MOBILE"));
+    for (int i = 1; i <= 10; i++) {
+      assertThat(call("POST", "/api/v1/auth/login", null, payload, "192.0.2." + i).status())
+          .isEqualTo(401);
+    }
+    Reply limited = call("POST", "/api/v1/auth/login", null, payload, "192.0.2.11");
+    assertThat(limited.status()).isEqualTo(429);
+    assertThat(limited.raw().headers().firstValue("Retry-After")).isPresent();
+  }
+
+  @Test
   void mysqlEquivalentEmailsShareTheLoginLimit() throws Exception {
     String suffix = UUID.randomUUID() + "@signa.vn";
     String email = "rate-" + suffix;
@@ -249,8 +265,14 @@ class AuthIT extends IntegrationTest {
 
   private Reply call(String method, String path, String token, String body)
       throws IOException, InterruptedException {
+    return call(method, path, token, body, "198.51.100.40");
+  }
+
+  private Reply call(String method, String path, String token, String body, String clientIp)
+      throws IOException, InterruptedException {
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+            .header("X-Forwarded-For", clientIp)
             .method(
                 method,
                 body == null

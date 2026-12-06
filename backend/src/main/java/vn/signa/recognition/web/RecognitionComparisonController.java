@@ -1,5 +1,6 @@
 package vn.signa.recognition.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,7 +26,9 @@ class RecognitionComparisonController {
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize("hasAuthority('recognition:compare')")
   CompareResult compare(
-      @RequestPart("image") MultipartFile image, @AuthenticationPrincipal AuthenticatedUser user) {
-    return recognition.compare(image, user.userId());
+      @RequestPart("image") MultipartFile image,
+      @AuthenticationPrincipal AuthenticatedUser user,
+      HttpServletRequest request) {
+    return recognition.compare(image, user.userId(), request.getRemoteAddr());
   }
 }

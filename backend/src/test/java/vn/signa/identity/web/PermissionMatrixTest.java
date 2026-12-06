@@ -61,6 +61,7 @@ import vn.signa.recognition.internal.CompareResult;
 import vn.signa.recognition.internal.DetectResult;
 import vn.signa.recognition.internal.ModelList;
 import vn.signa.recognition.internal.RecognitionService;
+import vn.signa.shared.ratelimit.ContributionRateLimiter;
 import vn.signa.sign.api.SignSource;
 import vn.signa.sign.clustering.SubmissionStatus;
 import vn.signa.sign.internal.SubmissionService;
@@ -384,6 +385,7 @@ class PermissionMatrixTest {
   @MockitoBean ReviewService reviews;
   @MockitoBean ReviewQueryService reviewQueries;
   // Lát 7 · đánh giá và báo cáo
+  @MockitoBean ContributionRateLimiter contributionLimiter;
   @MockitoBean RatingService ratings;
   @MockitoBean ReportService reports;
   @MockitoBean AuditLogService auditLogs;
@@ -399,7 +401,7 @@ class PermissionMatrixTest {
       WebTestSessions.signIn(sessions, role);
     }
     Profile profile = new Profile("u-1", "a@b.vn", "A", "USER", List.of());
-    when(accounts.register(anyString(), anyString(), anyString())).thenReturn(profile);
+    when(accounts.register(anyString(), anyString(), anyString(), anyString())).thenReturn(profile);
     when(accounts.login(anyString(), anyString(), any(), anyString()))
         .thenReturn(new LoginResult("tok", Instant.parse("2026-12-01T00:00:00Z"), profile));
     when(accounts.profile(anyString())).thenReturn(profile);
@@ -413,7 +415,7 @@ class PermissionMatrixTest {
                 List.of(),
                 List.of(),
                 new StatisticsView.SignSourceCounts(0, 0)));
-    when(recognition.compare(any(), anyString()))
+    when(recognition.compare(any(), anyString(), anyString()))
         .thenReturn(new CompareResult(new DetectResult.ImageSize(8, 8), List.of()));
     when(places.search("Hanoi")).thenReturn(new PlaceSearch.Result(List.of()));
     when(recognition.models()).thenReturn(new ModelList("yolov8", List.of()));

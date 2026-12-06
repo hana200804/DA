@@ -7,9 +7,9 @@ WORKDIR /src
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
 # Tải Gradle và phụ thuộc trước khi chép mã, để đổi mã không phải tải lại.
-RUN ./gradlew --no-daemon -q dependencies > /dev/null
+RUN ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx1g --max-workers=2 -q dependencies > /dev/null
 COPY src src
-RUN ./gradlew --no-daemon -q bootJar \
+RUN ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx1g --max-workers=2 -q bootJar \
  && jar="$(find build/libs -name '*.jar' ! -name '*-plain.jar')" \
  && java -Djarmode=tools -jar "$jar" extract --layers --launcher --destination /extracted
 

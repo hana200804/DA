@@ -1,5 +1,6 @@
 package vn.signa.sign.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -28,6 +29,8 @@ import tools.jackson.databind.json.JsonMapper;
 import vn.signa.identity.api.AuthenticatedUser;
 import vn.signa.shared.error.ApiException;
 import vn.signa.shared.error.ErrorCode;
+import vn.signa.shared.ratelimit.ContributionRateLimiter;
+import vn.signa.shared.ratelimit.ContributionRateLimiter.Action;
 import vn.signa.sign.clustering.RatingValue;
 import vn.signa.sign.internal.feedback.RatingService;
 import vn.signa.sign.internal.feedback.ReportMetadata;
@@ -41,10 +44,17 @@ class SignFeedbackController {
   private final ReportService reports;
   private final JsonMapper json;
 
-  SignFeedbackController(RatingService ratings, ReportService reports, JsonMapper json) {
+  private final ContributionRateLimiter limiter;
+
+  SignFeedbackController(
+      RatingService ratings,
+      ReportService reports,
+      JsonMapper json,
+      ContributionRateLimiter limiter) {
     this.ratings = ratings;
     this.reports = reports;
     this.json = json;
+    this.limiter = limiter;
   }
 
   @PutMapping("/signs/{id}/rating")
@@ -53,8 +63,10 @@ class SignFeedbackController {
   void rate(
       @PathVariable String id,
       @AuthenticationPrincipal AuthenticatedUser user,
-      @Valid @RequestBody RatingRequest request) {
-    ratings.rate(id, user.userId(), RatingValue.valueOf(request.value()));
+      @Valid @RequestBody RatingRequest body,
+      HttpServletRequest request) {
+    limiter.acquire(Action.RATING, request.getRemoteAddr(), user.userId());
+    ratings.rate(id, user.userId(), RatingValue.valueOf(body.value()));
   }
 
   @PostMapping(path = "/signs/{id}/reports", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -63,7 +75,9 @@ class SignFeedbackController {
   ReportService.Receipt create(
       @PathVariable String id,
       @AuthenticationPrincipal AuthenticatedUser user,
-      @RequestBody JsonNode metadata) {
+      @RequestBody JsonNode metadata,
+      HttpServletRequest request) {
+    limiter.acquire(Action.REPORT, request.getRemoteAddr(), user.userId());
     return reports.create(id, user.userId(), ReportMetadata.read(metadata), null);
   }
 
@@ -74,8 +88,10 @@ class SignFeedbackController {
       @PathVariable String id,
       @AuthenticationPrincipal AuthenticatedUser user,
       @RequestPart("metadata") byte[] metadata,
-      @RequestPart("photo") MultipartFile photo)
+      @RequestPart("photo") MultipartFile photo,
+      HttpServletRequest request)
       throws IOException {
+    limiter.acquire(Action.REPORT, request.getRemoteAddr(), user.userId());
     if (photo.getSize() > ReportService.MAX_PHOTO_BYTES) {
       throw new ApiException(ErrorCode.PAYLOAD_TOO_LARGE);
     }

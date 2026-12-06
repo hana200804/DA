@@ -25,6 +25,7 @@ services:
     restart: unless-stopped
     mem_limit: 1280m
     environment:
+      SIGNA_PUBLIC_BASE_URL: ${SIGNA_DEMO_PUBLIC_ORIGIN:?Đặt SIGNA_DEMO_PUBLIC_ORIGIN trong infra/.env}
       SIGNA_MINIO_PUBLIC_ENDPOINT: ${SIGNA_DEMO_PUBLIC_ORIGIN:?Đặt SIGNA_DEMO_PUBLIC_ORIGIN trong infra/.env}
 
   recognition:

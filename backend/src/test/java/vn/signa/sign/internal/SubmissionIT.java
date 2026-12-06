@@ -46,6 +46,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import vn.signa.shared.storage.MinioObjectStorage;
+import vn.signa.support.ApiClient;
 import vn.signa.support.Containers;
 import vn.signa.support.IntegrationTest;
 
@@ -60,6 +61,8 @@ import vn.signa.support.IntegrationTest;
       "spring.data.redis.timeout=2s"
     })
 class SubmissionIT extends IntegrationTest {
+
+  private final String clientIp = ApiClient.nextClientIp();
 
   private static final String SUBMISSIONS = "/api/v1/submissions";
   private static final String MINE = "/api/v1/me/submissions";
@@ -555,6 +558,7 @@ class SubmissionIT extends IntegrationTest {
             .getBytes(UTF_8);
     byte[] suffix = ("\r\n--" + boundary + "--\r\n").getBytes(UTF_8);
     return HttpRequest.newBuilder(uri(SUBMISSIONS))
+        .header("X-Forwarded-For", clientIp)
         .timeout(Duration.ofSeconds(30))
         .header("Authorization", "Bearer " + user.token())
         .header("Content-Type", "multipart/form-data; boundary=" + boundary)
@@ -568,7 +572,10 @@ class SubmissionIT extends IntegrationTest {
 
   private HttpResponse<String> request(String method, String path, String token, String data)
       throws IOException, InterruptedException {
-    HttpRequest.Builder request = HttpRequest.newBuilder(uri(path)).timeout(Duration.ofSeconds(30));
+    HttpRequest.Builder request =
+        HttpRequest.newBuilder(uri(path))
+            .header("X-Forwarded-For", clientIp)
+            .timeout(Duration.ofSeconds(30));
     if (token != null) request.header("Authorization", "Bearer " + token);
     if (data != null) request.header("Content-Type", "application/json");
     return http.send(

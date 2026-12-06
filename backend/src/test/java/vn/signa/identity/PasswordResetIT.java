@@ -188,6 +188,24 @@ class PasswordResetIT extends IntegrationTest {
     return "otp-" + UUID.randomUUID() + "@signa.vn";
   }
 
+  @Test
+  void otpEmailLimitAppliesAcrossIps() throws Exception {
+    String payload = json.writeValueAsString(Map.of("email", newEmail()));
+    for (int i = 1; i <= 7; i++) {
+      HttpRequest request =
+          HttpRequest.newBuilder(uri(FORGOT))
+              .header("X-Forwarded-For", "192.0.2." + i)
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(payload))
+              .build();
+      var reply = http.send(request, HttpResponse.BodyHandlers.discarding());
+      assertThat(reply.statusCode()).isEqualTo(i <= 6 ? 202 : 429);
+      if (i == 7) {
+        assertThat(reply.headers().firstValue("Retry-After")).isPresent();
+      }
+    }
+  }
+
   private HttpResponse<String> forgot(String email) throws Exception {
     return post(FORGOT, Map.of("email", email));
   }
