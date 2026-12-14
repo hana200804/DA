@@ -6,6 +6,12 @@ import com.signa.app.domain.model.auth.Session
 import com.signa.app.domain.model.submission.SubmissionStatus
 import com.signa.app.domain.repository.AuthRepository
 import com.signa.app.domain.repository.SubmissionRepository
+import com.signa.app.domain.repository.SignCatalogRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -19,23 +25,39 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SubmissionViewModel @Inject constructor(
     auth: AuthRepository,
-    private val submissions: SubmissionRepository
+    private val submissions: SubmissionRepository,
+    catalog: SignCatalogRepository
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SubmissionUiState())
-    val state = mutableState.asStateFlow()
+    private val group = MutableStateFlow(0)
+    val state = combine(mutableState, group, catalog.catalog.onStart<com.signa.app.domain.model.sign.SignCatalog?> { emit(null) }.catch { }) { raw, selected, snapshot ->
+        val names = snapshot?.types?.associateBy({ it.code }, { it.name }).orEmpty()
+        raw.copy(
+            group = selected,
+            local = raw.local.takeIf { selected == 0 }.orEmpty(),
+            items = raw.items.filter { item ->
+                when (item.status) {
+                    "ACCEPTED" -> selected == 1
+                    "REJECTED" -> selected == 2
+                    else -> selected == 0
+                }
+            }.map { it.copy(name = names[it.code]) }
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, SubmissionUiState())
+
+    fun selectGroup(index: Int) { group.value = index }
     private var active: Session? = null
     private var loadJob: Job? = null
-    private var nextPage = 0
 
     init {
         viewModelScope.launch {
             auth.session.collectLatest { session ->
                 loadJob?.cancel()
                 active = session
-                nextPage = 0
+                group.value = 0
                 mutableState.value = SubmissionUiState(signedIn = session != null, loading = false)
                 if (session == null) return@collectLatest
-                load()
+                refresh()
                 submissions.observeQueue(session).collect { local ->
                     mutableState.update { it.copy(local = local) }
                 }
@@ -44,25 +66,22 @@ class SubmissionViewModel @Inject constructor(
     }
 
     fun refresh() {
-        if (state.value.loading) return
-        nextPage = 0
-        load()
-    }
-
-    fun load() {
         val session = active ?: return
-        if (state.value.loading) return
+        if (mutableState.value.loading) return
         mutableState.update { it.copy(loading = true, failed = false) }
-        val pageNumber = nextPage
         loadJob = viewModelScope.launch {
             try {
-                val page = submissions.submitted(session.user.id, pageNumber, PAGE_SIZE)
-                nextPage = page.page + 1
-                mutableState.update {
-                    val items = if (pageNumber == 0) page.items.map(SubmissionStatus::toItem)
-                    else (it.items + page.items.map(SubmissionStatus::toItem)).distinctBy(SubmissionItemUiState::id)
-                    it.copy(items = items, loading = false, hasMore = page.items.isNotEmpty() && nextPage.toLong() * page.size < page.total)
+                val incoming = buildList {
+                    var index = 0
+                    while (true) {
+                        val page = submissions.submitted(session.user.id, index, PAGE_SIZE)
+                        addAll(page.items.map(SubmissionStatus::toItem))
+                        if (page.items.isEmpty() || (index.toLong() + 1) * page.size >= page.total) break
+                        index++
+                    }
                 }
+                val items = incoming.distinctBy(SubmissionItemUiState::id)
+                mutableState.update { it.copy(items = items, loading = false) }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 mutableState.update { it.copy(loading = false, failed = true) }
@@ -75,4 +94,4 @@ class SubmissionViewModel @Inject constructor(
     }
 }
 
-private fun SubmissionStatus.toItem() = SubmissionItemUiState(id, signTypeCode, status, capturedAt, rejectReason, signId)
+private fun SubmissionStatus.toItem() = SubmissionItemUiState(id, signTypeCode, status, capturedAt, rejectReason, signId, position, receivedAt)

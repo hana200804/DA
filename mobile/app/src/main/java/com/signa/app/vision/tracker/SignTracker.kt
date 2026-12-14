@@ -18,6 +18,7 @@ internal data class TrackUpdate<Evidence>(
 internal class SignTracker<Evidence> {
     private val tracks = mutableListOf<Track<Evidence>>()
     private var frame = 0L
+    private var nextTrackId = 0L
 
     fun update(
         detections: List<VisionDetection>,
@@ -43,7 +44,7 @@ internal class SignTracker<Evidence> {
         }
         detections.forEachIndexed { index, detection ->
             if (!usedDetections[index]) {
-                val track = Track<Evidence>(frame, detection)
+                val track = Track<Evidence>(nextTrackId++, frame, detection)
                 observe(track, detection, capture)
                 tracks += track
             }
@@ -61,7 +62,7 @@ internal class SignTracker<Evidence> {
                 !track.confirmed && frame - track.firstSeen >= WINDOW - 1 -> iterator.remove()
                 track.confirmed && track.lastSeen == frame -> {
                     val winner = track.winningVote()
-                    visible += track.last.copy(label = winner.label, confidence = winner.mean.toFloat())
+                    visible += track.last.copy(label = winner.label, confidence = winner.mean.toFloat(), trackId = track.id)
                 }
             }
         }
@@ -97,7 +98,7 @@ internal class SignTracker<Evidence> {
         }
     }
 
-    private class Track<Evidence>(val firstSeen: Long, var last: VisionDetection) {
+    private class Track<Evidence>(val id: Long, val firstSeen: Long, var last: VisionDetection) {
         var lastSeen = firstSeen
         var hits = 0
         var confirmed = false

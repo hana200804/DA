@@ -1,0 +1,6 @@
+
+com.signa.app.vision.camera.CameraControllerTest:.
+
+Time: 12,228
+
+OK (1 test)

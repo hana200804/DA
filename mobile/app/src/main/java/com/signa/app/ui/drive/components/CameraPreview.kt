@@ -33,6 +33,7 @@ internal fun CameraPreview(
     onStatus: (CameraStatus) -> Unit,
     captureSource: () -> CaptureSource?,
     onSighting: (SignSighting) -> Unit,
+    onFrame: (VisionFrame) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -40,6 +41,7 @@ internal fun CameraPreview(
     val latestStatus by rememberUpdatedState(onStatus)
     val latestCapture by rememberUpdatedState(captureSource)
     val latestSighting by rememberUpdatedState(onSighting)
+    val latestFrame by rememberUpdatedState(onFrame)
     val description = stringResource(R.string.camera_live_description)
     val view = remember(context) {
         PreviewView(context).apply {
@@ -65,6 +67,7 @@ internal fun CameraPreview(
                     captureSource = { latestCapture() },
                     onSighting = { latestSighting(it) },
                     onFrame = { frame, source ->
+                        latestFrame(frame)
                         result = view.outputTransform?.let { frame to CoordinateTransform(source, it) }
                     },
                     onError = onError

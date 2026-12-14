@@ -50,11 +50,19 @@
 | UT-M05 | Bỏ phiếu | Phát hiện xa mã A, gần mã B | Mã B thắng vì diện tích lớn hơn |
 | UT-M06 | Cắt ảnh | Box sát mép ảnh, nới 10% | Không vượt biên, cạnh dài ≤ 256 px |
 | UT-M07 | Đề xuất | Track kết thúc khi tốc độ 3 km/h | `headingDeg = null` |
+| UT-M08 | Lái xe | Giới hạn 50 km/h, GPS vượt 53 km/h trong dưới 3 giây rồi giảm | Chưa cảnh báo |
+| UT-M09 | Lái xe | Vượt ngưỡng đủ 3 giây và tiếp tục vượt 30 giây | Cảnh báo lần đầu rồi nhắc lại sau 30 giây |
+| UT-M10 | Lái xe | Mất tốc độ GPS, đổi giới hạn hoặc gặp biển hết hạn chế | Đặt lại bộ đếm cảnh báo |
 | IT-M01 | TFLite | Chạy mô hình trên 50 ảnh mẫu có nhãn | Kết quả khớp bản Python (cùng box ± 2 px, cùng mã) trên ≥ 95% box; chạy được với GPU delegate và CPU |
 | IT-M02 | Hàng đợi | Tắt mạng, sinh 20 đề xuất, bật mạng | Gửi đủ 20, không trùng |
 | IT-M03 | Hàng đợi | Gửi thành công nhưng mất phản hồi, gửi lại | Server trả `200` cùng đề xuất, hàng đợi xoá mục |
 | UI-M01 | Tra cứu | Tìm "re trai" (không dấu) | Có "Cấm rẽ trái" |
-| UI-M02 | Bản đồ | Bật chế độ máy bay, mở tra cứu | Danh mục vẫn hiển thị |
+| UI-M02 | Tra cứu | Đăng nhập, bật chế độ máy bay rồi mở tra cứu khi phiên còn hiệu lực | Danh mục vẫn hiển thị |
+| UI-M03 | Xác thực | Mở ứng dụng khi chưa có phiên, đăng xuất hoặc để phiên hết hạn khi đang dùng | Hiển thị Đăng nhập; thao tác quay lại không mở các tab chính |
+
+Kiểm tra hồi quy trên bản đồ chính và bản đồ mở từ danh mục. Trong hộp chi tiết, chọn “Còn đúng”, đổi sang “Không đúng”, mở biển khác rồi quay lại. Mỗi biển phải giữ đúng đánh giá, số lượt và trạng thái riêng. Nút “Báo cáo biển sai” mở đúng biển.
+
+Trong chế độ Lái xe, thử một track đã xác nhận 60 km/h rồi đổi sang 50 km/h. Hai lần quan sát nhãn mới chưa đổi giới hạn. Lần thứ ba liên tiếp cập nhật giới hạn mà không đọc lại tên biển. Lặp lại với biển hết hạn chế và kiểm tra nhãn sửa muộn của track cũ sau khi đã gặp biển tốc độ mới.
 
 ### 2.2. Backend
 
@@ -142,6 +150,10 @@ Tính recall nhóm biển cấm trên ảnh test bằng số box thật ghép đ
 
 ## 4. Đánh giá trên thiết bị
 
+Công cụ nội bộ ở **Cài đặt → Công cụ kiểm thử** trong bản Android debug; xem [hướng dẫn thao tác và định dạng báo cáo](../mobile/TESTING.md). Bản release không chứa replay hoặc các màn đo. Dùng cùng pipeline với ứng dụng, xuất JSON có cấu hình và từng mẫu đo; các công cụ không gửi đề xuất vào dữ liệu FIELD.
+
+[Biên bản kiểm chứng công cụ ngày 14/12/2026](nghiem-thu/2026-12-14-cong-cu-kiem-thu-android.md) ghi kết quả build, kiểm thử mã và kiểm thử tích hợp trên SM-X110. Đây chưa phải nghiệm thu hiệu năng hoặc chất lượng thực địa.
+
 - **Thiết bị:** ít nhất hai điện thoại Android thuộc hai phân khúc ([Đặc tả · Q7](02-dac-ta-yeu-cau.md#11-vấn-đề-cần-làm-rõ)); máy tầm trung là thiết bị tham chiếu.
 - **Đo lặp lại được:** chế độ phát lại đưa từng khung video vào chuỗi xử lý thay cho camera. Dùng video val khi chọn cấu hình và video thực địa khi nghiệm thu.
 
@@ -225,10 +237,11 @@ Mỗi tiêu chí chấp nhận trong [Đặc tả §8](02-dac-ta-yeu-cau.md#8-ti
 
 | Yêu cầu | Ca kiểm thử |
 | --- | --- |
-| FR-01 | IT-B10, §7 |
+| FR-01 | IT-B10, UI-M03, §7 |
 | FR-02 | IT-B08, IT-B09, IT-B13, IT-A01 |
 | FR-03 | UT-M01 → UT-M05, IT-M01, §4 |
 | FR-04 | UT-M06, UT-M07, IT-B01, IT-B02, IT-B12, IT-B14 |
+| FR-16 | UT-M08 → UT-M10 và thử giọng tiếng Việt trên thiết bị thật theo tiêu chí FR-16 |
 | FR-05, FR-06 | IT-B06, IT-B07, UI test màn hình bản đồ |
 | FR-07 | UI test chi tiết biển |
 | FR-08 | UI-M01, UI-M02 |

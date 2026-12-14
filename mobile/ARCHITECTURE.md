@@ -68,7 +68,7 @@ app/src/main/java/com/signa/app/
 │   └── worker/                           # SubmissionSyncWorker
 ├── vision/                               # ===== AI TRÊN MÁY =====
 │   ├── camera/                           # CameraController
-│   ├── analyzer/                         # FrameAnalyzer, FramePreprocessor, VisionPipeline
+│   ├── analyzer/                         # FrameAnalyzer, FrameNormalizer, FramePreprocessor, VisionPipeline
 │   ├── detector/                         # SignDetector (LiteRT), DetectionDecoder
 │   ├── tracker/                          # SignTracker
 │   ├── geo/                              # ObservationLocator
@@ -166,10 +166,14 @@ Luồng camera: `camera` → `analyzer` → `detector` → `tracker` → `geo`.
 
 Các module Hilt chỉ định bản triển khai cho từng interface và tạo client, database, DataStore, detector, worker, coroutine scope.
 `SessionModule` gắn `SessionCipher`/`SessionStore`; `RepositoryModule` gắn mọi repository, kể cả `LocationRepository`;
-`VisionModule` gắn `PhotoProcessor` và nối `VideoReplayRunner` với `vision/replay`.
+`VisionModule` gắn `PhotoProcessor`. `DiagnosticsModule` chỉ có trong `src/debug`, nối `VideoReplayRunner` với `vision/replay` và cấp repository đo theo vòng đời ViewModel (`@ViewModelScoped`) để các phiên đo không dùng chung trạng thái. Màn hình, runner và tài nguyên replay nằm trong `src/debug`. Điểm nối điều hướng của `src/release` không đăng ký công cụ kiểm thử. Xem [hướng dẫn kiểm thử](TESTING.md).
 `CoroutineModule` cấp `@ApplicationScope`, `@IoDispatcher`, `@DefaultDispatcher` và `Clock` để test thay được.
 
 #### Ngoài `main/`
+
+Build `standard` tạo **Signa Main** với application ID gốc và điểm nối rỗng ở `src/standard/java`. Debug và release có application ID suffix `.debug` và `.release`; nhãn riêng trong source set từng bản. FileProvider dùng `${applicationId}` nên không trùng authority khi cài song song. Dữ liệu cục bộ và Keystore được Android cách ly theo ứng dụng. Cờ `signa.localRelease=true` chỉ phục vụ cài release nội bộ bằng debug key và backend local; release phát hành giữ kiểm tra HTTPS. Xem [quy ước ba bản cài](TESTING.md#cài-đặt-và-mở).
+
+Release giữ nguyên các lớp `kotlin.sequences` bằng `src/release/keepRules/kotlin-sequences.keep`: lượt cài trên SM-X110 phát hiện `IllegalAccessError` khi scoped R8 chuyển lớp con ra khỏi package của lớp cha không public lúc Compose khởi động. Quy tắc giữ lại nhóm lớp này, không tắt tối ưu toàn bộ ứng dụng. Vị trí file `.keep` theo [hướng dẫn R8 cho AGP 9.3 trở lên](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization).
 
 | Thư mục | Vai trò |
 | --- | --- |
@@ -286,13 +290,13 @@ Tìm kiếm lọc các biển đang tải theo tên và mã. Chi tiết nhận `
 
 ## Tài khoản và phiên
 
-1. Người dùng mở được Bản đồ, Lái xe và Tra cứu khi chưa có phiên. Vào tab Tài khoản để đăng nhập hoặc đăng ký.
+1. Khi chưa có phiên, ứng dụng mở Đăng nhập. Từ đó, người dùng có thể đăng ký hoặc khôi phục mật khẩu. Các tab chính chỉ xuất hiện khi có phiên hợp lệ.
 2. Đăng ký thành công trở về đăng nhập; email trùng và sai mật khẩu có lỗi riêng.
 3. Sau khi đăng nhập, ứng dụng lưu phiên trong Room. Khi mở lại, ứng dụng khôi phục phiên còn hạn.
 4. Quên mật khẩu → Gửi OTP → nhận mã qua email từ backend → nhập mã và mật khẩu mới.
 5. Đổi mật khẩu cần mật khẩu hiện tại. Backend giữ phiên hiện tại khi đổi thành công
    và thu hồi các phiên khác.
-6. Đăng xuất hoặc hết hạn phiên vẫn giữ điều hướng của khung chính. Gửi đề xuất, đánh giá và báo cáo yêu cầu đăng nhập.
+6. Đăng xuất, hết hạn hoặc thu hồi phiên đóng khung chính và mở Đăng nhập. Lần đăng nhập tiếp theo mở Bản đồ với lịch sử điều hướng mới.
 
 Phiên dùng `expiresAt` từ server. Nội dung phiên được
 mã hóa AES-GCM bằng khóa Android Keystore, dùng IV mới mỗi lần ghi. Database bị loại
@@ -369,7 +373,7 @@ Thiết kế và hướng dẫn kiểm tra nằm trong [CAMERA_SETUP.md](CAMERA_
 ## Quy tắc tổ chức và nguồn dữ liệu
 
 - Screen chỉ hiển thị và phát callback. Route nối state, điều hướng và quyền Android. ViewModel gọi hợp đồng domain, không giữ Activity/View/camera session.
-- UI chỉ import `domain`, không import `data`. ViewModel cũng không import `vision`: camera trả về `SignSighting`, ảnh chọn từ máy đi qua `PhotoProcessor`, ViewModel chỉ đưa `CaptureSource` (phiên + vị trí mới nhất), còn `vision/geo/ObservationLocator` quyết định vị trí có đủ chính xác để gắn cho khung hình. Chỉ `ui/drive/components/CameraPreview.kt` gọi thẳng `vision` vì phải giữ PreviewView và CameraX, giống `VietMapView` gọi SDK bản đồ. Phát lại video đi qua interface `ui/drive/replay/VideoReplayRunner`, bản cài đặt nằm trong `di/VisionModule`.
+- UI chỉ import `domain`, không import `data`. ViewModel cũng không import `vision`: camera trả về `SignSighting`, ảnh chọn từ máy đi qua `PhotoProcessor`, ViewModel chỉ đưa `CaptureSource` (phiên + vị trí mới nhất), còn `vision/geo/ObservationLocator` quyết định vị trí có đủ chính xác để gắn cho khung hình. `ui/drive/components/CameraPreview.kt` và adapter debug `ui/testing/components/TestCameraPreview.kt` gọi thẳng `vision` để giữ PreviewView và CameraX, giống `VietMapView` gọi SDK bản đồ. Phát lại video đi qua interface `ui/drive/replay/VideoReplayRunner`, bản cài đặt nằm trong `src/debug/.../di/DiagnosticsModule`.
 - Domain không import Compose, Android framework, Retrofit hoặc Room. Data chịu trách nhiệm API, lưu trữ và mapper. Không đưa DTO backend hoặc Room entity thành state trực tiếp của Screen.
 - Backend và VietMap dùng client riêng; không gắn token tài khoản vào request VietMap.
 - Các màn thiết kế nằm trong src/debug, không được tham chiếu từ navigation hoặc main. Hồ sơ đăng nhập lấy từ phiên, giữ các thao tác làm mới/sửa tên/đổi mật khẩu thật.
@@ -379,6 +383,18 @@ Cấu hình và kiểm chứng tài khoản thật xem [hướng dẫn Android l
 ## Nhận diện trên thiết bị
 
 Preview và ImageAnalysis cùng ViewPort. Analyzer nhận khung mới nhất và chạy tiền xử lý, TFLite, NMS và tracker trên cùng luồng. Lớp phủ chiếu box sang PreviewView. Chế độ phát lại debug dùng chung pipeline.
+
+Hai nguồn dùng chung `FrameNormalizer` giữ tỉ lệ và thêm viền về 640 × 480 trước pipeline; ảnh đã đúng kích thước được dùng lại. Pipeline dùng CPU để tạo tensor và lọc kết quả, GPU chạy model nếu hỗ trợ. Box camera được đổi về tọa độ ảnh đã xoay trước khi áp dụng phép chiếu CameraX. Shader GPU tiền xử lý chỉ giữ trong kiểm thử, không còn lớp chọn backend tiền xử lý ở runtime.
+
+```mermaid
+flowchart LR
+    C[Camera đã xoay] --> N[FrameNormalizer: 640 × 480]
+    V[Khung video] --> N
+    N --> P[FramePreprocessor: CPU]
+    P --> M[SignDetector: GPU, dự phòng CPU]
+    M --> D[Lọc kết quả: CPU]
+    D --> T[Theo dõi biển: CPU]
+```
 
 `DriveViewModel` lấy vị trí từ LocationRepository và cung cấp `CaptureSource` cho camera. Analyzer dùng `ObservationLocator` gắn GPS cho khung giữ ảnh cắt; khi track kết thúc, analyzer trả `SignSighting` và ViewModel gọi `SubmissionRepository.enqueueSighting` để đưa đề xuất vào hàng đợi. [Cấu trúc vision](app/src/main/java/com/signa/app/vision/README.md)
 

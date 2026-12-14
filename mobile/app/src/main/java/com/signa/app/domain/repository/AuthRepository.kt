@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface AuthRepository {
     val session: Flow<Session?>
-    /** Phiên còn hạn tại thời điểm gọi; null khi là khách hoặc phiên đã hết hạn. */
+    /** Phiên còn hạn tại thời điểm gọi; null khi chưa đăng nhập hoặc phiên đã hết hạn. */
     val currentSession: Session?
     suspend fun register(displayName: String, email: String, password: String)
     suspend fun login(email: String, password: String)

@@ -19,6 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.signa.app.domain.model.recognition.CameraStatus
 import com.signa.app.ui.drive.components.CameraPreview
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assume.assumeNotNull
 import org.junit.Rule
@@ -54,6 +55,7 @@ class CameraControllerTest {
         val shown = mutableStateOf(true)
         val attempt = mutableIntStateOf(0)
         val failAnalysis = AtomicBoolean()
+        val analyzedFrames = AtomicInteger()
         try {
             compose.setContent {
                 if (shown.value) CameraPreview(
@@ -65,11 +67,16 @@ class CameraControllerTest {
                         null
                     },
                     onSighting = {},
+                    onFrame = { analyzedFrames.incrementAndGet() },
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            fun awaitStreaming() = compose.waitUntil(30_000) {
-                cameraStatus.get() == CameraStatus.Streaming && available.get() == false
+            fun awaitStreaming() {
+                val previousFrames = analyzedFrames.get()
+                compose.waitUntil(30_000) {
+                    cameraStatus.get() == CameraStatus.Streaming && available.get() == false &&
+                        analyzedFrames.get() >= previousFrames + 2
+                }
             }
             fun awaitReleased() = compose.waitUntil(15_000) { available.get() == true }
 

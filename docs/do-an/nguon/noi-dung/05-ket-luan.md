@@ -27,4 +27,4 @@ Dữ liệu được lưu đúng các nhóm đề tài yêu cầu: MySQL lưu ng
 - **Cập nhật thời gian thực:** bản đồ và hàng đợi phê duyệt nhận thay đổi qua Server-Sent Events thay vì tải lại.
 - **Mô hình điện thoại tốt hơn:** chưng cất tri thức từ mô hình server sang YOLO cỡ n, hoặc lượng tử hoá có huấn luyện để dùng được INT8.
 - **Phát hiện biển bị gỡ:** dùng các lượt đi qua mà không thấy biển như bằng chứng phản đối trong mô hình Beta.
-- **Mở rộng chức năng:** cảnh báo tốc độ bằng giọng nói, tải trước dữ liệu theo vùng, ứng dụng iOS, đọc chữ trên biển phụ.
+- **Mở rộng chức năng:** thông báo biển và cảnh báo vượt tốc độ bằng giọng nói, tải trước dữ liệu theo vùng, ứng dụng iOS, đọc chữ trên biển phụ.

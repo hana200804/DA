@@ -1,0 +1,7 @@
+Device: Samsung SM-X110; Android 14; arm64-v8a
+Model: YOLOv8n 640 FP16; LiteRT 1.4.2 GPU
+Warmup 3; samples 8; order CPU-original, CPU-buffered, GPU-prepare, GPU-prepare, CPU-buffered, CPU-original
+Input: same vts_002564.png resized to 640x480 and 1280x720
+Preparation includes bitmap.getPixels; GPU includes upload, dispatch, readback and copy
+Thermal before: Thermal Status: 0
+Thermal after: Thermal Status: 0

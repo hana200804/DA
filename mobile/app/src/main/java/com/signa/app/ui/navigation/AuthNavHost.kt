@@ -1,11 +1,12 @@
 package com.signa.app.ui.navigation
 
-import androidx.navigation.NavGraphBuilder
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import androidx.navigation.navigation
 import com.signa.app.R
 import com.signa.app.ui.auth.AuthMode
 import com.signa.app.ui.auth.AuthRoute
@@ -19,10 +20,12 @@ private fun stringArguments(vararg names: String) = names.map { name ->
     }
 }
 
-/** Luồng xác thực trở về màn đã yêu cầu đăng nhập. */
-internal fun NavGraphBuilder.authDestinations(
+/** Luồng xác thực khi ứng dụng chưa có phiên hợp lệ. */
+@Composable
+internal fun AuthNavHost(
     controller: NavHostController,
-    onMessage: (Int) -> Unit
+    onMessage: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val goBack: () -> Unit = { controller.popBackStack() }
     val returnToLogin: () -> Unit = {
@@ -31,13 +34,10 @@ internal fun NavGraphBuilder.authDestinations(
             launchSingleTop = true
         }
     }
-    navigation(startDestination = AppRoutes.LOGIN, route = AppRoutes.AUTH) {
+    NavHost(controller, startDestination = AppRoutes.LOGIN, modifier = modifier) {
         composable(AppRoutes.LOGIN) {
             AuthRoute(
                 mode = AuthMode.Login,
-                onSignedIn = { controller.popBackStack(AppRoutes.AUTH, inclusive = true) },
-                onBack = goBack,
-                showBackOnLogin = true,
                 onRegister = { controller.navigate(AppRoutes.REGISTER) },
                 onForgot = { controller.navigate(AppRoutes.FORGOT_PASSWORD) }
             )
