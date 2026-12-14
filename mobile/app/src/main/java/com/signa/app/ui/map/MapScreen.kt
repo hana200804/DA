@@ -32,10 +32,6 @@ import com.signa.app.R
 import com.signa.app.domain.model.location.LocationProblem
 import com.signa.app.domain.model.map.distanceTo
 import com.signa.app.domain.model.sign.SignType
-import com.signa.app.domain.model.sign.SignRating
-import com.signa.app.ui.sign.detail.SignDetailUiState
-import com.signa.app.ui.sign.detail.SignRatingControls
-import com.signa.app.ui.components.SignRemoteImage
 import com.signa.app.domain.model.sign.SignSource
 import com.signa.app.ui.map.components.MapIllustration
 import com.signa.app.ui.components.SignTypeDetailDialog
@@ -79,10 +75,7 @@ fun MapScreen(
     onApplyFilters: (Set<String>, Set<String>) -> Unit = { _, _ -> },
     /** Biển đang mở hộp thoại chi tiết; null là đóng. */
     detailSignId: String? = null,
-    onShowSignDetail: (String?) -> Unit = {},
-    feedbackState: SignDetailUiState? = null,
-    onRate: (SignRating) -> Unit = {},
-    onRetryDetail: () -> Unit = {}
+    onShowSignDetail: (String?) -> Unit = {}
 ) {
     var showFilters by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -291,37 +284,13 @@ fun MapScreen(
         val sign = state.signs.firstOrNull { it.id == id } ?: return@let
         val type = state.signTypes.firstOrNull { it.code == sign.code }
         SignDetailDialog(sign, type, state.categories.firstOrNull { it.code == type?.categoryCode }?.name,
-            onDismiss = { onShowSignDetail(null) }, onReport = { onShowSignDetail(null); onOpenSign(id) }) {
-            val state = feedbackState ?: return@SignDetailDialog
-            when {
-                state.loading -> CircularProgressIndicator()
-                state.loadFailed -> {
-                    Text(stringResource(R.string.data_load_error))
-                    TextButton(onClick = onRetryDetail) { Text(stringResource(R.string.retry)) }
-                }
-                else -> {
-                    SignRatingControls(state, onRate)
-                    state.detail?.coverCropUrl?.takeUnless { sign.source == SignSource.OSM_DEMO }?.let { url ->
-                        SignRemoteImage(url, stringResource(R.string.live_sign_cover), Modifier.fillMaxWidth().height(140.dp)) {
-                            Text(stringResource(R.string.live_sign_image_unavailable))
-                        }
-                    }
-                }
-            }
-        }
+            onDismiss = { onShowSignDetail(null) }, onOpenFull = { onShowSignDetail(null); onOpenSign(id) })
     }
 }
 
-/** Chi tiết một biển trên bản đồ: dữ liệu loại biển lấy từ danh mục, đánh giá tại chỗ và mở hộp báo cáo riêng. */
+/** Chi tiết một biển trên bản đồ: dữ liệu loại biển lấy từ danh mục, nút phụ mở trang đánh giá/báo cáo. */
 @Composable
-private fun SignDetailDialog(
-    sign: SignMarkerUiState,
-    type: SignType?,
-    categoryName: String?,
-    onDismiss: () -> Unit,
-    onReport: () -> Unit,
-    feedback: @Composable ColumnScope.() -> Unit
-) {
+private fun SignDetailDialog(sign: SignMarkerUiState, type: SignType?, categoryName: String?, onDismiss: () -> Unit, onOpenFull: () -> Unit) {
     SignTypeDetailDialog(
         code = sign.code,
         name = type?.name ?: sign.name,
@@ -330,9 +299,8 @@ private fun SignDetailDialog(
         speedKmh = type?.speedKmh ?: sign.speedLimitKmh,
         categoryName = categoryName,
         onDismiss = onDismiss,
-        actionLabel = stringResource(R.string.report_sign),
-        onAction = onReport,
-        feedback = feedback,
+        actionLabel = stringResource(R.string.sign_detail_more),
+        onAction = onOpenFull,
         sourceLabel = if (sign.source == SignSource.OSM_DEMO) stringResource(R.string.live_sign_osm_demo) else null
     )
 }

@@ -45,6 +45,7 @@ class RecognitionViewModel @Inject constructor(
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(RecognitionUiState())
     val state = mutableState.asStateFlow()
+    val session = auth.session
     private var capturedAt: String? = null
     private var location: GeoPoint? = null
     private var locationJob: Job? = null

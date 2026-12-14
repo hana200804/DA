@@ -37,7 +37,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.signa.app.ui.sign.detail.SignDetailViewModel
 import com.signa.app.BuildConfig
 import com.signa.app.R
 import com.signa.app.domain.model.map.distanceTo
@@ -59,10 +58,7 @@ internal fun MapRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trip by directionsViewModel.state.collectAsStateWithLifecycle()
-    val feedback: SignDetailViewModel = hiltViewModel()
-    val feedbackState by feedback.state.collectAsStateWithLifecycle()
     var detailSignId by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(detailSignId) { detailSignId?.let(feedback::open) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     var routeAfterPermission by rememberSaveable { mutableStateOf(false) }
@@ -174,9 +170,6 @@ internal fun MapRoute(
         onBackFromType = onBackFromType,
         onApplyFilters = viewModel::applyFilters,
         detailSignId = detailSignId,
-        feedbackState = feedbackState.takeIf { it.detail == null || it.detail.id == detailSignId },
-        onRate = feedback::rate,
-        onRetryDetail = feedback::load,
         onShowSignDetail = { detailSignId = it }
     )
 }

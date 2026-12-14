@@ -357,11 +357,7 @@ Mô tả tối đa 1000 ký tự, bắt buộc khi chọn `OTHER`. Tạo thành 
 Cả hai thao tác trả `404` nếu biển chưa hiển thị hoặc đã gỡ. Báo cáo đang chờ trùng trả `409 CONFLICT`.
 
 `GET /me/reports` phân trang theo báo cáo của người gọi. Mỗi mục có `id`, `signId`, `reason`,
-`description`, `status`, `resolution`, `resolutionNote`, `createdAt`, `resolvedAt`,
-`signTypeCode`, `signName`, `signVisible` và `photoUrl`.
-Mã và tên phản ánh thông tin hiện tại của biển, kể cả khi biển đã bị gỡ. `signVisible` cho biết có thể mở chi tiết biển công khai.
-`photoUrl` là URL ký 10 phút cho ảnh đính kèm còn trong thời hạn lưu giữ, hoặc `null` khi không có ảnh còn hiệu lực.
-Phản hồi dùng `Cache-Control: no-store`.
+`description`, `status`, `resolution`, `resolutionNote`, `createdAt` và `resolvedAt`.
 
 ## 7. Dịch vụ nhận diện nội bộ
 

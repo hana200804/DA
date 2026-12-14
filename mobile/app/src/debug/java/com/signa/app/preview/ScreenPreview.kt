@@ -125,10 +125,10 @@ private object RecognitionSamples {
 }
 
 @Composable
-private fun RecognitionPreviewContent(state: RecognitionUiState) = NewPreviewPage {
+private fun RecognitionPreviewContent(state: RecognitionUiState, signedIn: Boolean = true) = NewPreviewPage {
     RecognitionScreen(
-        state = state, onBack = {}, onTakePhoto = {}, onChoosePhoto = {},
-        onRefreshModels = {}, onModel = {}, onDetect = {}, onSubmit = { _, _ -> }
+        state = state, signedIn = signedIn, onBack = {}, onTakePhoto = {}, onChoosePhoto = {},
+        onRefreshModels = {}, onModel = {}, onDetect = {}, onSignIn = {}, onSubmit = { _, _ -> }
     )
 }
 
@@ -150,6 +150,13 @@ private fun RecognitionResultPreview() = RecognitionPreviewContent(
     )
 )
 
+@Preview(showBackground = true, name = "Nhận diện - chưa đăng nhập", heightDp = 1000)
+@Composable
+private fun RecognitionGuestPreview() = RecognitionPreviewContent(
+    RecognitionUiState(open = true, bitmap = RecognitionSamples.bitmap(), models = RecognitionSamples.models, result = RecognitionSamples.result),
+    signedIn = false
+)
+
 @Preview(showBackground = true, name = "Nhận diện - lỗi tải mô hình")
 @Composable
 private fun RecognitionErrorPreview() = RecognitionPreviewContent(
@@ -159,7 +166,7 @@ private fun RecognitionErrorPreview() = RecognitionPreviewContent(
 @Preview(showBackground = true, name = "Lái xe", heightDp = 800)
 @Preview(showBackground = true, name = "Lái xe dark", heightDp = 800, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun DrivePreview() = NewPreviewPage { DriveIntroScreen(onStart = {}) }
+private fun DrivePreview() = NewPreviewPage { DriveIntroScreen(onStart = {}, onReplay = {}) }
 
 @Composable
 private fun ActiveDrivePreviewContent(status: CameraStatus, permissionBlocked: Boolean = false) = NewPreviewPage {
@@ -196,18 +203,19 @@ private fun PhotoContributionsPreview() = NewPreviewPage {
         state = SubmissionUiState(
             signedIn = true,
             loading = false,
+            hasMore = true,
             items = listOf(
                 SubmissionItemUiState("1", "P.127", "ACCEPTED", "2026-11-28T08:15:00Z", null, "sign-1"),
                 SubmissionItemUiState("2", "P.102", "RECEIVED", "2026-11-29T10:40:00Z", null, null),
                 SubmissionItemUiState("3", "W.207a", "REJECTED", "2026-11-30T14:05:00Z", "Ảnh mờ, không thấy rõ biển", null)
             )
         ),
-        onBack = {}, onRefresh = {}
+        onBack = {}, onOpenSign = {}, onRefresh = {}, onLoad = {}
     )
 }
 
 @Preview(showBackground = true, name = "Đề xuất của tôi - trống")
 @Composable
 private fun PhotoContributionsEmptyPreview() = NewPreviewPage {
-    SubmissionScreen(SubmissionUiState(signedIn = true, loading = false), {}, {})
+    SubmissionScreen(SubmissionUiState(signedIn = true, loading = false), {}, {}, {}, {})
 }

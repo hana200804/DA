@@ -16,10 +16,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -29,23 +25,12 @@ import com.signa.app.di.visionReplayRunner
 import com.signa.app.ui.theme.SignaTheme
 import java.io.File
 import org.junit.Rule
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class VideoReplayTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
-
-    @Before fun wakeTestDevice() {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        listOf("input keyevent KEYCODE_WAKEUP", "wm dismiss-keyguard").forEach { command ->
-            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
-        }
-        compose.activity.runOnUiThread {
-            compose.activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-    }
 
     @Test
     @SdkSuppress(minSdkVersion = 28)
@@ -71,9 +56,7 @@ class VideoReplayTest {
                 }
             }
             // Activity của test không có Hilt nên tự tạo ViewModel với runner thật.
-            val model = VideoReplayViewModel(visionReplayRunner(context.applicationContext),
-                com.signa.app.data.repository.DiagnosticsRepositoryImpl(context.applicationContext, kotlinx.coroutines.Dispatchers.IO))
-            model.setWarmup(false)
+            val model = VideoReplayViewModel(visionReplayRunner(context.applicationContext))
             compose.setContent {
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
                     SignaTheme { VideoReplayRoute(onBack = {}, viewModel = model) }
@@ -85,7 +68,7 @@ class VideoReplayTest {
                 compose.onAllNodesWithText(completed).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithContentDescription("P.130", substring = true).assertIsDisplayed()
-            compose.onNode(hasText("FPS", substring = true) and hasAnyAncestor(hasTestTag("video-replay-preview"))).assertIsDisplayed()
+            compose.onNodeWithText("FPS", substring = true).assertIsDisplayed()
             if (InstrumentationRegistry.getArguments().getString("signaReplayScreenshot") == "true") {
                 val command = "screencap -p /sdcard/Download/signa-replay.png"
                 ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))

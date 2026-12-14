@@ -2,7 +2,7 @@
 
 Ứng dụng Android cho người lái: nhận diện biển báo bằng camera ngay trên điện thoại, nhận diện ảnh qua server, xem biển trên bản đồ, tra cứu danh mục và gửi đề xuất, đánh giá, báo cáo biển.
 
-> **Trạng thái:** ứng dụng dùng backend thật. Camera YOLOv8n TFLite và danh mục biển đóng gói chạy ngoại tuyến trong thời gian phiên đã lưu còn hiệu lực. Nghiệm thu với backend thật và thiết bị tham chiếu theo dõi tại [M5](../docs/09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động).
+> **Trạng thái:** ứng dụng dùng backend thật. Camera YOLOv8n TFLite và danh mục biển đóng gói chạy ngoại tuyến, kể cả khi chưa đăng nhập hoặc phiên hết hạn. Nghiệm thu với backend thật và thiết bị tham chiếu theo dõi tại [M5](../docs/09-hang-muc-cong-viec.md#m5--ứng-dụng-di-động).
 
 ## Mục lục
 
@@ -48,7 +48,7 @@ Cảnh báo tốc độ bằng giọng nói là P2 (FR-16); hiện mới có l�
 | Ngôn ngữ | Kotlin |
 | Giao diện | Jetpack Compose, Material 3, Navigation Compose |
 | Camera | CameraX (`Preview` + `ImageAnalysis`) |
-| Suy luận AI | LiteRT ưu tiên GPU, dự phòng CPU XNNPACK 2 luồng; YOLOv8n 640 FP16 ([cấu hình](CAMERA_SETUP.md#gpu-và-cpu)) |
+| Suy luận AI | LiteRT CPU XNNPACK, YOLOv8n 640 FP16 |
 | Bản đồ | VietMap SDK 4.1.1, Autocomplete/Place/Route v4 |
 | Mạng | Retrofit + OkHttp, Kotlinx Serialization |
 | Lưu trữ cục bộ | Room — một database `signa.db` (phiên, danh mục ngoại tuyến, hàng đợi đề xuất), DataStore (cài đặt, bộ lọc bản đồ) |
@@ -129,14 +129,14 @@ Vai trò từng package trong `app/src/main/java/com/signa/app/` xem [ARCHITECTU
 
 ## Màn hình
 
-Khung chính có năm tab Bản đồ, Lái xe, Tra cứu, Cài đặt và Tài khoản. Ứng dụng mở Đăng nhập khi chưa có phiên và chỉ mở các tab sau khi khôi phục hoặc tạo được phiên hợp lệ. Đăng xuất hoặc hết phiên đưa người dùng về Đăng nhập.
+Khung chính có năm tab Bản đồ, Lái xe, Tra cứu, Cài đặt và Tài khoản. Mở tab Tài khoản để đăng nhập. Gửi đề xuất, đánh giá và báo cáo yêu cầu phiên hợp lệ.
 
 | Màn hình | Thư mục | Chức năng chính | Yêu cầu |
 | --- | --- | --- | --- |
 | Đăng nhập, đăng ký, quên mật khẩu | `ui/auth` | Tài khoản, OTP qua email, đặt mật khẩu mới | FR-01, FR-13 |
 | Bản đồ | `ui/map`, `ui/map/directions` | Tự định vị khi mở; biển và cụm biển theo vùng nhìn; bảng lọc theo nhóm và loại; hộp thoại chi tiết biển; tìm biển hoặc địa chỉ; chọn điểm đầu; xem trước tuyến (khoảng cách, thời gian) | FR-05, FR-06, FR-07, FR-14 |
 | Chi tiết biển | `ui/sign/detail` | Thông tin, ảnh, điểm tin cậy, đánh giá, báo cáo biển sai | FR-07, FR-09, FR-10 |
-| Lái xe | `ui/drive` | Camera nhận diện trên máy, lớp phủ khung biển, FPS, gửi đề xuất khi bật đóng góp | FR-03, FR-04 |
+| Lái xe | `ui/drive` | Camera nhận diện trên máy, lớp phủ khung biển, FPS, gửi đề xuất khi bật đóng góp; bản debug phát lại video (`ui/drive/replay`) | FR-03, FR-04 |
 | Tra cứu | `ui/sign/catalog`, `ui/sign/recognition` | Danh mục loại biển ngoại tuyến, chạm một loại mở hộp thoại chi tiết và xem loại đó trên bản đồ; chụp hoặc chọn ảnh để nhận diện qua server | FR-08, FR-02 |
 | Đề xuất của tôi | `ui/account/submission` | Hàng đợi và trạng thái đề xuất đã gửi | FR-11, FR-12 |
 | Báo cáo của tôi | `ui/account/report` | Danh sách báo cáo và kết quả xử lý | FR-10 |
@@ -155,7 +155,7 @@ Chức năng chỉ đường sau khi chọn địa điểm là phần mở rộn
 | Tốc độ nhận diện camera (NFR-01) | ≥ 15 FPS trên thiết bị tham chiếu | Phát lại video, ghi FPS và p50/p95 theo giai đoạn ([CAMERA_SETUP.md](CAMERA_SETUP.md#phát-lại-và-đối-chiếu)) |
 | Recall biển cấm (NFR-06) | ≥ 0,85 | Ảnh test trước tracker và video thực địa |
 | Kích thước mô hình (NFR-07) | < 15 MB | Kích thước file `.tflite` |
-| Ngoại tuyến (NFR-08) | Camera và tra cứu danh mục chạy khi mất mạng trong thời gian phiên còn hiệu lực | Đăng nhập rồi tắt mạng, thử FR-03 và FR-08, sau đó kiểm tra ứng dụng trở về Đăng nhập khi phiên hết hạn |
+| Ngoại tuyến (NFR-08) | Camera và tra cứu danh mục chạy khi mất mạng, kể cả khi phiên hết hạn | Tắt mạng rồi thử FR-03, FR-08 khi chưa đăng nhập hoặc đang dùng app lúc phiên hết hạn |
 
 Thiết bị tham chiếu chưa chốt (Q7), nên NFR-01 chưa được nghiệm thu.
 
@@ -173,8 +173,6 @@ Các tính năng trực tuyến cần backend đang chạy. Chạy backend trên
 
 ## Cấu hình
 
-Ba bản cài song song: **Signa Main** (`standard`, `com.signa.app`), **Signa Debug** (`debug`, `com.signa.app.debug`) và **Signa Release** (`release`, `com.signa.app.release`). Chỉ Debug chứa Công cụ kiểm thử. Cả ba nhận code chung khi build lại; dữ liệu trên máy tách riêng. Xem [cách build và cài ba bản](TESTING.md#cài-đặt-và-mở), gồm tùy chọn release nội bộ có chữ ký để cài trên máy nhóm.
-
 Sao chép `local.properties.example` thành `local.properties`. File này không được commit; không đưa key, mật khẩu hoặc token vào Git.
 
 | Khoá (`local.properties`) | Ý nghĩa |
@@ -188,12 +186,10 @@ Bản debug lấy URL backend theo thứ tự `-Psigna.apiBaseUrl`, biến môi 
 
 ## Kiểm thử
 
-Bản debug có **Cài đặt → Công cụ kiểm thử** để phát lại video có/không Tracker, đo camera trực tiếp, xem GPS và thông tin phiên bản. Kết quả xem trên điện thoại và xuất JSON. Xem [hướng dẫn cho nhóm](TESTING.md); bản release không chứa các màn này.
-
 | Loại | Phạm vi | Lệnh |
 | --- | --- | --- |
 | Unit | ViewModel, phiên, repository, Retrofit/OkHttp qua MockWebServer, tracker, đối chiếu kết quả với Python | `.\gradlew.bat :app:testDebugUnitTest` |
-| Instrumented | Room và migration 1 → 5, DataStore, Keystore, camera, LiteRT, điều hướng khi chưa có phiên và khi hết phiên | `.\gradlew.bat :app:connectedDebugAndroidTest` |
+| Instrumented | Room và migration 1 → 5, DataStore, Keystore, camera, LiteRT, sử dụng ngoại tuyến khi hết phiên | `.\gradlew.bat :app:connectedDebugAndroidTest` |
 | Build/lint | APK debug và kiểm tra Android | `.\gradlew.bat :app:assembleDebug :app:lintDebug` |
 | Ảnh màn hình | Render preview trong `ScreenPreview.kt` ra PNG bằng Paparazzi, không cần máy ảo | `.\gradlew.bat :app:recordPaparazziDebug --tests "com.signa.app.preview.ScreenSnapshotTest"` |
 | Thực địa | Video gắn trên xe, đo FPS và cảnh báo sai | Xem [kế hoạch kiểm thử](../docs/08-kiem-thu.md) |

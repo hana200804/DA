@@ -28,11 +28,12 @@ import com.signa.app.ui.sign.recognition.RecognitionRoute
 
 @Composable
 fun SignCatalogRoute(
+    onAction: () -> Unit,
     onShowOnMap: (String) -> Unit,
     viewModel: SignCatalogViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    RecognitionRoute { takePhoto, choosePhoto ->
+    RecognitionRoute(onSignIn = onAction) { takePhoto, choosePhoto ->
         SignCatalogScreen(
             state = state,
             onQueryChange = viewModel::setQuery,

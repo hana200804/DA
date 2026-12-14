@@ -3,9 +3,14 @@ package com.signa.app.ui.sign.detail
 import com.signa.app.ui.navigation.SIGN_ID_ARGUMENT
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.signa.app.R
 import com.signa.app.domain.model.auth.Session
 import com.signa.app.domain.model.auth.User
+import com.signa.app.domain.model.report.ReportDraft
+import com.signa.app.domain.model.report.ReportPhoto
+import com.signa.app.domain.model.report.ReportReason
 import com.signa.app.domain.model.sign.SignRating
+import com.signa.app.domain.repository.ReportRepository
 import com.signa.app.domain.repository.SignRepository
 import com.signa.app.fake.FakeAuthRepository
 import com.signa.app.fake.FakeSignCatalogRepository
@@ -34,7 +39,7 @@ class SignDetailViewModelTest {
         Dispatchers.setMain(dispatcher)
         model = SignDetailViewModel(
             SavedStateHandle(mapOf(SIGN_ID_ARGUMENT to "sample-speed-50")),
-            repository, FakeSignCatalogRepository(), auth
+            repository, repository, FakeSignCatalogRepository(), auth
         )
     }
 
@@ -64,34 +69,34 @@ class SignDetailViewModelTest {
         assertEquals(2, repository.ratingCount)
     }
 
-    @Test fun switchingMapMarkersKeepsEachRatingOnItsOwnSign() = runTest(dispatcher) {
+    @Test fun otherReportValidatesDescriptionBeforeReadingPhotoAndSending() = runTest(dispatcher) {
         signIn()
         advanceUntilIdle()
-        model.open("sample-speed-60")
+        model.report(ReportReason.OTHER, "  ") { error("Không được đọc ảnh khi mô tả trống") }
         advanceUntilIdle()
-        model.rate(SignRating.DENY)
+        assertEquals(R.string.sign_report_description_required, model.state.value.actionMessage)
+        assertNull(repository.reported)
+        val photo = ReportPhoto(byteArrayOf(1, 2), "image/jpeg", "report.jpg")
+        model.report(ReportReason.OTHER, "  Biển bị che  ") { photo }
         advanceUntilIdle()
-        model.open("sample-speed-50")
-        advanceUntilIdle()
-        assertEquals("sample-speed-50", model.state.value.detail?.id)
-        assertNull(model.state.value.detail?.myRating)
-        assertNull(model.state.value.actionMessage)
-        model.open("sample-speed-60")
-        advanceUntilIdle()
-        assertEquals(SignRating.DENY, model.state.value.detail?.myRating)
+        assertEquals(ReportDraft(ReportReason.OTHER, "Biển bị che") to photo, repository.reported)
+        assertTrue(model.state.value.reportSubmitted)
     }
 
     private fun signIn() {
         auth.session.value = Session("test", User("u", "An", "an@example.com"), Long.MAX_VALUE)
     }
 
-    private class FeedbackRepository(private val fake: FakeSignRepository = FakeSignRepository()) : SignRepository by fake {
+    private class FeedbackRepository(private val fake: FakeSignRepository = FakeSignRepository()) : SignRepository by fake, ReportRepository by fake {
         var ratingCount = 0
+        var reported: Pair<ReportDraft, ReportPhoto?>? = null
 
         override suspend fun rate(id: String, rating: SignRating) {
             ratingCount++
             fake.rate(id, rating)
         }
 
+        override suspend fun report(signId: String, report: ReportDraft, photo: ReportPhoto?) =
+            fake.report(signId, report, photo).also { reported = report to photo }
     }
 }

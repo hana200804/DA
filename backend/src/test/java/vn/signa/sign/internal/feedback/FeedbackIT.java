@@ -196,19 +196,6 @@ class FeedbackIT extends IntegrationTest {
     assertThat(photo.statusCode()).isEqualTo(200);
     assertThat(photo.headers().firstValue("Content-Type")).contains("image/png");
     assertThat(photo.body()).isEqualTo(PNG);
-    var history = request("GET", MINE, user, null);
-    var own = body(history, 200).get("items").get(0);
-    assertThat(history.headers().firstValue("Cache-Control")).contains("no-store");
-    assertThat(own.get("id").asString()).isEqualTo(id);
-    assertThat(own.get("signTypeCode").asString()).isEqualTo(sign.code());
-    assertThat(own.get("signName").asString()).isEqualTo("Biển thử");
-    assertThat(own.get("signVisible").asBoolean()).isTrue();
-    var ownPhoto =
-        http.send(
-            HttpRequest.newBuilder(URI.create(own.get("photoUrl").asString())).GET().build(),
-            HttpResponse.BodyHandlers.ofByteArray());
-    assertThat(ownPhoto.statusCode()).isEqualTo(200);
-    assertThat(ownPhoto.body()).isEqualTo(PNG);
   }
 
   @Test

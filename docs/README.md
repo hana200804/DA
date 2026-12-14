@@ -24,8 +24,6 @@ Toàn bộ tài liệu thiết kế của dự án. Tài liệu được viết 
 
 ## Bàn giao triển khai
 
-- [Nạp 44 biển Hà Nội lên VPS](../data/map/hanoi/README.md): CSV, script nhập qua API và nhật ký theo môi trường.
-
 - [Ngữ cảnh Android từ dự án cũ](ban-giao-android-tu-du-an-cu.md): tiến độ lịch sử, khác biệt bản đã chuyển và điểm nối backend/AI.
 
 ## Quy ước

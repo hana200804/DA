@@ -113,15 +113,11 @@ flowchart LR
 | Bước | Ngân sách (khung 66 ms cho 15 FPS) | Ghi chú |
 | --- | --- | --- |
 | Tiền xử lý | ≤ 8 ms | |
-| Detector | ≤ 40 ms | LiteRT ưu tiên GPU, dự phòng CPU XNNPACK 2 luồng. Ngân sách chưa được nghiệm thu trên thiết bị Q7 |
+| Detector | ≤ 40 ms | LiteRT CPU XNNPACK trong PR #64. GPU delegate theo NFR-12 còn chờ tích hợp và đo trên thiết bị Q7 |
 | NMS + tracker | ≤ 3 ms | Thuần Kotlin |
 | Dự phòng | ≥ 15 ms | |
 
 Bản Android trong [PR #64](https://github.com/hana200804/DA/pull/64) chạy YOLOv8n 640 FP16 bằng LiteRT CPU XNNPACK hai luồng. CI đo phát lại trên máy ảo. Nghiệm thu 15 FPS dùng video trên thiết bị tham chiếu Q7.
-
-Bản thử hiện tại bổ sung GPU delegate cùng LiteRT 1.4.2, vẫn giữ nguyên tệp YOLOv8n 640 FP16. Chế độ tự động kiểm tra khả năng hỗ trợ GPU và chuyển về CPU nếu không hỗ trợ hoặc có lỗi; CPU tiếp tục tiền xử lý, NMS và tracker. So sánh CPU/GPU trên cùng model bằng bài đo ngắn và đối chiếu ảnh fixture; chưa thay thế nghiệm thu video theo NFR-01, NFR-06 và thiết bị Q7. [Cấu hình và bài đo Android](../mobile/CAMERA_SETUP.md#gpu-và-cpu)
-
-Sau phép thử phân chia công việc, bản hiện tại chuẩn hóa **cả camera và video** về 640 × 480 bằng cùng `FrameNormalizer`, giữ tỉ lệ và thêm viền RGB 114. Pipeline gọi trực tiếp CPU để tạo tensor 640 × 640, lọc kết quả và theo dõi; GPU chỉ chạy model, dự phòng CPU khi không hỗ trợ hoặc lỗi. Nhánh chọn GPU tiền xử lý đã bỏ khỏi runtime; shader chỉ giữ trong bộ kiểm thử đối chứng. Video không bỏ khung. Box camera được ánh xạ ngược về ảnh đã xoay trước khi chiếu lên PreviewView. Log tách kích thước nguồn và kích thước chuẩn hóa. Cần dùng cùng cấu hình khi so sánh FPS và đánh giá nhận diện biển nhỏ. [Phép thử phân chia](../ai/experiments/android-sm-x110-work-assignment/README.md), [cập nhật tích hợp](../ai/experiments/android-sm-x110-replay-640/README.md)
 
 CameraX dùng `STRATEGY_KEEP_ONLY_LATEST`: xử lý chậm thì bỏ khung cũ, không dồn hàng đợi. Máy nóng (`PowerManager` báo mức nhiệt ≥ `THERMAL_STATUS_MODERATE`) thì xử lý cách một khung.
 

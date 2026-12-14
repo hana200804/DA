@@ -130,21 +130,7 @@ public class ReportService {
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public Page<Mine> mine(String userId, int page, int size) {
-    Instant photoCutoff = now().minus(PHOTO_RETENTION);
-    Map<String, String> names = new HashMap<>();
-    List<Mine> items =
-        reports.findMine(userId, page, size).stream()
-            .map(row -> {
-              String name =
-                  names.computeIfAbsent(
-                      row.code(),
-                      code -> catalog.findType(code).map(SignTypeView::name).orElse(code));
-              boolean visible =
-                  row.status() == SignStatus.APPROVED || row.status() == SignStatus.UNDER_REVIEW;
-              return Mine.from(
-                  row.report(), row.code(), name, visible, photoUrl(row.report(), photoCutoff));
-            })
-            .toList();
+    List<Mine> items = reports.findMine(userId, page, size).stream().map(Mine::from).toList();
     return new Page<>(items, page, size, reports.countMine(userId));
   }
 
@@ -254,20 +240,17 @@ public class ReportService {
     return new ApiException(ErrorCode.CONFLICT, "Báo cáo không còn ở trạng thái đang chờ");
   }
 
-  private String photoUrl(ReportRow row, Instant photoCutoff) {
+  private Report toReport(ReportRow row, String name, Instant photoCutoff) {
+    String photoUrl = null;
     if (row.photoKey() != null
         && (row.resolvedAt() == null || row.resolvedAt().isAfter(photoCutoff))) {
-      return storage.presignedGet(Bucket.REPORT_PHOTOS, row.photoKey(), PHOTO_URL_TTL);
+      photoUrl = storage.presignedGet(Bucket.REPORT_PHOTOS, row.photoKey(), PHOTO_URL_TTL);
     }
-    return null;
-  }
-
-  private Report toReport(ReportRow row, String name, Instant photoCutoff) {
     return new Report(
         row.id(),
         row.reason(),
         row.description(),
-        photoUrl(row, photoCutoff),
+        photoUrl,
         name,
         row.createdAt(),
         row.status(),
@@ -310,13 +293,8 @@ public class ReportService {
       Resolution resolution,
       String resolutionNote,
       Instant createdAt,
-      Instant resolvedAt,
-      String signTypeCode,
-      String signName,
-      boolean signVisible,
-      String photoUrl) {
-    private static Mine from(
-        ReportRow row, String code, String name, boolean visible, String photoUrl) {
+      Instant resolvedAt) {
+    private static Mine from(ReportRow row) {
       return new Mine(
           row.id(),
           row.signId(),
@@ -326,11 +304,7 @@ public class ReportService {
           row.resolution(),
           row.resolutionNote(),
           row.createdAt(),
-          row.resolvedAt(),
-          code,
-          name,
-          visible,
-          photoUrl);
+          row.resolvedAt());
     }
   }
 

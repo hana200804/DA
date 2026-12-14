@@ -42,14 +42,14 @@ Hệ thống cần **nhận diện biển báo từ hình ảnh** bằng học s
 | Đọc chữ trên biển phụ (khung giờ, loại xe) | Bài toán OCR riêng; biển phụ chỉ được phát hiện vùng |
 | Huấn luyện lại tự động, cập nhật mô hình qua mạng | Cần vận hành lâu dài mới có giá trị; mô hình đóng gói cùng ứng dụng |
 | Vạch kẻ đường, đèn tín hiệu, bảng chỉ dẫn lớn | Bài toán khác (phân đoạn, trạng thái đèn, đọc chữ) |
-| Thông báo biển bằng giọng nói trong chế độ Lái xe | Phần mở rộng cho các loại biển mô hình nhận diện được, gồm cảnh báo vượt tốc độ (FR-16) |
+| Cảnh báo biển cấm, biển nguy hiểm bằng giọng nói | Ngoài đề tài; chỉ cảnh báo giới hạn tốc độ được làm như phần mở rộng (FR-16) |
 
 ## 4. Tác nhân và phân quyền
 
 | Vai trò | Mã | Kênh | Quyền |
 | --- | --- | --- | --- |
-| Khách | — | Màn xác thực Android và API công khai | Đăng ký, đăng nhập, khôi phục mật khẩu; gọi API công khai theo giới hạn |
-| Người dùng | `USER` | Ứng dụng di động | Nhận diện, tra cứu, xem bản đồ, gửi đề xuất, đánh giá, báo cáo và xem đề xuất của mình |
+| Khách | — | Ứng dụng di động | Nhận diện, tra cứu, xem bản đồ |
+| Người dùng | `USER` | Ứng dụng di động | Quyền của khách; gửi đề xuất, đánh giá, báo cáo; xem đề xuất của mình |
 | Kiểm duyệt viên | `MODERATOR` | Web quản trị | Phê duyệt đề xuất, xử lý báo cáo, thêm và sửa biển trên bản đồ, xem lịch sử |
 | Quản trị viên | `ADMIN` | Web quản trị | Quyền của kiểm duyệt viên; quản lý danh mục biển, người dùng, vai trò |
 
@@ -68,7 +68,7 @@ Mỗi tài khoản có đúng một vai trò. Phân quyền kiểm tra ở backe
 
 ## 5. User story
 
-### Người dùng ứng dụng di động
+### Khách và người dùng
 
 | ID | User story | Ưu tiên |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Mỗi tài khoản có đúng một vai trò. Phân quyền kiểm tra ở backe
 | US-07 | Là người dùng, tôi muốn báo một biển sai kèm lý do, để kiểm duyệt viên sửa | P0 |
 | US-08 | Là người dùng, tôi muốn xem đề xuất của tôi đã được duyệt chưa, để biết đóng góp có ích | P1 |
 | US-09 | Là người dùng, tôi muốn chỉ gửi dữ liệu qua Wi-Fi, để không tốn dung lượng di động | P1 |
-| US-10 | Là người lái xe, tôi muốn nghe tên biển camera xác nhận và được nhắc khi vượt giới hạn tốc độ vừa nhận diện | P2 |
+| US-10 | Là người lái xe, tôi muốn được nhắc bằng giọng nói khi vượt giới hạn tốc độ vừa nhận diện, để không vi phạm | P2 |
 
 ### Kiểm duyệt viên và quản trị viên
 
@@ -120,7 +120,7 @@ Mỗi tài khoản có đúng một vai trò. Phân quyền kiểm tra ở backe
 | FR-13 | Quên mật khẩu bằng mã OTP qua email | P1 | — |
 | FR-14 | Tìm địa điểm để di chuyển bản đồ | P1 | US-03 |
 | FR-15 | Tải trước biển của một vùng để xem khi mất mạng | P2 | US-03 |
-| FR-16 | Đọc tên biển đã xác nhận và cảnh báo vượt tốc độ bằng giọng nói | P2 | US-10 |
+| FR-16 | Cảnh báo giọng nói khi vượt giới hạn tốc độ vừa nhận diện | P2 | US-10 |
 
 ### Backend
 
@@ -167,13 +167,10 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 
 - [ ] Đăng ký bằng email và mật khẩu ≥ 8 ký tự; email trùng báo lỗi rõ ràng
 - [ ] Đăng nhập trả về phiên có thời hạn; đăng xuất thu hồi phiên
-- [ ] Android mở Đăng nhập khi chưa có phiên, sau khi đăng xuất hoặc khi phiên hết hạn hay bị thu hồi. Các tab chỉ mở khi có phiên hợp lệ. Thao tác quay lại ở Đăng nhập không mở được tab chính.
 - [ ] Đổi mật khẩu yêu cầu mật khẩu cũ và thu hồi mọi phiên khác
 - [ ] Tài khoản bị khoá không đăng nhập được
 
 ### FR-02 · Nhận diện ảnh trên server
-
-- [ ] Nút đóng trong máy ảnh quay về màn nhận diện và giữ ảnh đang xem.
 
 - **Cho trước** người dùng đã chụp hoặc chọn một ảnh có biển thuộc danh mục,
   **khi** gửi ảnh để nhận diện,
@@ -181,7 +178,7 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 - [ ] Chọn được YOLOv5, YOLOv8, DETR; mặc định là mô hình được chọn ở AI-04
 - [ ] Ảnh không có biển: thông báo "Không tìm thấy biển báo"
 - [ ] Ảnh lớn hơn 10 MB hoặc không phải ảnh: báo lỗi trước khi gửi
-- [ ] API nhận diện ảnh cho phép gọi không có phiên theo giới hạn của khách. Android yêu cầu đăng nhập trước khi mở tính năng.
+- [ ] Khách dùng được, có giới hạn số lần mỗi phút
 - [ ] Ảnh gốc không được lưu lại sau khi nhận diện (NFR-09)
 
 ### FR-03 · Nhận diện qua camera
@@ -247,19 +244,13 @@ Phần nghiên cứu của đề tài. Thiết kế chi tiết: [Thiết kế AI
 ### FR-10 · Báo cáo biển sai
 
 - [ ] Bắt buộc chọn lý do: không tồn tại, sai loại biển, sai vị trí, khác; "khác" bắt buộc nhập mô tả
-- [ ] Từ chi tiết biển trên bản đồ, nút Báo cáo biển sai mở hộp thoại báo cáo.
-- [ ] Có thể đính kèm một ảnh bằng cách chụp hoặc chọn từ thư viện, xem trước, thay hoặc bỏ ảnh trước khi gửi.
-- [ ] Nút đóng trong máy ảnh quay về hộp báo cáo và giữ nội dung đang nhập. Chạm ngoài ô mô tả để ẩn bàn phím.
+- [ ] Tuỳ chọn đính kèm một ảnh
 - [ ] Mỗi người chỉ có một báo cáo đang chờ xử lý cho mỗi biển
-- [ ] Danh sách báo cáo của tôi có bốn mục Chờ xử lý, Đã sửa biển, Đã gỡ biển và Đã từ chối. Sau khi tải lại, báo cáo đã xử lý chuyển sang mục tương ứng.
-- [ ] Thẻ báo cáo hiển thị tên và mã biển hiện tại, lý do, ngày gửi và trạng thái.
-- [ ] Chạm thẻ báo cáo để mở hộp thoại thông tin trên danh sách. Hộp thoại chỉ có thao tác đóng.
+- [ ] Người báo cáo nhận được kết quả xử lý trong danh sách báo cáo của mình
 
 ### FR-11 · Đề xuất của tôi
 
-- [ ] Màn Đóng góp của tôi có nút quay về Tài khoản và hai tab Đề xuất, Báo cáo biển sai. Hai tab tự tải toàn bộ lịch sử khi mở hoặc khi kéo xuống làm mới.
-- [ ] Danh sách có ba mục Chờ duyệt, Đã duyệt và Từ chối. Khi tải lại sau khi kiểm duyệt viên duyệt, đề xuất chuyển từ Chờ duyệt sang Đã duyệt.
-- [ ] Chạm thẻ đề xuất để mở hộp thoại thông tin trên danh sách. Hộp thoại chỉ có thao tác đóng.
+- [ ] Danh sách đề xuất với trạng thái: đang chờ, đã được duyệt, bị từ chối kèm lý do
 
 ### FR-12 · Hàng đợi gửi
 
@@ -285,22 +276,13 @@ Endpoint trong [hợp đồng API](07-api.md#tìm-địa-điểm) là khung tíc
 
 - [ ] Chọn vùng trên bản đồ, tải biển của vùng đó; xem được khi mất mạng
 
-### FR-16 · Thông báo biển và cảnh báo tốc độ khi lái xe
+### FR-16 · Cảnh báo tốc độ
 
-- **Cho trước** đã bật giọng nói trong Cài đặt,
-  **khi** bộ theo dõi camera xác nhận một biển,
-  **thì** ứng dụng đọc bằng tiếng Việt, ví dụ “Phía trước có biển Cấm rẽ trái” với mã `P.123a`.
-- [ ] Đọc một lần cho mỗi biển đang được theo dõi, kể cả khi camera mất dấu ngắn rồi bắt lại.
-- [ ] Xếp hàng các biển xác nhận gần nhau, bỏ lượt đọc chờ quá 5 giây và ưu tiên cảnh báo vượt tốc độ.
 - **Cho trước** camera vừa xác nhận biển tốc độ tối đa 50 km/h,
   **khi** tốc độ GPS vượt 53 km/h liên tục ít nhất 3 giây,
-  **thì** ứng dụng đọc “Vượt tốc độ, giới hạn 50 ki-lô-mét một giờ”.
-- [ ] Nhắc lại sau 30 giây nếu vẫn vượt. Đặt lại bộ đếm khi tốc độ về ngưỡng hoặc thấp hơn, mất tốc độ GPS hoặc đổi giới hạn.
-- [ ] Xóa giới hạn khi nhận diện biển hết hạn chế mà mô hình hỗ trợ, ví dụ `P.135`, hoặc khi dừng phiên camera.
-- [ ] GPS hoạt động khi bật giọng nói và đã cấp quyền vị trí chính xác, kể cả khi tắt đóng góp. Bỏ tốc độ từ mẫu GPS quá 4 giây.
-- [ ] Hiển thị tốc độ GPS, giới hạn nhận diện gần nhất và trạng thái vượt tốc độ.
-- [ ] Thử các bộ đọc đã cài nếu bộ đọc mặc định thiếu giọng tiếng Việt. Nếu chưa có giọng phù hợp, báo trên màn hình Lái xe và tiếp tục hiển thị cảnh báo tốc độ.
-- [ ] Ngừng đọc khi tắt giọng nói, tạm dừng camera hoặc rời màn Lái xe.
+  **thì** ứng dụng đọc "Vượt tốc độ, giới hạn 50".
+- [ ] Gặp biển hết hạn chế tốc độ thì trở về "chưa rõ giới hạn" và không cảnh báo
+- [ ] Nhắc lại sau 30 giây nếu vẫn vượt
 
 ### FR-20 · Gom đề xuất thành biển
 
@@ -406,7 +388,7 @@ Endpoint trong [hợp đồng API](07-api.md#tìm-địa-điểm) là khung tíc
 | NFR-05 | Độ chính xác | mAP@0.5 trên tập test: mô hình server / mô hình điện thoại | ≥ 0,85 / ≥ 0,80 |
 | NFR-06 | Độ chính xác | Recall nhóm biển cấm (gồm biển tốc độ) trên điện thoại. Dùng ảnh test trước tracker để kiểm tra ứng viên ở ngưỡng đã khóa. Nghiệm thu chuỗi có tracker trên video thực địa theo biển thật trên tuyến | ≥ 0,85 ở mỗi phép đo |
 | NFR-07 | Tài nguyên | Kích thước mô hình đóng gói trong ứng dụng | < 15 MB |
-| NFR-08 | Khả dụng | Nhận diện qua camera và tra cứu danh mục hoạt động không cần mạng khi phiên đã lưu còn hiệu lực | 100% FR-03, FR-08 |
+| NFR-08 | Khả dụng | Nhận diện qua camera và tra cứu danh mục hoạt động không cần mạng | 100% FR-03, FR-08 |
 | NFR-09 | Riêng tư | Lưu ảnh cắt của đề xuất và ảnh đính kèm báo cáo trong các bucket riêng tư; ảnh gốc gửi để nhận diện không được lưu; không lưu lộ trình di chuyển | Review mã và kiểm tra bucket |
 | NFR-10 | Bảo mật | Mật khẩu băm BCrypt; phiên có thời hạn và thu hồi được; phân quyền theo vai trò ở mọi API; giới hạn đăng ký, đăng nhập, gửi OTP, nhận diện và đóng góp theo IP và tài khoản; HTTPS ở môi trường demo | API quá hạn mức trả 429 kèm thời gian chờ; gateway HTTPS có header bảo mật và chỉ công bố web, API và ảnh được phép |
 | NFR-11 | Truy vết | Tạo biển và thay đổi trạng thái, mã hoặc vị trí phải có lịch sử xử lý trong cùng giao dịch | 100%, kiểm tra bằng test tích hợp |
