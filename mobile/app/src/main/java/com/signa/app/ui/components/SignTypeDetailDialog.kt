@@ -35,6 +35,7 @@ fun SignTypeDetailDialog(
     onAction: (() -> Unit)? = null,
     sourceLabel: String? = null,
     title: String = stringResource(R.string.sign_detail_title),
+    feedback: (@Composable ColumnScope.() -> Unit)? = null,
     detailContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
@@ -68,6 +69,7 @@ fun SignTypeDetailDialog(
                     speedKmh?.let {
                         Text(stringResource(R.string.sign_detail_speed, it), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     }
+                    feedback?.invoke(this)
                     if (detailContent != null) detailContent() else Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceVariant.copy(alpha = .6f)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(stringResource(R.string.sign_detail_description), style = MaterialTheme.typography.labelLarge,

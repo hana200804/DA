@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.signa.app.di.ApplicationScope
+import com.signa.app.domain.model.drive.DriveSigns
 import com.signa.app.domain.model.drive.DriveSpeed
 import com.signa.app.domain.model.drive.SpeedWarning
 import com.signa.app.domain.model.location.DeviceLocation
@@ -50,7 +51,7 @@ internal class DriveViewModel @Inject constructor(
 ) : ViewModel() {
     private val latestFix = AtomicReference<Pair<String?, DeviceLocation>?>()
     private val speedWarning = SpeedWarning()
-    private val seenTracks = mutableMapOf<Long, Long>()
+    private val signs = DriveSigns(speedWarning)
     private val mutableSpeed = MutableStateFlow(DriveSpeed())
     val speed = mutableSpeed.asStateFlow()
     private val mutableSpeech = MutableSharedFlow<DriveAnnouncement>(extraBufferCapacity = 12)
@@ -71,28 +72,21 @@ internal class DriveViewModel @Inject constructor(
 
     fun observeFrame(frame: VisionFrame) {
         val now = SystemClock.elapsedRealtime()
-        seenTracks.entries.removeAll { now - it.value > 15_000L }
+        signs.expire(now)
         for (detection in frame.detections) {
             val track = detection.trackId ?: continue
-            if (seenTracks.put(track, now) != null) continue
             val label = detection.label
             val type = types.value[label.code]
-            when {
-                label.code in END_LIMIT_CODES -> speedWarning.changeLimit(null)
-                label.code.startsWith("P.127_") -> {
-                    val limit = type?.speedKmh ?: label.code.substringAfter('_').toIntOrNull()
-                    limit?.let(speedWarning::changeLimit)
-                }
+            val firstSight = signs.observe(track, label.code, type?.speedKmh, now)
+            if (firstSight && voiceEnabled.value) {
+                mutableSpeech.tryEmit(DriveAnnouncement.Sign(type?.name ?: label.name))
             }
-            if (voiceEnabled.value) mutableSpeech.tryEmit(DriveAnnouncement.Sign(type?.name ?: label.name))
         }
         mutableSpeed.value = speedWarning.status()
     }
 
     fun resetCamera() {
-        seenTracks.clear()
-        speedWarning.changeLimit(null)
-        speedWarning.clearSpeed()
+        signs.reset()
         mutableSpeed.value = speedWarning.status()
     }
 
@@ -143,9 +137,5 @@ internal class DriveViewModel @Inject constructor(
                 Log.w("SignaVision", "Không thể lưu đề xuất từ camera", failure)
             }
         }
-    }
-
-    private companion object {
-        val END_LIMIT_CODES = setOf("P.134", "DP.134", "P.135", "DP.135")
     }
 }

@@ -36,11 +36,11 @@ Chưa chấm độ chính xác cho bản YOLOv8s 480; không suy ra chất lư�
 
 Bảo đảm điện thoại được kết nối qua ADB và hai tệp model đúng SHA-256 nêu trên. [Bài đo](../../../mobile/app/src/androidTest/java/com/signa/app/vision/Model480TrialTest.kt) yêu cầu Android 10 trở lên để mượn quyền shell trong instrumentation.
 
-Từ `mobile/`:
+Bộ kiểm thử mặc định bỏ qua bài đo này. Đặt model ứng viên đúng đường dẫn trước khi build và bật cờ `signaModel480Trial` khi chạy từ `mobile/`:
 
 ```sh
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w -e class com.signa.app.vision.Model480TrialTest com.signa.app.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e signaModel480Trial true -e class com.signa.app.vision.Model480TrialTest com.signa.app.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```

@@ -60,6 +60,10 @@
 | UI-M02 | Tra cứu | Đăng nhập, bật chế độ máy bay rồi mở tra cứu khi phiên còn hiệu lực | Danh mục vẫn hiển thị |
 | UI-M03 | Xác thực | Mở ứng dụng khi chưa có phiên, đăng xuất hoặc để phiên hết hạn khi đang dùng | Hiển thị Đăng nhập; thao tác quay lại không mở các tab chính |
 
+Kiểm tra hồi quy trên bản đồ chính và bản đồ mở từ danh mục. Trong hộp chi tiết, chọn “Còn đúng”, đổi sang “Không đúng”, mở biển khác rồi quay lại. Mỗi biển phải giữ đúng đánh giá, số lượt và trạng thái riêng. Nút “Báo cáo biển sai” mở đúng biển.
+
+Trong chế độ Lái xe, thử một track đã xác nhận 60 km/h rồi đổi sang 50 km/h. Hai lần quan sát nhãn mới chưa đổi giới hạn. Lần thứ ba liên tiếp cập nhật giới hạn mà không đọc lại tên biển. Lặp lại với biển hết hạn chế và kiểm tra nhãn sửa muộn của track cũ sau khi đã gặp biển tốc độ mới.
+
 ### 2.2. Backend
 
 | ID | Đối tượng | Ca kiểm thử | Kết quả mong đợi |

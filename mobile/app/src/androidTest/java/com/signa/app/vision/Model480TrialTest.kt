@@ -14,6 +14,7 @@ import com.signa.app.vision.analyzer.FramePreprocessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.tensorflow.lite.DataType
@@ -25,6 +26,10 @@ class Model480TrialTest {
     @Test
     fun comparesBaselineAndCandidate() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        assumeTrue(
+            "Benchmark 480 requires -e signaModel480Trial true and the candidate model",
+            InstrumentationRegistry.getArguments().getString("signaModel480Trial") == "true"
+        )
         val power = instrumentation.targetContext.getSystemService(PowerManager::class.java)
         // Quyền chỉ có trong lượt đo; không thêm quyền hay wake lock vào ứng dụng.
         instrumentation.uiAutomation.adoptShellPermissionIdentity(Manifest.permission.WAKE_LOCK)

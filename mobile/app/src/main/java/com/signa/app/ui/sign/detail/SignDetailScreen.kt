@@ -65,25 +65,31 @@ internal fun SignDetailScreen(
             detail.status == "UNDER_REVIEW" -> R.string.live_sign_under_review
             else -> R.string.live_sign_approved
         }))
-        Text(stringResource(R.string.live_sign_confidence, (detail.confidence * 100).roundToInt()))
-        Text(stringResource(R.string.live_sign_votes, detail.confirmCount, detail.denyCount))
-        Text(stringResource(R.string.live_sign_updated, signDate(detail.updatedAt)))
-        if (state.actionMessage != null) Text(stringResource(requireNotNull(state.actionMessage)))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SignRating.entries.forEach { rating ->
-                val title = if (rating == SignRating.CONFIRM) R.string.live_sign_confirm else R.string.live_sign_deny
-                FilterChip(
-                    selected = detail.myRating == rating,
-                    onClick = { onRate(rating) },
-                    enabled = state.signedIn && !state.busy && !state.loading,
-                    label = { Text(stringResource(title)) }
-                )
-            }
-        }
+        SignRatingControls(state, onRate)
         OutlinedButton(
             enabled = state.signedIn && !state.busy && !state.loading,
             onClick = onReport,
             modifier = Modifier.fillMaxWidth()
         ) { Text(stringResource(R.string.report_sign)) }
+    }
+}
+
+@Composable
+internal fun SignRatingControls(state: SignDetailUiState, onRate: (SignRating) -> Unit) {
+    val detail = state.detail ?: return
+    Text(stringResource(R.string.live_sign_confidence, (detail.confidence * 100).roundToInt()))
+    Text(stringResource(R.string.live_sign_votes, detail.confirmCount, detail.denyCount))
+    Text(stringResource(R.string.live_sign_updated, signDate(detail.updatedAt)))
+    if (state.actionMessage != null) Text(stringResource(requireNotNull(state.actionMessage)))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SignRating.entries.forEach { rating ->
+            val title = if (rating == SignRating.CONFIRM) R.string.live_sign_confirm else R.string.live_sign_deny
+            FilterChip(
+                selected = detail.myRating == rating,
+                onClick = { onRate(rating) },
+                enabled = state.signedIn && !state.busy && !state.loading,
+                label = { Text(stringResource(title)) }
+            )
+        }
     }
 }

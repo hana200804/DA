@@ -64,6 +64,23 @@ class SignDetailViewModelTest {
         assertEquals(2, repository.ratingCount)
     }
 
+    @Test fun switchingMapMarkersKeepsEachRatingOnItsOwnSign() = runTest(dispatcher) {
+        signIn()
+        advanceUntilIdle()
+        model.open("sample-speed-60")
+        advanceUntilIdle()
+        model.rate(SignRating.DENY)
+        advanceUntilIdle()
+        model.open("sample-speed-50")
+        advanceUntilIdle()
+        assertEquals("sample-speed-50", model.state.value.detail?.id)
+        assertNull(model.state.value.detail?.myRating)
+        assertNull(model.state.value.actionMessage)
+        model.open("sample-speed-60")
+        advanceUntilIdle()
+        assertEquals(SignRating.DENY, model.state.value.detail?.myRating)
+    }
+
     private fun signIn() {
         auth.session.value = Session("test", User("u", "An", "an@example.com"), Long.MAX_VALUE)
     }

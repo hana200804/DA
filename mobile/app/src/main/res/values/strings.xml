@@ -229,7 +229,6 @@
   <string name="sign_detail_title">Chi tiết biển báo</string>
   <string name="sign_detail_description">Mô tả:</string>
   <string name="sign_detail_no_description">Chưa có mô tả.</string>
-  <string name="sign_detail_more">Đánh giá, báo cáo</string>
   <string name="map_filter_subtitle">Chọn loại biển hiện trên bản đồ</string>
   <string name="map_filter_apply">Áp dụng (%1$d)</string>
   <string name="sign_detail_code_tag">%1$s</string>
