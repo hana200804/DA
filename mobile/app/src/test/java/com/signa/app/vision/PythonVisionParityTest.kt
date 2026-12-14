@@ -20,6 +20,7 @@ import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import javax.imageio.ImageIO
 import kotlin.math.abs
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +46,32 @@ class PythonVisionParityTest {
             bytes.asFloatBuffer().put(tensor)
             val hash = MessageDigest.getInstance("SHA-256").digest(bytes.array()).joinToString("") { "%02x".format(it) }
             assertEquals(name, case["inputSha256"].asString, hash)
+        }
+    }
+
+    @Test
+    fun letterboxCopiesRgbExactlyWhenOnlyPaddingIsNeeded() {
+        val preprocessor = FramePreprocessor(4)
+        val pixels = IntArray(8) { index ->
+            0xff000000.toInt() or (index shl 16) or ((index * 2) shl 8) or (index * 3)
+        }
+        for ((width, height) in listOf(4 to 2, 2 to 4)) {
+            val expected = FloatArray(4 * 4 * 3) { 114 / 255f }
+            val left = (4 - width) / 2
+            val top = (4 - height) / 2
+            for (y in 0 until height) {
+                for (x in 0 until width) {
+                    val source = y * width + x
+                    val target = ((y + top) * 4 + x + left) * 3
+                    expected[target] = source / 255f
+                    expected[target + 1] = source * 2 / 255f
+                    expected[target + 2] = source * 3 / 255f
+                }
+            }
+            val tensor = preprocessor.prepare(pixels, width, height).tensor.asFloatBuffer()
+            val actual = FloatArray(tensor.remaining())
+            tensor.get(actual)
+            assertArrayEquals(expected, actual, 0f)
         }
     }
 

@@ -1,0 +1,10 @@
+
+com.signa.app.vision.analyzer.AdaptiveFramePreprocessorTest:...
+com.signa.app.vision.replay.ReplayBitmapTest:...
+com.signa.app.vision.detector.SignDetectorTest:..
+com.signa.app.ui.drive.replay.VideoReplayTest:.
+com.signa.app.vision.camera.CameraControllerTest:.
+
+Time: 30,386
+
+OK (10 tests)

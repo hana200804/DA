@@ -4,19 +4,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 
 @Composable
 fun SubmissionRoute(
-    onBack: () -> Unit,
-    onOpenSign: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
     viewModel: SubmissionViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     SubmissionScreen(
         state = state,
         onBack = onBack,
-        onOpenSign = onOpenSign,
         onRefresh = viewModel::refresh,
-        onLoad = viewModel::load
+        onGroup = viewModel::selectGroup
     )
 }

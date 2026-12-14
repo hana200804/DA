@@ -13,6 +13,7 @@ import androidx.camera.view.TransformExperimental
 import androidx.camera.view.transform.ImageProxyTransformFactory
 import androidx.camera.view.transform.OutputTransform
 import androidx.core.content.ContextCompat
+import com.signa.app.BuildConfig
 import com.signa.app.domain.model.recognition.CaptureSource
 import com.signa.app.domain.model.recognition.RecognitionModel
 import com.signa.app.domain.model.recognition.SignSighting
@@ -31,7 +32,8 @@ internal class FrameAnalyzer(
     private val captureSource: () -> CaptureSource?,
     private val onSighting: (SignSighting) -> Unit,
     private val onFrame: (VisionFrame, OutputTransform) -> Unit,
-    private val onError: (checksumError: Boolean) -> Unit
+    private val onError: (checksumError: Boolean) -> Unit,
+    private val onAnalyzedFrame: (VisionFrame) -> Unit = {}
 ) : ImageAnalysis.Analyzer, AutoCloseable {
     private val main = ContextCompat.getMainExecutor(context)
     private val assets = context.assets
@@ -41,21 +43,37 @@ internal class FrameAnalyzer(
     val worker = Executors.newSingleThreadExecutor()
     private val transforms = ImageProxyTransformFactory().apply { isUsingRotationDegrees = true }
     private var pipeline: VisionPipeline? = null
+    private var sourceGeometry: Triple<Int, Int, Int>? = null
     private var failed = false
     private var skipNextHotFrame = false
+    private var measuredFrames = 0
+    private var preprocessNs = 0L
+    private var inferenceNs = 0L
 
     override fun analyze(image: ImageProxy) {
         val started = SystemClock.elapsedRealtimeNanos()
         var bitmap: Bitmap? = null
         var oriented: Bitmap? = null
+        var normalized: Bitmap? = null
         try {
             if (closed.get() || failed || shouldSkip()) return
             val transform = transforms.getOutputTransform(image)
             val capture = captureSource()?.let { ObservationLocator.capture(it, started) }
             bitmap = image.toBitmap()
             oriented = bitmap.rotate(image.imageInfo.rotationDegrees)
+            val geometry = Triple(oriented.width, oriented.height, image.imageInfo.rotationDegrees)
+            val prepared = FrameNormalizer.normalize(oriented)
+            normalized = prepared.bitmap
             val active = pipeline ?: VisionPipeline(SignDetector.load(assets), ::emitSighting).also { pipeline = it }
-            val result = active.process(oriented, capture, started)
+            if (sourceGeometry != null && sourceGeometry != geometry) active.finishTracks()
+            sourceGeometry = geometry
+            val frame = active.process(prepared.bitmap, capture, started)
+            // Overlay CameraX vẫn dùng hệ tọa độ ảnh đã xoay trước chuẩn hóa.
+            val result = frame.copy(detections = frame.detections.map { detection ->
+                detection.copy(box = prepared.transform.toOriginal(detection.box))
+            }.filter { it.box.width > 0 && it.box.height > 0 })
+            onAnalyzedFrame(result)
+            if (BuildConfig.DEBUG) logTimings(image.width, image.height, result)
             if (latestFrame.getAndSet(result to transform) == null) {
                 main.execute {
                     val frame = latestFrame.getAndSet(null)
@@ -67,10 +85,27 @@ internal class FrameAnalyzer(
         } catch (failure: LinkageError) {
             fail(failure)
         } finally {
-            if (oriented !== bitmap) oriented?.recycle()
-            bitmap?.recycle()
+            if (normalized !== oriented) normalized?.recycle()
+            if (oriented !== bitmap && oriented?.isRecycled == false) oriented.recycle()
+            if (bitmap?.isRecycled == false) bitmap.recycle()
             image.close()
         }
+    }
+
+    private fun logTimings(width: Int, height: Int, frame: VisionFrame) {
+        // Khung đầu gồm thời gian nạp mô hình.
+        if (frame.fps == 0f) return
+        preprocessNs += frame.timing.preprocessNs
+        inferenceNs += frame.timing.inferenceNs
+        measuredFrames++
+        if (measuredFrames < TIMING_BATCH_SIZE) return
+
+        val divisor = measuredFrames * 1e6
+        Log.d("SignaVision", "analysis=${width}x$height normalized=640x480 preprocessRuntime=CPU fps=${frame.fps} frames=$measuredFrames " +
+            "preprocessMs=${preprocessNs / divisor} inferenceMs=${inferenceNs / divisor}")
+        measuredFrames = 0
+        preprocessNs = 0L
+        inferenceNs = 0L
     }
 
     private fun emitSighting(model: RecognitionModel, track: FinishedTrack<TrackEvidence>) {
@@ -97,6 +132,8 @@ internal class FrameAnalyzer(
         worker.execute { pipeline?.close() }
         worker.shutdown()
     }
+
+    private companion object { const val TIMING_BATCH_SIZE = 60 }
 }
 
 internal fun Bitmap.rotate(degrees: Int): Bitmap = if (degrees == 0) this else

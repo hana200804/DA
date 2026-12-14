@@ -15,7 +15,7 @@
   - **Thông tin địa điểm**: chọn gợi ý, chạm địa danh (nhãn điểm có `name` trong style VietMap) hoặc nhấn giữ bản đồ thì hiện thẻ với tên, địa chỉ, khoảng cách tới bạn, số biển trong bán kính 500 m và các nút **Đường đi**, Chia sẻ, Sao chép tọa độ. Chưa tính tuyến ở bước này.
   - **Xem tuyến**: bấm **Đường đi** thì hiện khung hai ô điểm đầu (mặc định vị trí của bạn) và điểm đến, nút đảo chiều, menu chọn điểm đầu trên bản đồ hoặc dùng vị trí của bạn. App gọi Route v4 (hồ sơ ô tô), vẽ đường, thu phóng theo tuyến. Thẻ dưới chỉ có tên và địa chỉ điểm đến, điểm đầu, khoảng cách và thời gian. Không có chọn loại xe, xem toàn tuyến, tính lại tuyến hay dẫn đường.
   - Back đi lần lượt Xem tuyến → Thông tin → Khám phá.
-- Bản đồ và chi tiết biển công khai mở được khi chưa đăng nhập hoặc phiên hết hạn. Ứng dụng báo riêng các lỗi từ chối quyền, GPS tắt và hết thời gian lấy vị trí.
+- Người dùng mở Bản đồ và chi tiết biển sau khi đăng nhập. Ứng dụng báo riêng các lỗi từ chối quyền, GPS tắt và hết thời gian lấy vị trí.
 - Hủy truy vấn cũ khi nhập hoặc chọn điểm khác; debounce tìm kiếm 450 ms, tối thiểu 3 ký tự. Thay đổi điểm đầu hoặc điểm đến sẽ xóa kết quả tuyến cũ.
 - Lỗi mạng, thiếu key, quyền dịch vụ, hạn mức, không tìm thấy đường và dữ liệu không hợp lệ có thông báo riêng. Không tự tạo đường thẳng hoặc số liệu giả khi API thất bại.
 

@@ -10,7 +10,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun AuthRoute(
     mode: AuthMode,
-    onSignedIn: () -> Unit = {},
     onRegistered: () -> Unit = {},
     onPasswordReset: () -> Unit = {},
     onPasswordChanged: () -> Unit = {},
@@ -19,21 +18,18 @@ fun AuthRoute(
     onForgot: () -> Unit = {},
     onOtpSent: (email: String) -> Unit = {},
     onOtpEntered: (email: String, code: String) -> Unit = { _, _ -> },
-    showBackOnLogin: Boolean = false,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val latestState by rememberUpdatedState(state)
     val latestOtpSent by rememberUpdatedState(onOtpSent)
     val latestOtpEntered by rememberUpdatedState(onOtpEntered)
-    val latestSignedIn by rememberUpdatedState(onSignedIn)
     val latestRegistered by rememberUpdatedState(onRegistered)
     val latestReset by rememberUpdatedState(onPasswordReset)
     val latestChanged by rememberUpdatedState(onPasswordChanged)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                AuthEvent.SignedIn -> latestSignedIn()
                 AuthEvent.Registered -> latestRegistered()
                 AuthEvent.OtpSent -> latestOtpSent(latestState.form[AuthField.Email].trim())
                 AuthEvent.OtpEntered -> latestOtpEntered(
@@ -52,7 +48,6 @@ fun AuthRoute(
         onBack = onBack,
         onRegister = onRegister,
         onForgot = onForgot,
-        onResend = viewModel::resendOtp,
-        showBackOnLogin = showBackOnLogin
+        onResend = viewModel::resendOtp
     )
 }

@@ -101,6 +101,9 @@ tách chúng khỏi thống kê kiểm duyệt thực địa (FR-05, FR-38).
 © OpenStreetMap contributors. Dữ liệu theo
 [Open Database License (ODbL)](https://www.openstreetmap.org/copyright).
 
+Với các điểm biển đã xác minh ở Hà Nội, xem
+[cách chuẩn bị CSV và nhập qua API quản trị](../data/map/hanoi/README.md).
+
 ## 3. Hướng dẫn gán nhãn
 
 Công cụ: CVAT (tự cài bằng Docker) hoặc Label Studio, xuất định dạng YOLO.

@@ -33,7 +33,9 @@ fun SignTypeDetailDialog(
     onDismiss: () -> Unit,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
-    sourceLabel: String? = null
+    sourceLabel: String? = null,
+    title: String = stringResource(R.string.sign_detail_title),
+    detailContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -47,7 +49,7 @@ fun SignTypeDetailDialog(
                     }
                     Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(stringResource(R.string.sign_detail_title), style = MaterialTheme.typography.labelLarge,
+                        Text(title, style = MaterialTheme.typography.labelLarge,
                             color = colors.primary, fontWeight = FontWeight.SemiBold)
                         SignTypeIcon(code, iconUrl, speedKmh, 128.dp, elevation = 6.dp)
                     }
@@ -66,7 +68,7 @@ fun SignTypeDetailDialog(
                     speedKmh?.let {
                         Text(stringResource(R.string.sign_detail_speed, it), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     }
-                    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceVariant.copy(alpha = .6f)) {
+                    if (detailContent != null) detailContent() else Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceVariant.copy(alpha = .6f)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(stringResource(R.string.sign_detail_description), style = MaterialTheme.typography.labelLarge,
                                 color = colors.onSurfaceVariant, fontWeight = FontWeight.SemiBold)

@@ -7,8 +7,10 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import java.io.IOException;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -105,11 +107,13 @@ class SignFeedbackController {
   }
 
   @GetMapping("/me/reports")
-  ReportService.Page<ReportService.Mine> mine(
+  ResponseEntity<ReportService.Page<ReportService.Mine>> mine(
       @AuthenticationPrincipal AuthenticatedUser user,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return reports.mine(user.userId(), page, size);
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.noStore())
+        .body(reports.mine(user.userId(), page, size));
   }
 
   record RatingRequest(@NotNull @Pattern(regexp = "CONFIRM|DENY") String value) {}

@@ -1,74 +1,75 @@
+
 package com.signa.app.ui.account.report
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.signa.app.R
-import com.signa.app.domain.model.report.ReportResolution
-import com.signa.app.domain.model.report.ReportStatus
-import com.signa.app.ui.components.SignaPage
-import com.signa.app.ui.components.signDate
-import com.signa.app.ui.components.title
+import com.signa.app.ui.components.*
 
+private val reportGroups = listOf(R.string.sign_report_pending, R.string.sign_report_edited,
+    R.string.sign_report_removed, R.string.sign_report_dismissed)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReportScreen(
     state: ReportUiState,
-    onBack: () -> Unit,
-    onSignInRequired: () -> Unit,
-    onOpenSign: (String) -> Unit,
+    onBack: (() -> Unit)?,
     onRetry: () -> Unit,
-    onMore: () -> Unit
+    onRefresh: () -> Unit,
+    onGroup: (Int) -> Unit
 ) {
-    SignaPage(stringResource(R.string.my_sign_reports), onBack = onBack) {
-        when (state.signedIn) {
-            null -> CircularProgressIndicator()
-            false -> TextButton(onClick = onSignInRequired) { Text(stringResource(R.string.my_sign_reports_sign_in)) }
-            true -> {
-                state.reports.forEach { report ->
-                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text(stringResource(report.reason.title()), style = MaterialTheme.typography.titleMedium)
-                            Text("${stringResource(report.status.title())} · ${signDate(report.createdAt)}")
-                            report.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
-                            when (report.resolution) {
-                                ReportResolution.EDITED -> Text(stringResource(R.string.sign_report_edited))
-                                ReportResolution.REMOVED -> Text(stringResource(R.string.sign_report_removed))
-                                null -> Unit
-                            }
-                            report.resolutionNote?.let { Text(it) }
-                            report.resolvedAt?.let { Text(signDate(it)) }
-                            if (report.resolution != ReportResolution.REMOVED) {
-                                TextButton(onClick = { onOpenSign(report.signId) }) { Text(stringResource(R.string.view_detail)) }
-                            }
-                        }
-                    }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val scroll = key(state.group) { rememberLazyListState() }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        onBack?.let { SignaBackHeader(stringResource(R.string.my_sign_reports), it) }
+        if (state.signedIn == true) ContributionFilters(reportGroups, state.group, onGroup)
+        PullToRefreshBox(state.loading, onRefresh, Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                items(state.reports, key = { it.id }) { item ->
+                    val code = item.signTypeCode ?: item.signId.take(8)
+                    ContributionCard(item.signName ?: code, code, item.createdAt,
+                        stringResource(reportGroups[item.contributionGroup]), onClick = { selected = item.id },
+                        reason = stringResource(item.reason.title()))
                 }
-                when {
-                    state.loading -> CircularProgressIndicator()
-                    state.failed -> {
-                        Text(stringResource(R.string.data_load_error))
-                        TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                item {
+                    when {
+                        state.loading || state.signedIn == null -> Unit
+                        state.signedIn == false -> Text(stringResource(R.string.contribution_sign_in))
+                        state.failed -> TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                        state.reports.isEmpty() -> Text(stringResource(R.string.contribution_empty))
                     }
-                    state.hasMore -> TextButton(onClick = onMore) { Text(stringResource(R.string.my_sign_reports_more)) }
-                    state.reports.isEmpty() -> Text(stringResource(R.string.my_sign_reports_empty))
                 }
             }
         }
     }
-}
-
-private fun ReportStatus.title(): Int = when (this) {
-    ReportStatus.PENDING -> R.string.sign_report_pending
-    ReportStatus.ACCEPTED -> R.string.sign_report_accepted
-    ReportStatus.DISMISSED -> R.string.sign_report_dismissed
+    state.reports.firstOrNull { it.id == selected }?.let { item ->
+        val code = item.signTypeCode ?: item.signId.take(8)
+        SignTypeDetailDialog(
+            code, item.signName ?: code, null, null, null, null,
+            onDismiss = { selected = null },
+            title = stringResource(R.string.report_detail_title)
+        ) {
+            Text(stringResource(reportGroups[item.contributionGroup]))
+            Text(stringResource(item.reason.title()))
+            Text(stringResource(R.string.contribution_sent, signDate(item.createdAt)))
+            item.description?.takeIf(String::isNotBlank)?.let { Text(it) }
+            item.photoUrl?.let {
+                SignRemoteImage(it, stringResource(R.string.report_attachment_label), Modifier.fillMaxWidth().height(160.dp)) {
+                    Text(stringResource(R.string.live_sign_image_unavailable))
+                }
+            }
+            item.resolvedAt?.let { Text(stringResource(R.string.report_resolved_at, signDate(it))) }
+            item.resolutionNote?.takeIf(String::isNotBlank)?.let { Text(it) }
+        }
+    }
 }

@@ -24,6 +24,12 @@ docker compose -f infra/compose.yaml --profile dev up -d --build
 Mở `http://localhost:8080`. Xem [HTTP local](#http-local) để kiểm tra gateway
 và các dịch vụ.
 
+## Nạp biển Hà Nội
+
+Sau khi backend và danh mục đã chạy, dùng [bộ nhập 44 biển Hà Nội](../data/map/hanoi/README.md)
+để kiểm tra CSV rồi nạp qua API của VPS. Chạy từ máy cá nhân bằng PowerShell;
+script hỏi tài khoản quản trị của backend đích và giữ nhật ký riêng theo URL API.
+
 ## Cấu hình
 
 Máy chạy Compose, kể cả demo, cần có `ai/data/labels.yaml` từ repo. Compose
