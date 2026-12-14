@@ -1,22 +1,15 @@
 package com.signa.app.ui.drive
 
-import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.signa.app.di.ApplicationScope
-import com.signa.app.domain.model.drive.DriveSigns
-import com.signa.app.domain.model.drive.DriveSpeed
-import com.signa.app.domain.model.drive.SpeedWarning
 import com.signa.app.domain.model.location.DeviceLocation
 import com.signa.app.domain.model.recognition.CaptureSource
 import com.signa.app.domain.model.recognition.SignSighting
-import com.signa.app.domain.model.recognition.VisionFrame
-import com.signa.app.domain.model.settings.AppSettings
 import com.signa.app.domain.repository.AuthRepository
 import com.signa.app.domain.repository.LocationRepository
 import com.signa.app.domain.repository.SettingsRepository
-import com.signa.app.domain.repository.SignCatalogRepository
 import com.signa.app.domain.repository.SubmissionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
@@ -26,13 +19,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -43,79 +30,23 @@ import kotlinx.coroutines.launch
 internal class DriveViewModel @Inject constructor(
     private val auth: AuthRepository,
     settings: SettingsRepository,
-    catalog: SignCatalogRepository,
     private val locations: LocationRepository,
     private val submissions: SubmissionRepository,
     private val clock: Clock,
     @param:ApplicationScope private val appScope: CoroutineScope
 ) : ViewModel() {
-    private val latestFix = AtomicReference<Pair<String?, DeviceLocation>?>()
-    private val speedWarning = SpeedWarning()
-    private val signs = DriveSigns(speedWarning)
-    private val mutableSpeed = MutableStateFlow(DriveSpeed())
-    val speed = mutableSpeed.asStateFlow()
-    private val mutableSpeech = MutableSharedFlow<DriveAnnouncement>(extraBufferCapacity = 12)
-    val speech = mutableSpeech.asSharedFlow()
-    private val types = catalog.catalog.map { snapshot -> snapshot.types.associateBy { it.code } }
-        .catch { emit(emptyMap()) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    private val latestFix = AtomicReference<Pair<String, DeviceLocation>?>()
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val preferences = auth.session.flatMapLatest { session ->
-        settings.settingsFor(session).map { session?.accountKey to it }
+    val contributingOwner = auth.session.flatMapLatest { session ->
+        settings.settingsFor(session).map { preferences -> session?.accountKey?.takeIf { preferences.contributionEnabled } }
     }.catch { error ->
-        if (error is IOException) emit(null to AppSettings(voiceEnabled = false)) else throw error
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null to AppSettings(voiceEnabled = false))
-    val contributingOwner = preferences.map { (owner, settings) -> owner.takeIf { settings.contributionEnabled } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val voiceEnabled = preferences.map { it.second.voiceEnabled }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
-    fun observeFrame(frame: VisionFrame) {
-        val now = SystemClock.elapsedRealtime()
-        signs.expire(now)
-        for (detection in frame.detections) {
-            val track = detection.trackId ?: continue
-            val label = detection.label
-            val type = types.value[label.code]
-            val firstSight = signs.observe(track, label.code, type?.speedKmh, now)
-            if (firstSight && voiceEnabled.value) {
-                mutableSpeech.tryEmit(DriveAnnouncement.Sign(type?.name ?: label.name))
-            }
-        }
-        mutableSpeed.value = speedWarning.status()
-    }
-
-    fun resetCamera() {
-        signs.reset()
-        mutableSpeed.value = speedWarning.status()
-    }
-
-    suspend fun observeLocation(account: String?) = coroutineScope {
-        val expiration = launch {
-            while (true) {
-                delay(1_000L)
-                speedWarning.expire(SystemClock.elapsedRealtime())
-                mutableSpeed.value = speedWarning.status()
-            }
-        }
+        if (error is IOException) emit(null) else throw error
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    suspend fun observeLocation(account: String) {
         try {
-            locations.observeLocations().catch { error ->
-                if (error is CancellationException) throw error
-                Log.w("SignaDrive", "Không lấy được tốc độ GPS", error)
-            }.collect { fix ->
-                latestFix.set(account to fix)
-                val now = SystemClock.elapsedRealtime()
-                val captured = fix.elapsedRealtimeNanos?.div(1_000_000L)
-                    ?: (now - (clock.millis() - fix.capturedAtEpochMillis))
-                val warning = speedWarning.measure(fix.speedMetersPerSecond, captured, now)
-                mutableSpeed.value = speedWarning.status()
-                if (warning != null && voiceEnabled.value) mutableSpeech.tryEmit(DriveAnnouncement.Overspeed(warning))
-            }
+            locations.observeLocations().collect { latestFix.set(account to it) }
         } finally {
-            expiration.cancel()
             latestFix.set(null)
-            speedWarning.clearSpeed()
-            mutableSpeed.value = speedWarning.status()
         }
     }
 

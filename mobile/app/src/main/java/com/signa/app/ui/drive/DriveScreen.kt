@@ -1,6 +1,5 @@
 package com.signa.app.ui.drive
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
@@ -35,7 +34,6 @@ import com.signa.app.ui.components.SignaPrimaryButton
 import com.signa.app.ui.components.SignaWordmark
 import com.signa.app.ui.components.SpeedLimitBadge
 import com.signa.app.ui.drive.components.CameraIllustration
-import kotlin.math.roundToInt
 
 /** Display only. Permission actions and camera ownership live outside this screen. */
 @Composable
@@ -48,7 +46,6 @@ fun DriveScreen(
     onOpenSettings: () -> Unit,
     onRequestLocation: (() -> Unit)? = null,
     locationPermissionBlocked: Boolean = false,
-    @StringRes locationPermissionLabel: Int = R.string.camera_contribution_location,
     preview: @Composable (Modifier) -> Unit
 ) {
     val status = state.status
@@ -78,33 +75,17 @@ fun DriveScreen(
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Text(state.speed.kmh?.roundToInt()?.toString() ?: "—", style = MaterialTheme.typography.displayMedium)
+                            Text("--", style = MaterialTheme.typography.displayMedium)
                             Text(stringResource(R.string.speed_unit), Modifier.padding(start = 8.dp, bottom = 6.dp))
                         }
-                        val speedLabel = when {
-                            state.speed.exceeding -> R.string.drive_overspeed
-                            state.speed.kmh == null -> R.string.drive_speed_not_connected
-                            else -> R.string.drive_speed_gps
-                        }
-                        Text(
-                            stringResource(speedLabel),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (state.speed.exceeding) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text(stringResource(R.string.drive_speed_not_connected), style = MaterialTheme.typography.bodySmall)
                     }
-                    SpeedLimitBadge(state.speed.limit, Modifier.size(64.dp))
+                    SpeedLimitBadge(null, Modifier.size(64.dp))
                 }
-            }
-            if (state.voiceUnavailable) {
-                Text(
-                    stringResource(R.string.drive_voice_unavailable),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
             if (onRequestLocation != null) {
                 TextButton(onClick = if (locationPermissionBlocked) onOpenSettings else onRequestLocation) {
-                    Text(stringResource(if (locationPermissionBlocked) R.string.camera_open_settings else locationPermissionLabel))
+                    Text(stringResource(if (locationPermissionBlocked) R.string.camera_open_settings else R.string.camera_contribution_location))
                 }
             }
             when (status) {
@@ -146,7 +127,7 @@ private fun cameraStatusText(status: CameraStatus) = when (status) {
 
 /** Trang chuẩn bị lái xe: giới thiệu và hướng dẫn trước khi mở camera. */
 @Composable
-fun DriveIntroScreen(modifier: Modifier = Modifier, onStart: () -> Unit = {}) {
+fun DriveIntroScreen(modifier: Modifier = Modifier, onStart: () -> Unit = {}, onReplay: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(modifier.fillMaxSize().background(colors.background)) {
         val wide = maxWidth >= 840.dp
@@ -176,6 +157,7 @@ fun DriveIntroScreen(modifier: Modifier = Modifier, onStart: () -> Unit = {}) {
                         Spacer(Modifier.width(10.dp))
                         Text(stringResource(R.string.start_drive), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
+                    if (onReplay != null) TextButton(onClick = onReplay) { Text(stringResource(R.string.video_replay)) }
                 }
             }
         }

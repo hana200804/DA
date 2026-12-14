@@ -31,7 +31,8 @@ fun AccountScreen(
     onContributions: () -> Unit,
     onChangePassword: () -> Unit,
     onOpenProfile: () -> Unit,
-    onUpdateProfile: (String) -> Unit
+    onUpdateProfile: (String) -> Unit,
+    onSignIn: () -> Unit
 ) {
     val user = state.user
     if (!state.isLoading && user != null) {
@@ -48,8 +49,9 @@ fun AccountScreen(
     }
     SignaPage(stringResource(R.string.nav_account)) {
         when {
+            state.isLoading -> CircularProgressIndicator()
             state.hasError -> Text(stringResource(R.string.data_load_error))
-            else -> CircularProgressIndicator()
+            else -> TextButton(onClick = onSignIn) { Text(stringResource(R.string.login)) }
         }
     }
 }

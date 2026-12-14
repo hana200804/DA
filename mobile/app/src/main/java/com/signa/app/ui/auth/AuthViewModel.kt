@@ -65,7 +65,7 @@ class AuthViewModel @Inject constructor(
                 when (mode) {
                     AuthMode.Login -> {
                         repository.login(form[AuthField.Email].trim(), form[AuthField.Password])
-                        mutableState.value = AuthUiState()
+                        complete(AuthEvent.SignedIn)
                     }
                     AuthMode.Register -> {
                         repository.register(form[AuthField.DisplayName], form[AuthField.Email].trim(), form[AuthField.Password])

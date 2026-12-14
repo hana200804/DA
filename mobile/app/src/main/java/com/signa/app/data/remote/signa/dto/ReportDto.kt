@@ -21,11 +21,7 @@ data class ReportDto(
     val resolution: ReportResolution? = null,
     val resolutionNote: String? = null,
     val createdAt: String,
-    val resolvedAt: String? = null,
-    val signTypeCode: String? = null,
-    val signName: String? = null,
-    val signVisible: Boolean? = null,
-    val photoUrl: String? = null
+    val resolvedAt: String? = null
 )
 
 @Serializable

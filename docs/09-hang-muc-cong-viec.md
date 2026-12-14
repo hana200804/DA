@@ -139,7 +139,7 @@ CI web kiểm tra các cập nhật trên, gồm lần cập nhật công cụ V
 - [x] Chạy các ca Android với gateway thật trên máy ảo. Đã kiểm tra tài khoản, ba mô hình nhận diện ảnh, biển theo vùng, đóng góp và gửi lại khi có mạng. Đã phát lại video và tra cứu danh mục khi mất mạng (NFR-08). Kết quả từng FR, lỗi tile VietMap và cấu hình local được ghi trong [hồ sơ nghiệm thu](nghiem-thu/2026-12-03-android-may-ao.md).
 - [ ] Nghiệm thu trên điện thoại sau khi chốt Q7. Đo FPS camera (NFR-01), thử GPU delegate và dự phòng CPU trên hai phân khúc (NFR-12), đo chuỗi camera, tracker và GPS trên tuyến thực địa (NFR-06).
 - [x] P1: Android gọi trực tiếp VietMap Search, chọn kết quả và di chuyển bản đồ (FR-14). Đã kiểm chứng trên máy ảo. Backend giữ khung `PlacesController` và `NoopPlaceSearch` cho `GET /places/search`. [Hồ sơ nghiệm thu](nghiem-thu/2026-12-03-android-may-ao.md)
-- [ ] P2: tải trước vùng, thông báo biển và cảnh báo vượt tốc độ bằng giọng nói (FR-15, FR-16)
+- [ ] P2: tải trước vùng, cảnh báo tốc độ (FR-15, FR-16)
 - Công tắc cảnh báo giọng nói và hồ sơ loại xe (gồm tải trọng) là phần mở rộng
   chưa hoạt động. Bản hiện tại lưu tuỳ chọn trên thiết bị. Luồng lái xe chưa
   phát giọng nói hoặc áp dụng quy tắc theo hồ sơ loại xe.

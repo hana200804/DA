@@ -20,11 +20,9 @@ internal class TrackEvidence(val context: CaptureContext, val jpeg: ByteArray)
 /** Used in order on one worker by each frame source. The caller owns the source bitmap. */
 internal class VisionPipeline(
     private val detector: SignDetector,
-    private val onTrack: (RecognitionModel, FinishedTrack<TrackEvidence>) -> Unit = { _, _ -> },
-    private val trackerEnabled: Boolean = true
+    private val onTrack: (RecognitionModel, FinishedTrack<TrackEvidence>) -> Unit = { _, _ -> }
 ) : AutoCloseable {
     private val preprocessor = FramePreprocessor(detector.inputSize)
-    val preprocessingBackend: String get() = "CPU"
     private val tracker = SignTracker<TrackEvidence>()
     private var pixels = IntArray(0)
     private var dimensions = 0 to 0
@@ -37,9 +35,6 @@ internal class VisionPipeline(
     ): VisionFrame {
         val width = bitmap.width
         val height = bitmap.height
-        require(width == FrameNormalizer.WIDTH && height == FrameNormalizer.HEIGHT) {
-            "Normalize camera and video frames to 640x480 before the vision pipeline"
-        }
         if (dimensions != (width to height)) {
             finishTracks()
             dimensions = width to height
@@ -52,9 +47,9 @@ internal class VisionPipeline(
         val inferred = SystemClock.elapsedRealtimeNanos()
         val detections = detector.decode(frame)
         val decoded = SystemClock.elapsedRealtimeNanos()
-        val update = if (trackerEnabled) tracker.update(detections) { detection ->
+        val update = tracker.update(detections) { detection ->
             captured?.let { TrackEvidence(it, crop(bitmap, detection.box)) }
-        } else com.signa.app.vision.tracker.TrackUpdate(detections, emptyList())
+        }
         update.finished.forEach { onTrack(detector.model, it) }
         val tracked = SystemClock.elapsedRealtimeNanos()
         if (completions.size == FPS_WINDOW) completions.removeFirst()
@@ -62,7 +57,7 @@ internal class VisionPipeline(
         val span = tracked - completions.first()
         val fps = if (span > 0) (completions.size - 1) * 1e9f / span else 0f
         return VisionFrame(update.visible, fps, FrameTiming(prepared - started, inferred - prepared,
-            decoded - inferred, tracked - decoded), detections, detector.backend)
+            decoded - inferred, tracked - decoded))
     }
 
     fun finishTracks() = tracker.finish().forEach { onTrack(detector.model, it) }

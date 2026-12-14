@@ -15,20 +15,10 @@ val signaLocalProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val signaRevision = providers.exec {
-    workingDir(rootProject.projectDir)
-    commandLine("git", "rev-parse", "--short=12", "HEAD")
-}.standardOutput.asText.map { it.trim() }
-val signaDirty = providers.exec {
-    workingDir(rootProject.projectDir)
-    commandLine("git", "status", "--porcelain")
-}.standardOutput.asText.map { it.isNotBlank() }
 val explicitApiBaseUrl = providers.gradleProperty("signa.apiBaseUrl")
     .orElse(providers.environmentVariable("SIGNA_API_BASE_URL"))
 val signaApiBaseUrl = explicitApiBaseUrl
     .getOrElse(signaLocalProperties.getProperty("API_BASE_URL", "http://10.0.2.2:8080/api/v1/"))
-// Chỉ dùng để cài release trên thiết bị của nhóm, không dùng để phát hành.
-val signaLocalRelease = providers.gradleProperty("signa.localRelease").map(String::toBoolean).getOrElse(false)
 val releaseApiBaseUrl = explicitApiBaseUrl.orElse("").map { value ->
     val url = runCatching { URI(value) }.getOrNull()
     require(url != null && url.scheme.equals("https", ignoreCase = true) &&
@@ -52,7 +42,6 @@ android {
     }
 
     defaultConfig {
-        buildConfigField("String", "SOURCE_REVISION", "\"${signaRevision.get()}${if (signaDirty.get()) "+dirty" else ""}\"")
         buildConfigField("String", "VIETMAP_API_KEY", "\"${signaVietMapKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "VIETMAP_SEARCH_API_KEY", "\"${signaVietMapSearchKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "VIETMAP_ROUTE_API_KEY", "\"${signaVietMapRouteKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
@@ -69,21 +58,9 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
             manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
-        create("standard") {
-            initWith(getByName("debug"))
-            applicationIdSuffix = null
-            isDebuggable = false
-            matchingFallbacks += listOf("debug")
-        }
         release {
-            applicationIdSuffix = ".release"
-            if (signaLocalRelease) {
-                signingConfig = signingConfigs.getByName("debug")
-                manifestPlaceholders["usesCleartextTraffic"] = signaApiBaseUrl.startsWith("http://").toString()
-            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -106,7 +83,7 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
-        if (!signaLocalRelease) checkNotNull(variant.buildConfigFields).put("API_BASE_URL", releaseApiBaseUrl)
+        checkNotNull(variant.buildConfigFields).put("API_BASE_URL", releaseApiBaseUrl)
     }
 }
 
@@ -120,8 +97,6 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.litert)
-    implementation(libs.litert.gpu)
-    implementation(libs.litert.gpu.api)
     implementation(libs.vietmap.sdk)
     implementation(libs.vietmap.geojson)
     implementation(libs.vietmap.turf)

@@ -23,13 +23,13 @@ internal data class Letterbox(
     }
 
     companion object {
-        fun fit(width: Int, height: Int, size: Int, targetHeight: Int = size): Letterbox {
-            require(minOf(width, height, size, targetHeight) > 0)
-            val scale = minOf(size.toDouble() / width, targetHeight.toDouble() / height)
+        fun fit(width: Int, height: Int, size: Int): Letterbox {
+            require(minOf(width, height, size) > 0)
+            val scale = size.toDouble() / maxOf(width, height)
             val resizedWidth = round(width * scale).toInt().coerceAtLeast(1)
             val resizedHeight = round(height * scale).toInt().coerceAtLeast(1)
             return Letterbox(size, width, height, resizedWidth, resizedHeight,
-                (size - resizedWidth) / 2, (targetHeight - resizedHeight) / 2)
+                (size - resizedWidth) / 2, (size - resizedHeight) / 2)
         }
     }
 }
@@ -54,52 +54,36 @@ internal class FramePreprocessor(private val size: Int) {
             transform = fit
         }
         val fit = checkNotNull(transform)
-        val unscaled = fit.resizedWidth == width && fit.resizedHeight == height
         tensor.clear()
         repeat(fit.top) { tensor.put(padding) }
         for (y in 0 until fit.resizedHeight) {
-            if (unscaled) copyRgbRow(pixels, y * width, width)
-            else interpolateRow(pixels, width, y, fit.resizedWidth)
+            val top = vertical.low[y] * width
+            val bottom = vertical.high[y] * width
+            val weightY = vertical.weight[y]
+            var index = 0
+            for (x in 0 until fit.resizedWidth) {
+                val left = horizontal.low[x]
+                val right = horizontal.high[x]
+                val weightX = horizontal.weight[x]
+                val topLeft = pixels[top + left]
+                val topRight = pixels[top + right]
+                val bottomLeft = pixels[bottom + left]
+                val bottomRight = pixels[bottom + right]
+                for (shift in 16 downTo 0 step 8) {
+                    val upper = ((topLeft shr shift) and 255) * (1f - weightX) +
+                        ((topRight shr shift) and 255) * weightX
+                    val lower = ((bottomLeft shr shift) and 255) * (1f - weightX) +
+                        ((bottomRight shr shift) and 255) * weightX
+                    row[index++] = normalized[round(upper * (1f - weightY) + lower * weightY).toInt()]
+                }
+            }
             tensor.put(padding, 0, fit.left * 3)
-            tensor.put(row, 0, fit.resizedWidth * 3)
+            tensor.put(row, 0, index)
             tensor.put(padding, 0, (size - fit.left - fit.resizedWidth) * 3)
         }
         repeat(size - fit.top - fit.resizedHeight) { tensor.put(padding) }
         buffer.rewind()
         return PreparedFrame(buffer, fit)
-    }
-
-    private fun copyRgbRow(pixels: IntArray, start: Int, width: Int) {
-        var index = 0
-        for (x in start until start + width) {
-            val pixel = pixels[x]
-            row[index++] = normalized[(pixel ushr 16) and 255]
-            row[index++] = normalized[(pixel ushr 8) and 255]
-            row[index++] = normalized[pixel and 255]
-        }
-    }
-
-    private fun interpolateRow(pixels: IntArray, width: Int, y: Int, resizedWidth: Int) {
-        val top = vertical.low[y] * width
-        val bottom = vertical.high[y] * width
-        val weightY = vertical.weight[y]
-        var index = 0
-        for (x in 0 until resizedWidth) {
-            val left = horizontal.low[x]
-            val right = horizontal.high[x]
-            val weightX = horizontal.weight[x]
-            val topLeft = pixels[top + left]
-            val topRight = pixels[top + right]
-            val bottomLeft = pixels[bottom + left]
-            val bottomRight = pixels[bottom + right]
-            for (shift in 16 downTo 0 step 8) {
-                val upper = ((topLeft shr shift) and 255) * (1f - weightX) +
-                    ((topRight shr shift) and 255) * weightX
-                val lower = ((bottomLeft shr shift) and 255) * (1f - weightX) +
-                    ((bottomRight shr shift) and 255) * weightX
-                row[index++] = normalized[round(upper * (1f - weightY) + lower * weightY).toInt()]
-            }
-        }
     }
 
     private class Axis(length: Int, resized: Int) {

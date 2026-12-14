@@ -4,9 +4,7 @@ package com.signa.app.domain.model.recognition
 data class VisionFrame(
     val detections: List<VisionDetection>,
     val fps: Float,
-    val timing: FrameTiming,
-    val rawDetections: List<VisionDetection> = detections,
-    val runtime: String = ""
+    val timing: FrameTiming
 )
 
 data class FrameTiming(

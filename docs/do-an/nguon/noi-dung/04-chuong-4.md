@@ -85,13 +85,13 @@ Tracker viết thuần Kotlin, không phụ thuộc Android, nên được kiể
 
 ### 4.4.4. Giao diện
 
-Sau khi đăng nhập, người dùng mở được năm mục ở thanh điều hướng dưới gồm Bản đồ, Lái xe, Tra cứu, Cài đặt và Tài khoản. Bản đồ dùng VietMap SDK, hiển thị biển bằng biểu tượng của loại biển và gộp thành ô đếm khi thu nhỏ. Mục Lái xe nhận diện qua camera ngay cả khi mất mạng. Nhận diện ảnh trên server cho phép chụp hoặc chọn ảnh, chọn mô hình và gửi kết quả lên bản đồ. Mục Tra cứu dùng danh mục lưu trên máy. Khi phiên hết hạn, ứng dụng trở về màn Đăng nhập. Biển `OSM_DEMO` được ghi “Minh hoạ từ OSM” và bản đồ ghi công ODbL. @fig:ui-ban-do, @fig:ui-nhan-dien và @fig:ui-camera là một số màn hình chính.
+Ứng dụng có thanh điều hướng dưới với năm mục: Bản đồ, Lái xe, Tra cứu, Cài đặt và Tài khoản. Bản đồ dùng VietMap SDK, hiển thị biển bằng biểu tượng của loại biển và gộp thành ô đếm khi thu nhỏ. Mục Lái xe là chế độ nhận diện qua camera không cần mạng. Nhận diện ảnh trên server cho phép chụp hoặc chọn ảnh, chọn mô hình và gửi kết quả lên bản đồ. Mục Tra cứu dùng danh mục lưu trên máy. Khi hết phiên, người dùng vẫn mở được bản đồ, camera và danh mục; gửi đề xuất, đánh giá và báo cáo cần phiên hợp lệ. Biển `OSM_DEMO` được ghi “Minh hoạ từ OSM” và bản đồ ghi công ODbL. @fig:ui-ban-do, @fig:ui-nhan-dien và @fig:ui-camera là một số màn hình chính.
 
 !fig ban-do-ha-noi-zoom17.png | 7 | Bản đồ biển báo tại Hà Nội | ui-ban-do
 
 !fig chi-tiet-osm.png | 7 | Chi tiết biển minh hoạ từ OSM | ui-nhan-dien
 
-!fig camera-het-phien.png | 7 | Giao diện nhận diện qua camera | ui-camera
+!fig camera-het-phien.png | 7 | Camera khi hết phiên | ui-camera
 
 ## 4.5. Web quản trị
 

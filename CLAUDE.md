@@ -20,7 +20,7 @@ Mọi quyết định phải truy được về các ý trên; phần ngoài đ�
 - Backend Spring Boot một khối chia module (`identity`, `catalog`, `sign`, `recognition`, `audit`); dịch vụ nhận diện Python FastAPI qua HTTP (ADR-0005).
 - Lưu ảnh cắt đề xuất và ảnh đính kèm báo cáo trong các bucket MinIO riêng. Ảnh gửi chỉ để nhận diện được xử lý trong bộ nhớ (ADR-0006).
 - Gom cụm tuần tự bằng một consumer Redis Stream (ADR-0007).
-- Cắt khỏi phạm vi: dẫn đường, OCR biển phụ, OTA mô hình, huấn luyện lại tự động. Thông báo biển và cảnh báo vượt tốc độ bằng giọng nói là P2.
+- Cắt khỏi phạm vi: dẫn đường, OCR biển phụ, OTA mô hình, huấn luyện lại tự động. Cảnh báo tốc độ bằng giọng nói là P2.
 
 ## Trạng thái Android
 

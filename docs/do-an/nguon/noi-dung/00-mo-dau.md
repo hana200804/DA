@@ -32,7 +32,7 @@ Mục tiêu tổng quát là xây dựng một chuỗi khép kín: từ hình �
 - Nhận diện biển cấm, biển hiệu lệnh, biển nguy hiểm và cảnh báo, một số biển chỉ dẫn và biển phụ theo QCVN 41, với danh mục 46 lớp. Biển phụ chỉ được phát hiện vùng, không đọc chữ.
 - Nhận diện từ ảnh tải lên (trên server, cả ba mô hình) và từ camera (trên điện thoại, một mô hình YOLO cỡ nhỏ).
 - Ứng dụng chạy trên Android 8.0 trở lên. Không làm iOS.
-- Ngoài phạm vi: dẫn đường, đọc chữ trên biển phụ, huấn luyện lại tự động, cập nhật mô hình qua mạng, vạch kẻ đường và đèn tín hiệu. Thông báo biển và cảnh báo vượt tốc độ bằng giọng nói là phần mở rộng ưu tiên thấp.
+- Ngoài phạm vi: dẫn đường, đọc chữ trên biển phụ, huấn luyện lại tự động, cập nhật mô hình qua mạng, vạch kẻ đường và đèn tín hiệu. Cảnh báo tốc độ bằng giọng nói là phần mở rộng ưu tiên thấp.
 
 ## 4. Phương pháp nghiên cứu
 

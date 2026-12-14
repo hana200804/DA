@@ -31,7 +31,7 @@ import com.signa.app.ui.components.SignaWordmark
 fun AuthScreen(
     mode: AuthMode, state: AuthUiState, onFieldChange: (AuthField, String) -> Unit,
     onSubmit: () -> Unit, onBack: () -> Unit = {}, onRegister: () -> Unit = {},
-    onForgot: () -> Unit = {}, onResend: () -> Unit = {}
+    onForgot: () -> Unit = {}, onResend: () -> Unit = {}, showBackOnLogin: Boolean = false
 ) {
     val isRecovery = mode == AuthMode.ForgotPassword || mode == AuthMode.VerifyOtp || mode == AuthMode.ResetPassword
     val enabled = !state.isSubmitting
@@ -41,7 +41,11 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (mode == AuthMode.Login) {
-                Spacer(Modifier.height(32.dp))
+                if (showBackOnLogin) {
+                    IconButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) {
+                        Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
+                    }
+                } else Spacer(Modifier.height(32.dp))
                 SignaWordmark()
                 Spacer(Modifier.height(32.dp))
             } else {

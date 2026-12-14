@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 private sealed interface SessionStatus {
     data object Loading : SessionStatus
-    data object SignedOut : SessionStatus
+    data object Guest : SessionStatus
     data class SignedIn(val session: Session) : SessionStatus
 }
 
@@ -40,12 +40,12 @@ class SessionManager @Inject constructor(
 
     init {
         scope.launch {
-            store.sessions.catch { status.value = SessionStatus.SignedOut }.collectLatest { restored ->
+            store.sessions.catch { status.value = SessionStatus.Guest }.collectLatest { restored ->
                 try {
                     when {
-                        restored == null -> status.value = SessionStatus.SignedOut
+                        restored == null -> status.value = SessionStatus.Guest
                         restored.expiresAtEpochMillis <= clock.millis() -> {
-                            status.value = SessionStatus.SignedOut
+                            status.value = SessionStatus.Guest
                             store.clear(restored.id)
                         }
                         else -> {
@@ -55,12 +55,12 @@ class SessionManager @Inject constructor(
                                 delay(remaining)
                                 remaining = restored.expiresAtEpochMillis - clock.millis()
                             }
-                            status.value = SessionStatus.SignedOut
+                            status.value = SessionStatus.Guest
                             store.clear(restored.id)
                         }
                     }
                 } catch (_: IOException) {
-                    status.value = SessionStatus.SignedOut
+                    status.value = SessionStatus.Guest
                 }
             }
         }
@@ -81,11 +81,11 @@ class SessionManager @Inject constructor(
             try {
                 val stored = store.sessions.first()
                 if (stored != null && stored.expiresAtEpochMillis <= clock.millis()) {
-                    status.value = SessionStatus.SignedOut
+                    status.value = SessionStatus.Guest
                     store.clear(stored.id)
                 }
             } catch (_: IOException) {
-                status.value = SessionStatus.SignedOut
+                status.value = SessionStatus.Guest
             }
         }
     }

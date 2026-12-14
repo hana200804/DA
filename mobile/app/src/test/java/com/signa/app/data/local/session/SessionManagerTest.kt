@@ -79,7 +79,7 @@ class SessionManagerTest {
         assertEquals(replacement, store.current)
     }
 
-    @Test fun failedExpiryCleanupReturnsToSignedOutAndCanObserveNextSession() = runTest {
+    @Test fun failedExpiryCleanupReturnsToGuestAndCanObserveNextSession() = runTest {
         val state = MutableStateFlow<Session?>(session("expired", base - 1))
         val store = object : SessionStore {
             override val sessions = state

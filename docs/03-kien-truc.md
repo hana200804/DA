@@ -38,7 +38,7 @@
 
 ```mermaid
 flowchart LR
-    User([Người dùng]) -->|đăng nhập và sử dụng| App[Ứng dụng di động]
+    Guest([Khách / Người dùng]) -->|sử dụng| App[Ứng dụng di động]
     Mod([Kiểm duyệt viên / Quản trị viên]) -->|sử dụng| Web[Web quản trị]
     App -->|HTTPS REST| Sys[[Hệ thống Signa]]
     Web -->|HTTPS REST| Sys

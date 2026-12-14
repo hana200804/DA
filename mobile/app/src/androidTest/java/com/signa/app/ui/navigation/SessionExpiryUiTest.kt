@@ -3,13 +3,17 @@ package com.signa.app.ui.navigation
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
+import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.signa.app.MainActivity
@@ -46,79 +50,81 @@ class SessionExpiryUiTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
-    @Test fun signedOutLaunchShowsLoginAndRegistrationCanReturn() = withSession(null) {
-        compose.activityRule.scenario.recreate()
-        assertLoginOnly()
-
-        compose.onNodeWithText(compose.activity.getString(R.string.register), substring = true).performClick()
-        node(R.string.create_account).assertIsDisplayed()
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.back)).performClick()
-        assertLoginOnly()
-    }
-
-    @Test fun expiryInCatalogReturnsToLogin() = withSession(testSession()) { session ->
+    @Test fun catalogKeepsQueryAndOpensSignAfterExpiryOffline() {
         node(R.string.nav_sign).performClick()
+        val searchLabel = compose.activity.getString(R.string.sign_catalog_search)
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasText(searchLabel))
+        compose.onNodeWithText(searchLabel).performTextInput("P.102")
 
-        expireSession(requireNotNull(session))
-        assertLoginOnly()
+        expireSessionOffline {
+            compose.onNode(hasSetTextAction() and hasText("P.102")).assertExists()
+            val result = hasText("P.102") and !hasSetTextAction()
+            list.performScrollToNode(result)
+            compose.onNode(result).assertIsDisplayed().performClick()
+            node(R.string.sign_detail_description).assertIsDisplayed()
+            capture("danh-muc-het-phien")
+        }
     }
 
-    @Test fun expiryDuringDriveReturnsToLogin() = withSession(testSession()) { session ->
+    @Test fun driveKeepsCameraControlsAfterExpiryOffline() {
         node(R.string.nav_drive).performClick()
         node(R.string.start_drive).performScrollTo().performClick()
         node(R.string.drive_active_title).assertIsDisplayed()
 
-        expireSession(requireNotNull(session))
-        assertLoginOnly()
-        node(R.string.drive_active_title).assertDoesNotExist()
+        expireSessionOffline {
+            node(R.string.drive_active_title).assertIsDisplayed()
+            capture("camera-het-phien")
+            node(R.string.camera_pause).performScrollTo().performClick()
+            node(R.string.camera_resume).performScrollTo().assertIsDisplayed()
+        }
     }
 
-    private fun withSession(session: Session?, verify: (Session?) -> Unit) {
+    private fun expireSessionOffline(verify: () -> Unit) {
         val manager = compose.activity.sessionManager
-        val previous = runBlocking { withTimeout(5_000) { manager.session.first() } }
+        val resolver = compose.activity.contentResolver
+        val wasAirplane = Settings.Global.getInt(resolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+        val wasWifi = Settings.Global.getInt(resolver, Settings.Global.WIFI_ON, 0) != 0
+        val previous = manager.current
+        val session = Session(
+            UUID.randomUUID().toString(), User("expiry-test", "Expiry test", "expiry@example.invalid"),
+            System.currentTimeMillis() + 60_000
+        )
         try {
             runBlocking {
-                if (session != null) manager.save(session)
-                else if (previous != null) manager.clear(previous.id)
-                withTimeout(5_000) { manager.session.first { it == session } }
+                manager.save(session)
+                withTimeout(5_000) { manager.session.first { it?.id == session.id } }
             }
-            verify(session)
+            shell("cmd connectivity airplane-mode enable")
+            shell("svc wifi disable")
+            assertEquals(1, Settings.Global.getInt(resolver, Settings.Global.AIRPLANE_MODE_ON))
+            runBlocking {
+                val expiring = session.copy(expiresAtEpochMillis = System.currentTimeMillis() + 3_000)
+                manager.save(expiring)
+                withTimeout(10_000) {
+                    manager.session.first { it == expiring }
+                    manager.session.first { it == null }
+                }
+            }
+            verify()
+            node(R.string.welcome_back).assertDoesNotExist()
         } finally {
             runBlocking {
-                session?.let { manager.clear(it.id) }
+                manager.clear(session.id)
                 previous?.takeIf { it.expiresAtEpochMillis > System.currentTimeMillis() }?.let { manager.save(it) }
             }
+            shell("cmd connectivity airplane-mode ${if (wasAirplane) "enable" else "disable"}")
+            shell("svc wifi ${if (wasWifi) "enable" else "disable"}")
         }
-    }
-
-    private fun testSession() = Session(
-        UUID.randomUUID().toString(),
-        User("expiry-test", "Expiry test", "expiry@example.invalid"),
-        System.currentTimeMillis() + 60_000
-    )
-
-    private fun expireSession(session: Session) {
-        val manager = compose.activity.sessionManager
-        runBlocking {
-            val expiring = session.copy(expiresAtEpochMillis = System.currentTimeMillis() + 3_000)
-            manager.save(expiring)
-            withTimeout(10_000) {
-                manager.session.first { it == expiring }
-                manager.session.first { it == null }
-            }
-        }
-    }
-
-    private fun assertLoginOnly() {
-        val heading = compose.activity.getString(R.string.welcome_back)
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(heading).fetchSemanticsNodes().size == 1 }
-        node(R.string.welcome_back).assertIsDisplayed()
-        listOf(R.string.nav_map, R.string.nav_drive, R.string.nav_sign, R.string.nav_settings, R.string.nav_account)
-            .forEach { node(it).assertDoesNotExist() }
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.back)).assertDoesNotExist()
     }
 
     private fun node(label: Int) = compose.onNodeWithText(compose.activity.getString(label))
+
+    private fun capture(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("signaExpiryScreenshots") == "true") {
+            shell("screencap -p /sdcard/Download/$name.png")
+        }
+    }
 
     private fun shell(command: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

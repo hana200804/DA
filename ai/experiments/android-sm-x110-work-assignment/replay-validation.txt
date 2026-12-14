@@ -1,7 +1,0 @@
-
-com.signa.app.vision.detector.SignDetectorTest:..
-com.signa.app.ui.drive.replay.VideoReplayTest:.
-
-Time: 19,835
-
-OK (3 tests)

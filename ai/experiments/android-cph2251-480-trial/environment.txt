@@ -1,5 +1,0 @@
-Device: CPH2251; Android 13
-Runtime: LiteRT 1.4.2 CPU XNNPACK; 2 threads
-Fixture: vts_002564.png; CPU partial wake lock during benchmark
-Thermal before: Thermal Status: 0
-Thermal after: Thermal Status: 0

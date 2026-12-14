@@ -10,10 +10,8 @@ internal class DetectionDecoder(
     private val labels: List<VisionLabel>,
     private val confidence: Float,
     private val iou: Float,
-    private val maxDet: Int,
-    private val bufferedRead: Boolean = true
+    private val maxDet: Int
 ) {
-    private var scratch = FloatArray(0)
     init {
         require(labels.isNotEmpty() && labels.indices.all { labels[it].id == it })
         require(confidence in 0f..1f && iou in 0f..1f && maxDet > 0)
@@ -21,25 +19,18 @@ internal class DetectionDecoder(
 
     fun decode(values: FloatBuffer, anchors: Int, transform: Letterbox): List<VisionDetection> {
         require(anchors > 0 && values.limit() == (4 + labels.size) * anchors)
-        if (!bufferedRead) return decode(anchors, transform) { values[it] }
-        if (scratch.size != values.limit()) scratch = FloatArray(values.limit())
-        values.duplicate().apply { position(0) }.get(scratch)
-        return decode(anchors, transform) { scratch[it] }
-    }
-
-    private inline fun decode(anchors: Int, transform: Letterbox, valueAt: (Int) -> Float): List<VisionDetection> {
         val candidates = ArrayList<Candidate>()
         val size = transform.size
         for (index in 0 until anchors) {
-            val x = valueAt(index) * size
-            val y = valueAt(anchors + index) * size
-            val w = valueAt(2 * anchors + index) * size
-            val h = valueAt(3 * anchors + index) * size
+            val x = values[index] * size
+            val y = values[anchors + index] * size
+            val w = values[2 * anchors + index] * size
+            val h = values[3 * anchors + index] * size
             if (!x.isFinite() || !y.isFinite() || !w.isFinite() || !h.isFinite() || w <= 0 || h <= 0) continue
             var bestClass = -1
             var bestScore = Float.NEGATIVE_INFINITY
             for (id in labels.indices) {
-                val score = valueAt((4 + id) * anchors + index)
+                val score = values[(4 + id) * anchors + index]
                 if (!score.isFinite()) {
                     bestClass = -1
                     break

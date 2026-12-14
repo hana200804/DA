@@ -68,13 +68,12 @@
   <string name="camera_model_integrity_error">Mô hình nhận diện không qua kiểm tra SHA-256. Hãy cài lại ứng dụng.</string>
   <string name="camera_contribution_location">Cấp vị trí chính xác để gửi đề xuất</string>
   <string name="vision_fps">%1$.1f FPS</string>
-  <string name="drive_speed_not_connected">Chưa có tốc độ GPS</string>
-  <string name="drive_speed_gps">Tốc độ GPS</string>
-  <string name="drive_speed_location">Cho phép vị trí để đo tốc độ</string>
-  <string name="drive_overspeed">Vượt tốc độ</string>
-  <string name="drive_say_sign">Phía trước có biển %1$s</string>
-  <string name="drive_voice_unavailable">Chưa có giọng đọc tiếng Việt. Thêm giọng tiếng Việt trong cài đặt Chuyển văn bản thành giọng nói của thiết bị.</string>
-  <string name="drive_say_overspeed">Vượt tốc độ, giới hạn %1$d ki-lô-mét một giờ</string>
+  <string name="video_replay">Phát lại video</string>
+  <string name="video_pick">Chọn video</string>
+  <string name="video_processing">Đang phân tích video…</string>
+  <string name="video_open_failed">Không thể phân tích video đã chọn.</string>
+  <string name="video_frame_count">Đã xử lý %1$d khung hình</string>
+  <string name="drive_speed_not_connected">Chưa tích hợp tốc độ GPS khi lái xe</string>
   <string name="settings_preview_short">Cài đặt đang dùng để xem thử giao diện.</string>
   <string name="create_account">Tạo tài khoản</string>
   <string name="welcome_back">Chào mừng trở lại</string>
@@ -229,6 +228,7 @@
   <string name="sign_detail_title">Chi tiết biển báo</string>
   <string name="sign_detail_description">Mô tả:</string>
   <string name="sign_detail_no_description">Chưa có mô tả.</string>
+  <string name="sign_detail_more">Đánh giá, báo cáo</string>
   <string name="map_filter_subtitle">Chọn loại biển hiện trên bản đồ</string>
   <string name="map_filter_apply">Áp dụng (%1$d)</string>
   <string name="sign_detail_code_tag">%1$s</string>

@@ -1,7 +1,6 @@
 package com.signa.app.ui.account.submission
 
 import com.signa.app.domain.model.submission.QueuedSubmission
-import com.signa.app.domain.model.map.GeoPoint
 
 data class SubmissionItemUiState(
     val id: String,
@@ -9,17 +8,14 @@ data class SubmissionItemUiState(
     val status: String,
     val date: String,
     val reason: String?,
-    val signId: String?,
-    val position: GeoPoint? = null,
-    val receivedAt: String? = null,
-    val name: String? = null
+    val signId: String?
 )
 
 data class SubmissionUiState(
     val signedIn: Boolean = false,
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val hasMore: Boolean = false,
     val local: List<QueuedSubmission> = emptyList(),
-    val items: List<SubmissionItemUiState> = emptyList(),
-    val group: Int = 0
+    val items: List<SubmissionItemUiState> = emptyList()
 )

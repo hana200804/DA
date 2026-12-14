@@ -18,9 +18,4 @@ data class VisionBox(val left: Float, val top: Float, val right: Float, val bott
 
 data class VisionLabel(val id: Int, val code: String, val name: String)
 
-data class VisionDetection(
-    val box: VisionBox,
-    val label: VisionLabel,
-    val confidence: Float,
-    val trackId: Long? = null
-)
+data class VisionDetection(val box: VisionBox, val label: VisionLabel, val confidence: Float)

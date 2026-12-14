@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun AccountRoute(
     onContributions: () -> Unit,
     onChangePassword: () -> Unit,
+    onSignIn: () -> Unit,
     viewModel: AccountViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -18,6 +19,7 @@ fun AccountRoute(
         onContributions = onContributions,
         onChangePassword = onChangePassword,
         onOpenProfile = viewModel::refreshProfile,
-        onUpdateProfile = viewModel::updateProfile
+        onUpdateProfile = viewModel::updateProfile,
+        onSignIn = onSignIn
     )
 }

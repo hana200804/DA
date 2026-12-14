@@ -42,13 +42,7 @@ internal fun SignaAppContent(access: SignaAppUiState) {
                 CircularProgressIndicator()
             }
         }
-        SignaAppUiState.SignedOut -> {
-            val controller = rememberNavController()
-            Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-                AuthNavHost(controller, onMessage, Modifier.padding(padding))
-            }
-        }
-        SignaAppUiState.Authenticated -> MainApp(snackbar, onMessage)
+        SignaAppUiState.SignedOut, SignaAppUiState.Authenticated -> MainApp(snackbar, onMessage)
     }
 }
 
@@ -59,10 +53,7 @@ private fun MainApp(
 ) {
     val controller = rememberNavController()
     val entry by controller.currentBackStackEntryAsState()
-    val visibleRoute = if (entry?.destination?.route == AppRoutes.SIGN_REPORT) {
-        controller.previousBackStackEntry?.destination?.route
-    } else entry?.destination?.route
-    val selected = MainDestination.forRoute(visibleRoute)
+    val selected = MainDestination.forRoute(entry?.destination?.route)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
