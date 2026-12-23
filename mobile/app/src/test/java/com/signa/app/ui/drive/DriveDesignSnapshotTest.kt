@@ -53,10 +53,10 @@ class DriveDesignSnapshotTest {
         SignaTheme(darkTheme = false) { content() }
     }
 
-    @Test fun chuanBiThat() = shot("0-chuan-bi-that") { DriveIntroScreen(onStart = {}, onReplay = {}) }
+    @Test fun chuanBiThat() = shot("0-chuan-bi-that") { DriveIntroScreen(onStart = {}) }
     @Test fun chuanBiThatTablet() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.NEXUS_10.copy(screenHeight = 2560, screenWidth = 1600, orientation = com.android.resources.ScreenOrientation.PORTRAIT))
-        shot("0-chuan-bi-that-tablet") { DriveIntroScreen(onStart = {}, onReplay = {}) }
+        shot("0-chuan-bi-that-tablet") { DriveIntroScreen(onStart = {}) }
     }
     @Test fun chuanBi() = shot("1-chuan-bi") { DriveIntroDesign() }
     @Test fun dangLai() = shot("2-dang-lai") { ActiveDriveDesign(speed = 42, limit = 50, passed = passed) }

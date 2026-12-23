@@ -25,8 +25,8 @@ Hệ thống có bốn tác nhân (@tab:tac-nhan). Mỗi tài khoản có đúng
 !tab tac-nhan | Các tác nhân của hệ thống | 3,2.6,3,7.4
 | Tác nhân | Mã vai trò | Kênh | Quyền chính |
 | --- | --- | --- | --- |
-| Khách | — | Ứng dụng di động | Nhận diện, tra cứu danh mục, xem bản đồ |
-| Người dùng | `USER` | Ứng dụng di động | Quyền của khách; gửi đề xuất, đánh giá, báo cáo; xem đề xuất của mình |
+| Khách | — | Màn xác thực Android | Đăng ký, đăng nhập, khôi phục mật khẩu |
+| Người dùng | `USER` | Ứng dụng di động | Nhận diện, tra cứu danh mục, xem bản đồ, gửi đề xuất, đánh giá, báo cáo và xem đề xuất của mình |
 | Kiểm duyệt viên | `MODERATOR` | Web quản trị | Phê duyệt đề xuất, xử lý báo cáo, thêm và sửa biển, xem lịch sử, so sánh mô hình, thống kê |
 | Quản trị viên | `ADMIN` | Web quản trị | Quyền của kiểm duyệt viên; quản lý danh mục biển, người dùng và vai trò |
 
@@ -48,7 +48,7 @@ Hệ thống có bốn tác nhân (@tab:tac-nhan). Mỗi tài khoản có đúng
 
 ### 2.3.1. Biểu đồ use case
 
-@fig:uc-mobile và @fig:uc-web là biểu đồ use case tổng quát của ứng dụng di động và web quản trị. Người dùng kế thừa mọi use case của khách; quản trị viên kế thừa mọi use case của kiểm duyệt viên.
+@fig:uc-mobile ghi lại thiết kế ban đầu của ứng dụng di động. Bản Android hiện tại yêu cầu đăng nhập để nhận diện, tra cứu và xem bản đồ. @fig:uc-web mô tả web quản trị, trong đó quản trị viên kế thừa các use case của kiểm duyệt viên.
 
 !fig h2a-use-case-di-dong.png | 15.5 | Biểu đồ use case của ứng dụng di động | uc-mobile
 
@@ -61,9 +61,9 @@ Phần này đặc tả bốn use case quan trọng nhất của chuỗi nghiệ
 !tab uc-nhan-dien | Đặc tả use case “Nhận diện ảnh qua server” (FR-02) | 4,12
 | Mục | Nội dung |
 | --- | --- |
-| Tác nhân | Khách, Người dùng |
+| Tác nhân | Người dùng |
 | Mô tả | Người dùng chụp hoặc chọn một ảnh, chọn mô hình và nhận danh sách biển trong ảnh kèm mã, tên, ý nghĩa và độ tin cậy |
-| Tiền điều kiện | Thiết bị có mạng; ảnh là JPEG, PNG hoặc WebP, không quá 10 MB |
+| Tiền điều kiện | Có phiên đăng nhập hợp lệ và kết nối mạng; ảnh là JPEG, PNG hoặc WebP, không quá 10 MB |
 | Luồng chính | 1. Người dùng chụp hoặc chọn ảnh.<br>2. Người dùng chọn YOLOv5, YOLOv8 hoặc DETR (mặc định là mô hình được chọn ở AI-04).<br>3. Ứng dụng chuẩn hoá hướng ảnh và gửi lên `POST /recognition/detect`.<br>4. Backend kiểm tra tần suất, định dạng, kích thước, thu nhỏ ảnh và gọi dịch vụ nhận diện.<br>5. Ứng dụng vẽ khung từng biển, hiển thị mã, tên, ý nghĩa, độ tin cậy, tên mô hình và thời gian xử lý. |
 | Luồng thay thế | 3a. Ảnh quá 10 MB hoặc không phải ảnh: báo lỗi trước khi gửi.<br>4a. Vượt giới hạn tần suất: trả `429` kèm `Retry-After`.<br>4b. Dịch vụ nhận diện quá tải hoặc quá 5 giây: trả `503`.<br>5a. Không có biển: hiển thị “Không tìm thấy biển báo”. |
 | Hậu điều kiện | Ảnh gốc không được lưu ở server (NFR-09). Người dùng đã đăng nhập có thể bấm “Gửi lên bản đồ” |
@@ -71,7 +71,7 @@ Phần này đặc tả bốn use case quan trọng nhất của chuỗi nghiệ
 !tab uc-camera | Đặc tả use case “Nhận diện qua camera và gửi đề xuất” (FR-03, FR-04) | 4,12
 | Mục | Nội dung |
 | --- | --- |
-| Tác nhân | Người dùng (khách dùng được phần nhận diện, không gửi được đề xuất) |
+| Tác nhân | Người dùng |
 | Mô tả | Điện thoại nhận diện biển qua camera không cần mạng, theo dõi biển qua nhiều khung và tự sinh đúng một đề xuất cho mỗi biển đi qua |
 | Tiền điều kiện | Đã cấp quyền camera và vị trí; đã đăng nhập và bật đóng góp dữ liệu |
 | Luồng chính | 1. Người dùng mở chế độ lái xe; màn hình không tự tắt.<br>2. Mỗi khung hình được đưa qua mô hình YOLOv8n trên thiết bị.<br>3. Tracker ghép phát hiện qua các khung; biển xuất hiện ở ít nhất 3 trong 5 khung liên tiếp được hiển thị là “đã xác nhận”.<br>4. Khi track kết thúc, ứng dụng tạo một đề xuất gồm mã thắng phiếu, độ tin cậy, toạ độ GPS, hướng, ảnh cắt và phiên bản mô hình.<br>5. Đề xuất vào hàng đợi và được gửi lên `POST /submissions` khi có mạng phù hợp. |
@@ -120,7 +120,7 @@ Yêu cầu chức năng được chia ba mức ưu tiên: **P0** bắt buộc, *
 | FR-13 | Quên mật khẩu bằng mã OTP qua email | P1 |
 | FR-14 | Tìm địa điểm để di chuyển bản đồ | P1 |
 | FR-15 | Tải trước biển của một vùng để xem khi mất mạng | P2 |
-| FR-16 | Cảnh báo giọng nói khi vượt giới hạn tốc độ vừa nhận diện | P2 |
+| FR-16 | Đọc tên biển đã xác nhận và cảnh báo vượt tốc độ bằng giọng nói | P2 |
 
 !tab fr-backend | Yêu cầu chức năng của backend | 1.6,11.4,1.4
 | Mã | Yêu cầu | Ưu tiên |

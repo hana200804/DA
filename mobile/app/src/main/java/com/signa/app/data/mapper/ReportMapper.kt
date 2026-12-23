@@ -14,7 +14,8 @@ fun ReportDraft.toDto() = ReportDraftDto(reason, description)
 fun ReportReceiptDto.toDomain() = ReportReceipt(id, status)
 
 fun ReportDto.toDomain() = Report(
-    id, signId, reason, description, status, resolution, resolutionNote, createdAt, resolvedAt
+    id, signId, reason, description, status, resolution, resolutionNote, createdAt, resolvedAt,
+    signTypeCode, signName, signVisible, photoUrl
 )
 
 fun ReportPageDto.toDomain() = ReportPage(items.map { it.toDomain() }, page, size, total)

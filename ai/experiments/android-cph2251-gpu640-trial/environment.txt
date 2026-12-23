@@ -1,0 +1,5 @@
+Device: CPH2251; Android 13; arm64-v8a; mt6877
+Runtime: LiteRT 1.4.2; CPU XNNPACK 2 threads vs GPU delegate
+Model: yolov8n-640-v1.1-syn-main-s0-fp16; unchanged SHA-256 63738ac0f4e006c1e0ec3aab341a624c64cf5eaf9790cded56cc3d329ff31ad0
+Thermal before: Thermal Status: 0
+Thermal after: Thermal Status: 0

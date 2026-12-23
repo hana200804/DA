@@ -13,59 +13,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.io.File
-import java.util.concurrent.TimeUnit
+import com.signa.app.ui.components.PhotoCaptureDialog
 
 @Composable
 internal fun RecognitionRoute(
-    onSignIn: () -> Unit,
     viewModel: RecognitionViewModel = hiltViewModel(),
     content: @Composable (takePhoto: () -> Unit, choosePhoto: () -> Unit) -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val session by viewModel.session.collectAsStateWithLifecycle(initialValue = null)
-    val captureDir = File(context.cacheDir, "recognition-capture")
-    var capturePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var cameraOpen by rememberSaveable { mutableStateOf(false) }
     var pendingIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var pendingCode by rememberSaveable { mutableStateOf("") }
 
     fun granted(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-    fun cameraUri(file: File) = FileProvider.getUriForFile(
-        context, "${context.packageName}.recognition.capture", file
-    )
-
-    val capture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        val file = capturePath?.let { File(captureDir, it) }
-        capturePath = null
-        if (success && file != null) viewModel.load(cameraUri(file), file)
-        else file?.delete()
-    }
-
-    val launchCamera: () -> Unit = {
-        var file: File? = null
-        viewModel.show()
-        try {
-            captureDir.mkdirs()
-            captureDir.listFiles()?.filter {
-                System.currentTimeMillis() - it.lastModified() > TimeUnit.HOURS.toMillis(1)
-            }?.forEach { it.delete() }
-            file = File.createTempFile("photo-", ".jpg", captureDir)
-            capturePath = file.name
-            capture.launch(cameraUri(file))
-        } catch (_: Exception) {
-            file?.delete()
-            capturePath = null
-            viewModel.showMessage("Không mở được máy ảnh.")
-        }
-    }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        if (allowed) launchCamera() else viewModel.showMessage("Hãy cấp quyền máy ảnh để chụp ảnh.")
+        if (allowed) cameraOpen = true else viewModel.showMessage("Hãy cấp quyền máy ảnh để chụp ảnh.")
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let { viewModel.load(it, temporaryFile = null) }
@@ -79,7 +46,7 @@ internal fun RecognitionRoute(
 
     val takePhoto = {
         viewModel.show()
-        if (granted(Manifest.permission.CAMERA)) launchCamera()
+        if (granted(Manifest.permission.CAMERA)) cameraOpen = true
         else cameraPermission.launch(Manifest.permission.CAMERA)
     }
     val choosePhoto = {
@@ -90,6 +57,19 @@ internal fun RecognitionRoute(
             viewModel.showMessage("Không mở được thư viện ảnh.")
         }
     }
+    if (cameraOpen) {
+        PhotoCaptureDialog(
+            onClose = { cameraOpen = false },
+            onError = {
+                cameraOpen = false
+                viewModel.showMessage("Không mở được máy ảnh.")
+            },
+            onPhoto = { uri, file ->
+                cameraOpen = false
+                viewModel.load(uri, file)
+            }
+        )
+    }
     if (!state.open) {
         content(takePhoto, choosePhoto)
         return
@@ -98,14 +78,12 @@ internal fun RecognitionRoute(
     BackHandler { viewModel.close() }
     RecognitionScreen(
         state = state,
-        signedIn = session != null,
         onBack = viewModel::close,
         onTakePhoto = takePhoto,
         onChoosePhoto = choosePhoto,
         onRefreshModels = viewModel::refreshModels,
         onModel = viewModel::chooseModel,
         onDetect = viewModel::detect,
-        onSignIn = onSignIn,
         onSubmit = { index, code ->
             if (granted(Manifest.permission.ACCESS_COARSE_LOCATION) || granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
                 viewModel.submit(index, code)

@@ -84,14 +84,26 @@ class ReportRepository {
         .update();
   }
 
-  List<ReportRow> findMine(String userId, int page, int size) {
-    return jdbc.sql(REPORT_COLUMNS + " WHERE user_id = :user" + ORDER + PAGE)
+  List<MineRow> findMine(String userId, int page, int size) {
+    return jdbc.sql(
+            """
+            SELECT r.*, s.sign_type_code, s.status AS sign_status
+            FROM sign_reports r JOIN signs s ON s.id = r.sign_id
+            WHERE r.user_id = :user ORDER BY r.created_at DESC, r.id DESC
+            """
+                + PAGE)
         .param("user", userId)
         .param("size", size)
         .param("offset", (long) page * size)
-        .query(ReportRepository::report)
+        .query((rs, index) ->
+            new MineRow(
+                report(rs, index),
+                rs.getString("sign_type_code"),
+                SignStatus.valueOf(rs.getString("sign_status"))))
         .list();
   }
+
+  record MineRow(ReportRow report, String code, SignStatus status) {}
 
   long countMine(String userId) {
     return jdbc.sql("SELECT COUNT(*) FROM sign_reports WHERE user_id = :user")

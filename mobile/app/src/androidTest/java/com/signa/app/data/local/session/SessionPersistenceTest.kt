@@ -85,7 +85,7 @@ class SessionPersistenceTest {
         assertNull(current { it == null })
     }
 
-    @Test fun expiredSessionReturnsToGuest() = runBlocking {
+    @Test fun expiredSessionReturnsToSignedOut() = runBlocking {
         current { it == null }
         sessions.save(session(expiresInMillis = 60_000))
         current { it != null }
@@ -106,7 +106,7 @@ class SessionPersistenceTest {
         assertNull(database.sessions().observe().first { it == null })
     }
 
-    @Test fun corruptedCiphertextIsRemovedAndReturnsToGuest() = runBlocking {
+    @Test fun corruptedCiphertextIsRemovedAndReturnsToSignedOut() = runBlocking {
         current { it == null }
         sessions.save(session())
         current { it != null }

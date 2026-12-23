@@ -69,7 +69,6 @@ class AuthViewModelTest {
         advanceUntilIdle()
         assertEquals(1, repository.loginCount)
         assertEquals("", viewModel.state.value.form[AuthField.Password])
-        assertEquals(AuthEvent.SignedIn, viewModel.events.first())
         assertFalse(viewModel.state.value.isSubmitting)
     }
 

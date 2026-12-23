@@ -1,0 +1,42 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="video_replay">Kiểm thử video</string>
+    <string name="video_pick">Chọn video</string>
+    <string name="video_processing">Đang phân tích video…</string>
+    <string name="video_open_failed">Không thể phân tích video đã chọn.</string>
+    <string name="video_frame_count" tools:ignore="PluralsCandidate">Đã xử lý %1$d khung hình</string>
+    <string name="testing_title">Công cụ kiểm thử</string>
+    <string name="testing_video">Kiểm thử video</string>
+    <string name="testing_camera">Đo camera trực tiếp</string>
+    <string name="testing_gps">Thông tin GPS</string>
+    <string name="testing_version">Thông tin phiên bản</string>
+    <string name="testing_notice">Công cụ nội bộ dành cho nhóm đồ án. Các lượt đo không gửi đề xuất lên hệ thống.</string>
+    <string name="testing_video_notice">Chạy video nhanh hết khả năng xử lý; FPS bao gồm giải mã và điều phối. Kết quả không dùng GPS. Đối chiếu nhãn thật để đánh giá nhận đúng, sai và bỏ sót.</string>
+    <string name="testing_tracker">Bật Tracker bỏ phiếu đa khung</string>
+    <string name="testing_warmup">Loại 60 giây khởi động khỏi số liệu hiệu năng (vẫn lưu phát hiện)</string>
+    <string name="testing_start">Bắt đầu đo</string>
+    <string name="testing_stop">Dừng</string>
+    <string name="testing_export">Lưu báo cáo JSON…</string>
+    <string name="testing_export_failed">Không lưu được báo cáo. Hãy chọn lại nơi lưu.</string>
+    <string name="testing_exported">Đã lưu báo cáo.</string>
+    <string name="testing_summary" tools:ignore="PluralsCandidate">%1$d khung đo · %2$.1f giây · %3$.2f FPS</string>
+    <string name="testing_runtime">Bộ thực thi thực tế: %1$s</string>
+    <string name="testing_counts">Mọi khung: %1$d phát hiện detector · %2$d ID track đã xác nhận. Đây chưa phải số biển thật.</string>
+    <string name="testing_latency">%1$s: p50 %2$.2f ms · p95 %3$.2f ms</string>
+    <string name="testing_preprocess">Tiền xử lý</string>
+    <string name="testing_inference">Suy luận</string>
+    <string name="testing_nms">Hậu xử lý/NMS</string>
+    <string name="testing_tracking">Tracker</string>
+    <string name="testing_total">Tổng pipeline</string>
+    <string name="testing_no_samples">Chưa có khung đủ điều kiện đo. Nếu video ngắn, tắt loại thời gian khởi động rồi chạy lại; không dùng lượt này để nghiệm thu sau khởi động.</string>
+    <string name="testing_api_required">Phát lại video yêu cầu Android 9 trở lên.</string>
+    <string name="testing_location_notice">Đây là vị trí điện thoại khi quan sát, chưa phải vị trí thực tế đã xác minh của biển. Tuổi mẫu và độ chính xác GPS cần được xem xét khi đối chiếu.</string>
+    <string name="testing_request_permissions">Cấp quyền camera và vị trí</string>
+    <string name="testing_permissions_denied">Chưa đủ quyền. Bạn có thể cấp quyền trong Cài đặt hệ thống rồi quay lại.</string>
+    <string name="testing_open_settings">Mở cài đặt ứng dụng</string>
+    <string name="testing_location_unavailable">Chưa có vị trí. Kiểm tra quyền và bật định vị trên điện thoại.</string>
+    <string name="testing_location">Vĩ độ: %1$.7f · Kinh độ: %2$.7f\nĐộ chính xác GPS: %3$.1f m\nTuổi mẫu: %4$.1f giây · Vị trí gần đúng: %5$b</string>
+    <string name="testing_status" tools:ignore="PluralsCandidate">Trạng thái camera: %1$s · Thời gian phiên: %2$d giây</string>
+    <string name="testing_camera_notice">Loại 60 giây khởi động; ghi từng khung đã xử lý và trạng thái nhiệt. Chạy ít nhất 20 phút để đánh giá suy giảm FPS. Khi rời màn hoặc ứng dụng vào nền, phiên đo được kết thúc.</string>
+    <string name="testing_error">Không hoàn thành được thao tác kiểm thử.</string>
+    <string name="testing_refresh">Cập nhật vị trí</string>
+</resources>
