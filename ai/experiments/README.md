@@ -28,6 +28,16 @@ Khóa cấu hình chấm trước khi chạy test. Đo hiệu năng trên thiế
 
 Các báo cáo v1.1 gồm [kết quả lượt chính](main-v1.1.md), [phân tích lỗi trên val](error-analysis-v1.1-val.md), [test PyTorch](test-v1.1.md), [test hai bản YOLOv8n TFLite 640 FP16](test-v1.1.md#chấm-yolov8n-tflite-640-fp16-cho-điện-thoại), [phép đo HTTP](service-v1.1/README.md), [thí nghiệm YOLOv8s 640/960 đã hoàn tất trên val](yolov8s-960-v1.1-main-s0/README.md), [đối chiếu YOLOv8n 640](yolov8n-640-v1.1-syn-main-s0/README.md) và [YOLOv8s 960 với dữ liệu tổng hợp trên val và test](yolov8s-960-v1.1-syn-main-s0/README.md), cùng [đề xuất triển khai](model-selection-v1.1.md) và [kiểm chứng trên dữ liệu khác nguồn](ngoai-nguon-v1.1/README.md).
 
+Phép đo Android bổ sung: [so sánh YOLOv8s 480 và YOLOv8n 640 trên CPH2251](android-cph2251-480-trial/README.md), chỉ đo suy luận CPU và chưa dùng để nghiệm thu FPS camera.
+
+[So sánh CPU/GPU với nguyên model YOLOv8n 640 trên CPH2251](android-cph2251-gpu640-trial/README.md): GPU đạt trung vị 62,10 ms/ảnh, CPU 310,27 ms/ảnh; đã kiểm tra ảnh fixture và vòng đời camera, chưa nghiệm thu FPS toàn chuỗi.
+
+[Thử phân chia CPU/GPU trên Samsung SM-X110](android-sm-x110-work-assignment/README.md): lọc CPU bằng mảng giảm gần một nửa thời gian; GPU chuẩn bị ảnh có lợi khi cần nội suy, nhưng chậm hơn CPU ở ảnh 640 × 480 không cần nội suy.
+
+[Tích hợp phát lại 640 × 480 và tiền xử lý CPU/GPU](android-sm-x110-replay-640/README.md): trên cùng clip fixture 48 khung ở Samsung, FPS tăng từ 3,94 lên 7,49; giữ nguyên model và xử lý đủ khung.
+
+[Cập nhật chuẩn hóa chung cả camera và video](android-sm-x110-replay-640/README.md#chuẩn-hóa-chung-camera-và-video): dùng trực tiếp CPU chuẩn bị tensor, GPU chạy model; 9 ca kiểm thử thiết bị đạt và clip fixture ghi 7,30 FPS.
+
 ## Sinh thẻ mô hình
 
 Chạy trong `ai/` với `config.yaml`, `meta.json`, `best-selection.json` và `metrics.json` của lượt. Số liệu val lấy từ bộ đánh giá chung. Phiên bản mô hình ứng viên đầu tiên là `v1.0`. Phiên bản dữ liệu nằm trong `datasetVersion`. Trình sinh ghi `null` ở các trường chưa có hồ sơ. Bảy thẻ PyTorch đã có điểm test, gồm [thẻ 960-syn](yolov8s-960-v1.1-syn-main-s0/model_card.json). Hai bản YOLOv8n 640 FP16 ghi số liệu điện thoại trong mục `tflite` của thẻ, gồm [bản v1.1](yolov8n-640-v1.1-main-s0/model_card.json) và [ứng viên v1.1-syn](yolov8n-640-v1.1-syn-main-s0/model_card.json).

@@ -28,7 +28,7 @@ class SignDetectorTest {
         assertEquals(reference.getString("modelSha256"), appConfig.getString("sha256"))
         assertEquals(reference.getDouble("threshold"), appConfig.getDouble("threshold"), 0.0)
 
-        SignDetector.load(appAssets).use { detector ->
+        SignDetector.load(appAssets, DetectorAcceleration.CPU).use { detector ->
             assertEquals(1, detector.model.labelMapVersion)
             assertEquals("yolov8n-640-v1.1-syn-main-s0-fp16", detector.model.version)
             val preprocessor = FramePreprocessor(detector.inputSize)

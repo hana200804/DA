@@ -42,14 +42,12 @@ import kotlin.math.roundToInt
 @Composable
 internal fun RecognitionScreen(
     state: RecognitionUiState,
-    signedIn: Boolean,
     onBack: () -> Unit,
     onTakePhoto: () -> Unit,
     onChoosePhoto: () -> Unit,
     onRefreshModels: () -> Unit,
     onModel: (String?) -> Unit,
     onDetect: () -> Unit,
-    onSignIn: () -> Unit,
     onSubmit: (Int, String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -103,11 +101,10 @@ internal fun RecognitionScreen(
                         Text("Độ tin cậy ${(detection.confidence * 100).roundToInt()}%")
                         when {
                             index in state.queued -> Text("Đã lưu đề xuất")
-                            signedIn -> TextButton(
+                            else -> TextButton(
                                 enabled = !state.busy,
                                 onClick = { editing = index; signCode = detection.signTypeCode }
                             ) { Text("Gửi lên bản đồ") }
-                            else -> TextButton(onClick = onSignIn) { Text("Đăng nhập để gửi đề xuất") }
                         }
                     }
                 }

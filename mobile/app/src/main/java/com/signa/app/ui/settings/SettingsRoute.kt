@@ -6,7 +6,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun SettingsRoute(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsRoute(viewModel: SettingsViewModel = hiltViewModel(), developerTools: @Composable () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     SettingsScreen(
         state = state,
@@ -14,6 +14,7 @@ fun SettingsRoute(viewModel: SettingsViewModel = hiltViewModel()) {
         onVoiceChanged = viewModel::setVoiceEnabled,
         onContributionChanged = viewModel::setContributionEnabled,
         onWifiOnlyChanged = viewModel::setWifiOnly,
-        onRetry = viewModel::retry
+        onRetry = viewModel::retry,
+        developerTools = developerTools
     )
 }

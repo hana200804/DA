@@ -5,16 +5,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.signa.app.R
-import com.signa.app.domain.model.report.ReportDraft
-import com.signa.app.domain.model.report.ReportPhoto
-import com.signa.app.domain.model.report.ReportReason
 import com.signa.app.domain.model.sign.SignDetail
 import com.signa.app.domain.model.sign.SignError
 import com.signa.app.domain.model.sign.SignException
 import com.signa.app.domain.model.sign.SignCatalog
 import com.signa.app.domain.model.sign.SignRating
 import com.signa.app.domain.repository.AuthRepository
-import com.signa.app.domain.repository.ReportRepository
 import com.signa.app.domain.repository.SignCatalogRepository
 import com.signa.app.domain.repository.SignRepository
 import com.signa.app.ui.components.signDataCall
@@ -29,17 +25,18 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class SignDetailViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val repository: SignRepository,
-    private val reports: ReportRepository,
     private val catalog: SignCatalogRepository,
     private val auth: AuthRepository
 ) : ViewModel() {
-    private val id = requireNotNull(savedState.get<String>(SIGN_ID_ARGUMENT))
+    private var id = savedState.get<String>(SIGN_ID_ARGUMENT)
+    private var request: Job? = null
     private val mutableState = MutableStateFlow(SignDetailUiState())
     private val session = auth.session.catch { emit(null) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -55,10 +52,19 @@ class SignDetailViewModel @Inject constructor(
         load()
     }
 
+    fun open(signId: String) {
+        if (id == signId && mutableState.value.busy) return
+        id = signId
+        mutableState.value = SignDetailUiState()
+        load()
+    }
+
     fun load() {
+        val id = id ?: return
         if (mutableState.value.busy) return
+        request?.cancel()
         mutableState.update { it.copy(loading = true, loadFailed = false) }
-        viewModelScope.launch {
+        request = viewModelScope.launch {
             signDataCall { repository.detail(id) }
                 .onSuccess { detail ->
                     val cached = signDataCall { catalog.catalog.first() }.getOrNull()
@@ -72,7 +78,7 @@ class SignDetailViewModel @Inject constructor(
         }
     }
 
-    fun rate(rating: SignRating) = submit {
+    fun rate(rating: SignRating) = submit { id ->
         repository.rate(id, rating)
         mutableState.update { state ->
             state.copy(detail = state.detail?.withRating(rating), actionMessage = R.string.live_sign_rating_saved)
@@ -82,36 +88,15 @@ class SignDetailViewModel @Inject constructor(
         }
     }
 
-    fun report(reason: ReportReason, description: String, photo: suspend () -> ReportPhoto?) {
-        if (mutableState.value.busy) return
-        val text = description.trim()
-        val validationError = when {
-            reason == ReportReason.OTHER && text.isBlank() -> R.string.sign_report_description_required
-            text.codePointCount(0, text.length) > 1000 -> R.string.sign_report_description_limit
-            else -> null
-        }
-        if (validationError != null) {
-            mutableState.update { it.copy(actionMessage = validationError) }
-            return
-        }
-        submit {
-            reports.report(id, ReportDraft(reason, text.ifBlank { null }), photo())
-            mutableState.update { it.copy(reportSubmitted = true, actionMessage = R.string.sign_report_sent) }
-        }
-    }
-
-    fun clearMessage() {
-        mutableState.update { it.copy(actionMessage = null, reportSubmitted = false) }
-    }
-
-    private fun submit(action: suspend () -> Unit) {
+    private fun submit(action: suspend (String) -> Unit) {
+        val id = id ?: return
         if (mutableState.value.busy || mutableState.value.loading) return
         if (session.value == null) return
         mutableState.update { it.copy(busy = true, actionMessage = null) }
-        viewModelScope.launch {
-            signDataCall { action() }.onFailure { failure ->
+        request?.cancel()
+        request = viewModelScope.launch {
+            signDataCall { action(id) }.onFailure { failure ->
                 val message = when {
-                    failure is SignReportPhotoException -> R.string.sign_report_bad_photo
                     failure is SignException -> when (failure.error) {
                         SignError.CONFLICT -> R.string.sign_feedback_conflict
                         SignError.FORBIDDEN -> R.string.sign_feedback_forbidden
@@ -141,5 +126,3 @@ class SignDetailViewModel @Inject constructor(
         else -> 0
     }
 }
-
-internal class SignReportPhotoException : IllegalArgumentException()

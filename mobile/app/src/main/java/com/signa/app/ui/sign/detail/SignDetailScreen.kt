@@ -2,41 +2,24 @@ package com.signa.app.ui.sign.detail
 
 import com.signa.app.ui.components.title
 import com.signa.app.ui.components.signDate
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.signa.app.R
 import com.signa.app.domain.model.sign.SignSource
-import com.signa.app.domain.model.report.ReportReason
 import com.signa.app.domain.model.sign.SignRating
 import com.signa.app.ui.components.SignaPage
 import com.signa.app.ui.sign.detail.components.SignaStatusLabel
@@ -51,16 +34,10 @@ import kotlin.math.roundToInt
 internal fun SignDetailScreen(
     state: SignDetailUiState,
     onBack: () -> Unit,
-    onSignInRequired: () -> Unit,
     onRetry: () -> Unit,
     onRate: (SignRating) -> Unit,
-    onClearMessage: () -> Unit,
-    onReport: (ReportReason, String, Uri?) -> Unit
+    onReport: () -> Unit
 ) {
-    var showReport by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(state.reportSubmitted) {
-        if (state.reportSubmitted) showReport = false
-    }
     SignaPage(stringResource(R.string.sign_detail), onBack = onBack) {
         val detail = state.detail
         if (state.loading) CircularProgressIndicator()
@@ -88,85 +65,31 @@ internal fun SignDetailScreen(
             detail.status == "UNDER_REVIEW" -> R.string.live_sign_under_review
             else -> R.string.live_sign_approved
         }))
-        Text(stringResource(R.string.live_sign_confidence, (detail.confidence * 100).roundToInt()))
-        Text(stringResource(R.string.live_sign_votes, detail.confirmCount, detail.denyCount))
-        Text(stringResource(R.string.live_sign_updated, signDate(detail.updatedAt)))
-        if (state.actionMessage != null && !showReport) Text(stringResource(requireNotNull(state.actionMessage)))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SignRating.entries.forEach { rating ->
-                val title = if (rating == SignRating.CONFIRM) R.string.live_sign_confirm else R.string.live_sign_deny
-                FilterChip(
-                    selected = detail.myRating == rating,
-                    onClick = { if (!state.signedIn) onSignInRequired() else onRate(rating) },
-                    enabled = !state.busy && !state.loading,
-                    label = { Text(stringResource(title)) }
-                )
-            }
-        }
+        SignRatingControls(state, onRate)
         OutlinedButton(
-            enabled = !state.busy && !state.loading,
-            onClick = {
-                if (!state.signedIn) onSignInRequired() else {
-                    onClearMessage()
-                    showReport = true
-                }
-            },
+            enabled = state.signedIn && !state.busy && !state.loading,
+            onClick = onReport,
             modifier = Modifier.fillMaxWidth()
         ) { Text(stringResource(R.string.report_sign)) }
-    }
-    if (showReport) {
-        SignReportDialog(
-            busy = state.busy,
-            message = state.actionMessage,
-            onDismiss = { onClearMessage(); showReport = false },
-            onSubmit = onReport
-        )
     }
 }
 
 @Composable
-private fun SignReportDialog(
-    busy: Boolean,
-    message: Int?,
-    onDismiss: () -> Unit,
-    onSubmit: (ReportReason, String, Uri?) -> Unit
-) {
-    var reason by rememberSaveable { mutableStateOf<ReportReason?>(null) }
-    var description by rememberSaveable { mutableStateOf("") }
-    var photo by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) photo = uri
+internal fun SignRatingControls(state: SignDetailUiState, onRate: (SignRating) -> Unit) {
+    val detail = state.detail ?: return
+    Text(stringResource(R.string.live_sign_confidence, (detail.confidence * 100).roundToInt()))
+    Text(stringResource(R.string.live_sign_votes, detail.confirmCount, detail.denyCount))
+    Text(stringResource(R.string.live_sign_updated, signDate(detail.updatedAt)))
+    if (state.actionMessage != null) Text(stringResource(requireNotNull(state.actionMessage)))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SignRating.entries.forEach { rating ->
+            val title = if (rating == SignRating.CONFIRM) R.string.live_sign_confirm else R.string.live_sign_deny
+            FilterChip(
+                selected = detail.myRating == rating,
+                onClick = { onRate(rating) },
+                enabled = state.signedIn && !state.busy && !state.loading,
+                label = { Text(stringResource(title)) }
+            )
+        }
     }
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(R.string.sign_report_dialog)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ReportReason.entries.forEach { option ->
-                    Row(Modifier.fillMaxWidth().height(40.dp).selectable(
-                        selected = reason == option, enabled = !busy, role = Role.RadioButton, onClick = { reason = option }
-                    ), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RadioButton(reason == option, onClick = null, enabled = !busy)
-                        Text(stringResource(option.title()))
-                    }
-                }
-                OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), enabled = !busy,
-                    label = { Text(stringResource(R.string.sign_report_description)) }, maxLines = 4)
-                TextButton(
-                    enabled = !busy,
-                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                ) { Text(stringResource(if (photo == null) R.string.sign_report_add_photo else R.string.sign_report_change_photo)) }
-                if (photo != null) TextButton(enabled = !busy, onClick = { photo = null }) {
-                    Text(stringResource(R.string.sign_report_remove_photo))
-                }
-                if (message != null) Text(stringResource(message), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = reason != null && !busy, onClick = {
-                reason?.let { onSubmit(it, description, photo) }
-            }) { Text(stringResource(R.string.sign_report_send)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.close)) } }
-    )
 }

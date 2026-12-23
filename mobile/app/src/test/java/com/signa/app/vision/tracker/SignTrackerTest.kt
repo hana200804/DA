@@ -36,15 +36,18 @@ class SignTrackerTest {
     fun recoversAfterTenMissesAndFinishesOnceOnEleventhMiss() {
         val tracker = SignTracker<Unit>()
         repeat(3) { tracker.update(listOf(detection())) }
+        val trackId = tracker.update(listOf(detection())).visible.single().trackId
+        assertTrue(trackId != null)
         repeat(10) {
             val result = tracker.update(emptyList())
             assertTrue(result.finished.isEmpty())
             assertTrue(result.visible.isEmpty())
         }
-        assertEquals(first, tracker.update(listOf(detection())).visible.single().label)
+        assertEquals(trackId, tracker.update(listOf(detection())).visible.single().trackId)
         repeat(10) { assertTrue(tracker.update(emptyList()).finished.isEmpty()) }
         assertEquals(first, tracker.update(emptyList()).finished.single().label)
-        assertTrue(tracker.finish().isEmpty())
+        repeat(2) { tracker.update(listOf(detection())) }
+        assertTrue(trackId != tracker.update(listOf(detection())).visible.single().trackId)
     }
 
     @Test

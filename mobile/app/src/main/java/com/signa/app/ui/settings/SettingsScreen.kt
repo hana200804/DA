@@ -38,7 +38,8 @@ fun SettingsScreen(
     onVoiceChanged: (Boolean) -> Unit,
     onContributionChanged: (Boolean) -> Unit,
     onWifiOnlyChanged: (Boolean) -> Unit,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    developerTools: @Composable () -> Unit = {}
 ) {
     var showVehicles by rememberSaveable { mutableStateOf(false) }
     SignaPage(stringResource(R.string.nav_settings)) {
@@ -64,6 +65,7 @@ fun SettingsScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SettingSwitch(stringResource(R.string.wifi_only), state.wifiOnly, onWifiOnlyChanged, canEdit)
         }
+        developerTools()
         Text(stringResource(R.string.settings_saved_locally), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
     if (showVehicles) {

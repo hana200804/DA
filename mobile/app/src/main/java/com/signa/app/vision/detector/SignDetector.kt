@@ -12,34 +12,38 @@ import java.nio.channels.FileChannel
 import java.security.MessageDigest
 import org.json.JSONObject
 import org.tensorflow.lite.DataType
-import org.tensorflow.lite.Interpreter
 
 internal class ModelHashException : IllegalArgumentException("Mô hình TFLite lỗi kiểm tra SHA-256")
 
 internal class SignDetector private constructor(
     val model: RecognitionModel,
     val inputSize: Int,
-    private val interpreter: Interpreter,
+    private val runtime: DetectorRuntime,
     private val decoder: DetectionDecoder,
     private val anchors: Int,
     channels: Int
 ) : AutoCloseable {
     private val output = ByteBuffer.allocateDirect(anchors * channels * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
     private val outputValues = output.asFloatBuffer()
+    val backend: String get() = runtime.backend
 
     fun infer(frame: PreparedFrame) {
-        interpreter.run(frame.tensor, output.rewind())
+        runtime.run(frame.tensor, output)
     }
 
     fun decode(frame: PreparedFrame): List<VisionDetection> = decoder.decode(outputValues, anchors, frame.transform)
 
-    override fun close() = interpreter.close()
+    override fun close() = runtime.close()
 
     companion object {
         const val THREADS = 2
         private const val DIRECTORY = "models"
 
-        fun load(assets: AssetManager): SignDetector {
+        fun load(
+            assets: AssetManager,
+            acceleration: DetectorAcceleration = DetectorAcceleration.AUTO,
+            bufferedDecode: Boolean = true
+        ): SignDetector {
             val config = assets.json("model.json")
             val labelMap = assets.json("labels.json")
             val labelsJson = labelMap.getJSONArray("classes")
@@ -53,15 +57,16 @@ internal class SignDetector private constructor(
                 "Danh mục nhãn không khớp mô hình"
             }
             val decoder = DetectionDecoder(labels, config.getDouble("threshold").toFloat(),
-                config.getDouble("nmsIou").toFloat(), config.getInt("maxDet"))
+                config.getDouble("nmsIou").toFloat(), config.getInt("maxDet"), bufferedDecode)
             val bytes = assets.openFd("$DIRECTORY/${config.getString("file")}").use { file ->
                 FileInputStream(file.fileDescriptor).channel.use {
                     it.map(FileChannel.MapMode.READ_ONLY, file.startOffset, file.declaredLength)
                 }
             }
             verifySha256(bytes, config.getString("sha256"))
-            val rt = Interpreter(bytes, Interpreter.Options().setUseXNNPACK(true).setNumThreads(THREADS))
+            val runtime = DetectorRuntime.create(bytes, acceleration)
             try {
+                val rt = runtime.interpreter
                 val input = rt.getInputTensor(0)
                 val output = rt.getOutputTensor(0)
                 val shape = output.shape()
@@ -72,9 +77,9 @@ internal class SignDetector private constructor(
                     shape[0] == 1 && shape[1] == labels.size + 4 && shape[2] > 0) {
                     "Tensor đầu ra của mô hình không hợp lệ"
                 }
-                return SignDetector(model, size, rt, decoder, shape[2], shape[1])
+                return SignDetector(model, size, runtime, decoder, shape[2], shape[1])
             } catch (failure: Exception) {
-                rt.close()
+                runtime.close()
                 throw failure
             }
         }

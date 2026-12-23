@@ -1,0 +1,4 @@
+# Giữ nguyên tên, quyền truy cập và phân cấp lớp sequences của Kotlin.
+# Scoped R8 hiện có đã chuyển lớp con ra khỏi package của lớp cha không public,
+# gây IllegalAccessError trong MainDispatcherLoader khi mở giao diện Compose.
+-keep class kotlin.sequences.** { *; }
